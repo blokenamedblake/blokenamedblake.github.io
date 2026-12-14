@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Site admin · b.seven</title>
-<script src="/js/site.js?v=2612151000"></script>
+<script src="/js/site.js?v=2612151900"></script>
 <style>
   :root { --bg:#0B0B0F; --blue:#2FB4D6; --pink:#F0508C; --silver:#C0C4CC; }
   * { box-sizing: border-box; }
@@ -96,9 +96,9 @@
   }
   const FIELDS = [
     ["Look", [["theme", "Theme – changes the whole look of the site", "select", "Arcade is the business card look.", B7.THEMES]]],
-    ["Words on the homepage", [["title", "Big title"], ["hud.left", "Top left label"], ["hud.score", "Top left number"], ["hud.hiLabel", "Top middle label"], ["hud.hiScore", "Top middle number"], ["hud.stage", "Top right label"], ["footer", "Bottom line"]]],
+    ["Words on the homepage", [["title", "Big title"], ["hud.left", "Top left label"], ["hud.score", "Top left number"], ["hud.hiLabel", "Top middle label"], ["hud.hiScore", "Top middle number"], ["hud.stage", "Word shown when the time of day changes (STAGE)"], ["footer", "Bottom line"]]],
     ["Music button", [["music", "Show the music button", "check"], ["coin.label", "Button text"], ["coin.playing", "Text while music plays"], ["coin.paused", "Text when paused"]]],
-    ["Contact (hidden in the HI-SCORE)", [["contact.url", "Where it goes", "text", "Default /card/?public=1 = your card without phone or Save contact."], ["contact.hover", "Text when someone points at it"], ["contact.tease", "Text that flashes now and then"], ["contact.teaseEvery", "Seconds between flashes (0 = never)", "num"]]],
+    ["Contact (2UP PRESS START, top right, and the HI-SCORE)", [["contact.url", "Where it goes", "text", "Default /card/?public=1 = your card without phone or Save contact."], ["contact.p2Label", "Top right label (2UP)"], ["contact.p2Text", "Top right blinking text (PRESS START)"], ["contact.hover", "Text when someone points at it"], ["contact.tease", "Text that flashes now and then"], ["contact.teaseEvery", "Seconds between flashes (0 = never)", "num"]]],
     ["Projects menu", [["games.label", "Menu button text"], ["games.heading", "Menu heading"], ["games.back", "Back button text"]]]
   ];
 

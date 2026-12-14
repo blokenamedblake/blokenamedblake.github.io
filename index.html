@@ -9,9 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Quicksand:wght@500;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <!-- All colours come from the brand tokens. Change them there, not here. -->
-<link rel="stylesheet" href="/card/brand/b7-tokens.css?v=2612151000">
-<link rel="stylesheet" href="/card/brand/b7-base.css?v=2612151000">
-<script src="/js/site.js?v=2612151000"></script>
+<link rel="stylesheet" href="/card/brand/b7-tokens.css?v=2612151900">
+<link rel="stylesheet" href="/card/brand/b7-base.css?v=2612151900">
+<script src="/js/site.js?v=2612151900"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: var(--b7-ink, #0B0B0F); overflow: hidden; }
@@ -47,7 +47,13 @@
   .hud b { display: block; font-weight: 400; color: var(--b7-white, #fff); text-shadow: var(--b7-glow-blue, 0 0 6px rgba(47,180,214,.6)); }
   .blink { animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0 } }
-  #stage { pointer-events: auto; cursor: pointer; background: none; border: 0; font: inherit; color: inherit; text-transform: inherit; text-shadow: inherit; text-align: right; }
+  #p2 { pointer-events: auto; color: inherit; text-decoration: none; display: block; padding: 4px 0 4px 10px; }
+  #p2 b { color: var(--b7-hud, #F0508C); text-shadow: var(--b7-glow-pink); }
+  #p2:hover b { color: var(--b7-white, #fff); animation: none; }
+  #flash { position: absolute; left: 0; right: 0; top: 46%; text-align: center; font-size: clamp(9px, 1.6vmin, 14px); color: var(--b7-white, #fff);
+    text-shadow: var(--b7-name); opacity: 0; transition: opacity .6s; }
+  #flash.on { opacity: 1; }
+  canvas.fly { transform-origin: 50% 60%; will-change: transform; }
 
   h1 { font-family: var(--b7-font-display, "Press Start 2P", monospace); margin-top: clamp(28px, 13vh, 150px); font-weight: 400; font-size: clamp(22px, 7.4vmin, 76px); letter-spacing: .06em;
     color: var(--b7-white, #fff); text-shadow: var(--b7-name, 0 0 10px #2FB4D6, 3px 3px 0 #F0508C); }
@@ -63,7 +69,7 @@
     box-shadow: var(--b7-ui-glow), inset 0 0 14px rgba(47,180,214,.3); text-shadow: var(--b7-glow-blue); }
   .btn:hover { color: var(--b7-white, #fff); }
   .btn:active { transform: translateY(2px); }
-  .btn:focus-visible, #stage:focus-visible, #hi:focus-visible, .menu a:focus-visible { outline: 2px dashed var(--b7-hud, #F0508C); outline-offset: 4px; }
+  .btn:focus-visible, #p2:focus-visible, #hi:focus-visible, .menu a:focus-visible { outline: 2px dashed var(--b7-hud, #F0508C); outline-offset: 4px; }
   #coin.on { color: var(--b7-hud, #F0508C); border-color: var(--b7-hud, #F0508C); text-shadow: var(--b7-glow-pink); }
   #games { min-height: 0; border: 0; box-shadow: none; background: none; padding: 6px; font-size: clamp(7px, 1.1vmin, 10px); opacity: .85; }
   .ic { display: inline-block; }
@@ -95,15 +101,16 @@
 <body>
 <div class="cab">
   <div class="screen" id="screen">
-    <canvas id="scene" aria-hidden="true"></canvas>
-    <canvas id="glow" aria-hidden="true"></canvas>
+    <canvas id="scene" class="fly" aria-hidden="true"></canvas>
+    <canvas id="glow" class="fly" aria-hidden="true"></canvas>
     <div class="ui">
       <div class="hud">
         <div><span class="blink" id="hudL">1UP</span><b id="hudScore">0000007</b></div>
         <div><a id="hi" href="/card/?public=1"><span class="lbl" id="hiLbl">HI-SCORE</span><span class="alt"><span id="hiAlt">ENTER INITIALS</span><span class="cur">_</span></span><b id="hiScore">999999</b></a></div>
-        <div><span id="stageLbl">STAGE</span><b><button id="stage" type="button" title="Change the time of day">DAWN</button></b></div>
+        <div><a id="p2" href="/card/?public=1" title="Say hi"><span id="p2Lbl">2UP</span><b class="blink" id="p2Txt">PRESS START</b></a></div>
       </div>
       <h1 id="title" aria-label="b.seven"></h1>
+      <div id="flash" aria-live="polite"></div>
       <div class="bottom">
         <button id="coin" class="btn" type="button"><span class="ic">▶</span> <span id="coinTxt">INSERT COIN</span></button>
         <button id="games" class="btn" type="button" hidden>SELECT GAME</button>
@@ -128,7 +135,8 @@ B7.load().then(site => {
   $('title').innerHTML = [...String(site.title)].map(c => `<span>${E(c)}</span>`).join('');
   $('title').setAttribute('aria-label', site.title);
   $('hudL').textContent = site.hud.left; $('hudScore').textContent = site.hud.score;
-  $('hiLbl').textContent = site.hud.hiLabel; $('hiScore').textContent = site.hud.hiScore; $('stageLbl').textContent = site.hud.stage;
+  $('hiLbl').textContent = site.hud.hiLabel; $('hiScore').textContent = site.hud.hiScore;
+  $('p2').href = B7.safeUrl(site.contact.url); $('p2Lbl').textContent = site.contact.p2Label; $('p2Txt').textContent = site.contact.p2Text;
   $('foot').textContent = site.footer; $('coinTxt').textContent = site.coin.label;
   const hi = $('hi');
   hi.href = B7.safeUrl(site.contact.url); $('hiAlt').textContent = site.contact.hover;
@@ -153,7 +161,7 @@ B7.load().then(site => {
   const screenEl = document.getElementById('screen');
   const cv = document.getElementById('scene'), gv = document.getElementById('glow');
   const cx = cv.getContext('2d'), gx = gv.getContext('2d');
-  const stageBtn = document.getElementById('stage'), coinBtn = document.getElementById('coin');
+  const flashEl = document.getElementById('flash'), coinBtn = document.getElementById('coin');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- Colours: read from b7-tokens.css for each time of day ---------- */
@@ -194,9 +202,13 @@ B7.load().then(site => {
     const t = TIMES[timeIdx];
     target = PAL[t];
     root.setAttribute('data-b7-time', t);
-    stageBtn.textContent = t.toUpperCase();
+    if (!setTime.n++) return;                              /* no flash for the opening night */
+    clearTimeout(setTime.f);
+    flashEl.textContent = `${site.hud.stage} ${timeIdx + 1} · ${t.toUpperCase()}`; flashEl.classList.add('on');
+    setTime.f = setTimeout(() => flashEl.classList.remove('on'), 1800);
     if (still) snap();
   }
+  setTime.n = 0;
   function snap() { for (const k of KEYS) cur[k] = target[k].slice(); cur.sunH = target.sunH; cur.stars = target.stars; cur.sunR = target.sunR; }
   function ease(k) {
     for (const key of KEYS) for (let c = 0; c < 3; c++) cur[key][c] += (target[key][c] - cur[key][c]) * k;
@@ -259,14 +271,37 @@ B7.load().then(site => {
   }
 
   /* ---------- Pointer: shifts the vanishing point a little ---------- */
-  let aimX = 0, vx0 = 0;
-  addEventListener('pointermove', e => { aimX = (e.clientX / innerWidth - 0.5) * 2; }, { passive: true });
+  let aimX = 0, vx0 = 0, lastAim = -10;
+  addEventListener('pointermove', e => { aimX = (e.clientX / innerWidth - 0.5) * 2; lastAim = performance.now() / 1000; }, { passive: true });
+  addEventListener('deviceorientation', e => { if (e.gamma != null) { aimX = Math.max(-1, Math.min(1, e.gamma / 25)); lastAim = performance.now() / 1000; } });
+
+  /* ---------- Flight: pyramids on the grid ---------- */
+  const PYR = [];
+  const pr = rnd(77);
+  function spawn(p, zMin, zMax) {
+    p.s = 0.9 + pr() * 1.8;                               /* half the base width */
+    p.h = p.s * (1.15 + pr() * 0.5);
+    const side = pr() < 0.5 ? -1 : 1;
+    p.x = side * (p.s + 1.6 + pr() * 9) + camX;           /* keep a clear lane down the middle */
+    p.z = zMin + pr() * (zMax - zMin);
+    return p;
+  }
+  let camX = 0, dist = 0, lastT = 0, roll = 0;
+  for (let i = 0; i < 16; i++) PYR.push(spawn({}, 3, 46));
 
   /* ---------- Draw one frame ---------- */
   let shoot = null, nextShoot = 4;
   function frame(t) {
-    vx0 += (aimX - vx0) * 0.04;
-    const VX = W / 2 + vx0 * W * 0.06;
+    const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
+    if (!still && t - lastAim > 5) aimX = Math.sin(t * 0.13) * 0.6;   /* left alone, it drifts by itself */
+    const prevVx = vx0;
+    vx0 += (aimX - vx0) * Math.min(1, dt * 1.2);
+    const VX = W / 2;
+    const SPEED = still ? 0 : 2.4;
+    dist += SPEED * dt;
+    camX += vx0 * 3.2 * dt;                                /* steer left and right */
+    roll += (-(vx0 - prevVx) / Math.max(dt, 0.001) * 2.2 - vx0 * 3 - roll) * Math.min(1, dt * 2);
+    if (!still) { const tf = `rotate(${roll.toFixed(2)}deg) scale(1.08)`; cv.style.transform = gv.style.transform = tf; }
     const ink = cur.ink, sunTop = cur['sun-top'], sunBot = cur['sun-bottom'];
     paintSky();
     cx.drawImage(sky, 0, 0);
@@ -322,16 +357,14 @@ B7.load().then(site => {
     }
 
     /* mountains: far range, near range with a neon edge, a valley around the sun */
-    const off = Math.round(W * 0.3 - vx0 * W * 0.02), offN = Math.round(W * 0.3 - vx0 * W * 0.045);
+    const off = ((Math.round(W * 0.3 + camX * 2) % (W * 0.6 | 0)) + (W * 0.6 | 0)) % (W * 0.6 | 0);
     const farC = mix(cur.ridge, cur['sky-4'], 0.35), nearC = cur.ridge, edge = cur['ridge-edge'];
     const valley = x => { const d = Math.abs(x - VX) / (W * 0.2); return 0.12 + 0.88 * Math.min(1, d * d); };
     cx.fillStyle = css(farC);
     for (let x = 0; x < W; x++) { const h = Math.round(ridgeFar[x + off] * H * 0.13 * valley(x)); cx.fillRect(x, HOR - h, 1, h); }
-    for (let x = 0; x < W; x++) {
-      const h = Math.round(ridgeNear[x + offN] * H * 0.085 * valley(x));
-      cx.fillStyle = css(nearC); cx.fillRect(x, HOR - h, 1, h);
-      cx.fillStyle = css(edge, 0.9); cx.fillRect(x, HOR - h, 1, 1);
-      gx.fillStyle = css(edge, 0.7); gx.fillRect(x, HOR - h, 1, 1);
+    for (let x = 0; x < W; x++) {                          /* faint neon line along the far range */
+      const h = Math.round(ridgeFar[x + off] * H * 0.13 * valley(x));
+      cx.fillStyle = css(edge, 0.35); cx.fillRect(x, HOR - h, 1, 1);
     }
 
     /* the ground, a horizon glow, the sun's reflection */
@@ -342,7 +375,7 @@ B7.load().then(site => {
     ground.addColorStop(1, css(ink));
     cx.fillStyle = ground; cx.fillRect(0, HOR, W, G);
     cx.fillStyle = css(sunBot, 0.9); cx.fillRect(0, HOR, W, 1);
-    gx.fillStyle = css(sunBot, 0.9); gx.fillRect(0, HOR - 1, W, 3);
+    gx.fillStyle = css(sunBot, 0.5); gx.fillRect(0, HOR, W, 1);
     if (sunY - R < HOR) for (let i = 0; i < 9; i++) {
       const y = HOR + 2 + i * Math.max(2, Math.round(G / 26)) ;
       const w = R * (1.1 - i * 0.1) * (0.85 + 0.15 * Math.sin(t * 1.3 + i * 1.7)) * Math.min(1, Math.max(0, (HOR - (sunY - R)) / R));
@@ -351,30 +384,57 @@ B7.load().then(site => {
       cx.fillRect(Math.round(VX - w + Math.sin(t * 0.9 + i) * 1.5), y, Math.round(w * 2), 1);
     }
 
-    /* the neon grid: lines run toward you, slowly */
-    const grid = cur.grid, phase = still ? 0.5 : (t * 0.35) % 1;
+    /* the neon grid: one world unit per square, you fly over it */
+    const grid = cur.grid, camY = 0.8, F = G * 0.9 / camY;
+    const step = Math.max(0.25, Math.min(1, W * 0.22 * camY / G)), phase = (dist / step) % 1;   /* grid square size, smaller on tall phones */
     let lastY = -1;
-    for (let i = 40; i >= 0; i--) {                         /* far to near, skip lines that would touch */
-      const z = i + 1 - phase; if (z < 0.6) continue;
-      const y = Math.round(HOR + G * 0.9 / z);
+    for (let i = Math.ceil(60 / step); i >= 0; i--) {      /* far to near, skip lines that would touch */
+      const z = (i + 1 - phase) * step; if (z < 0.3) continue;
+      const y = Math.round(HOR + camY * F / z);
       if (y <= HOR + 1 || y >= H || y - lastY < 4) continue;
       lastY = y;
       const f = (y - HOR) / G, a = Math.min(1, f * 1.8);
       cx.fillStyle = css(grid, 0.15 + 0.85 * a); cx.fillRect(0, y, W, 1);
       if (f > 0.12) { gx.fillStyle = css(grid, 0.55 * a); gx.fillRect(0, y, W, 1); }
     }
-    const sp = W * 0.11;
-    for (let k = -18; k <= 18; k++) {
-      const xb = VX + k * sp * 1.6;                         /* where the line meets the bottom edge */
+    const k0 = Math.floor(camX / step) - 60, k1 = Math.floor(camX / step) + 60;
+    for (let k = k0; k <= k1; k++) {
+      const dx = k * step - camX;
+      if (Math.abs(dx) * (H - HOR) / camY > W * 4) continue;
       for (let y = HOR + 1; y < H; y++) {
-        const f = (y - HOR) / G, f2 = (y + 1 - HOR) / G;
-        const xa = VX + (xb - VX) * f, xc = VX + (xb - VX) * f2;
+        const xa = VX + dx * (y - HOR) / camY, xc = VX + dx * (y + 1 - HOR) / camY;
         const x0 = Math.round(Math.min(xa, xc)), w = Math.max(1, Math.round(Math.abs(xc - xa)));
         if (x0 >= W || x0 + w < 0) continue;
-        const a = Math.min(1, f * 1.8);
+        const f = (y - HOR) / G, a = Math.min(1, f * 1.8);
         cx.fillStyle = css(grid, 0.15 + 0.85 * a); cx.fillRect(x0, y, w, 1);
         if (f > 0.15) { gx.fillStyle = css(grid, 0.5 * a); gx.fillRect(x0, y, w, 1); }
       }
+    }
+
+    /* pyramids: dark, back-lit by the sun, neon edges. Far ones fade into the haze */
+    for (const p of PYR) {
+      p.z -= SPEED * dt;
+      if (p.z + p.s < 0.4 || Math.abs(p.x - camX) > 22) spawn(p, 40, 48);
+    }
+    PYR.sort((a, b) => b.z - a.z);
+    const proj = (x, y, z) => [VX + (x - camX) * F / z, HOR + (camY - y) * F / z];
+    const haze = cur['sky-5'];
+    for (const p of PYR) {
+      const zn = p.z - p.s; if (zn < 0.25) continue;
+      const fog = Math.min(1, p.z / 46), fade = Math.min(1, (48 - p.z) / 6);
+      const NL = proj(p.x - p.s, 0, zn), NR = proj(p.x + p.s, 0, zn), A = proj(p.x, p.h, p.z);
+      const left = p.x > camX, FS = proj(p.x + (left ? -p.s : p.s), 0, p.z + p.s);
+      const front = mix(mix(cur.ridge, sunBot, 0.12), haze, fog * 0.75);
+      const sideC = mix(mix(cur.ridge, cur['sky-3'], 0.35), haze, fog * 0.75);
+      const edgeA = (1 - fog * 0.7) * fade;
+      cx.globalAlpha = fade;
+      cx.fillStyle = css(sideC); cx.beginPath(); cx.moveTo(...(left ? NL : NR)); cx.lineTo(...FS); cx.lineTo(...A); cx.closePath(); cx.fill();
+      cx.fillStyle = css(front); cx.beginPath(); cx.moveTo(...NL); cx.lineTo(...NR); cx.lineTo(...A); cx.closePath(); cx.fill();
+      cx.globalAlpha = 1;
+      cx.strokeStyle = css(edge, 0.9 * edgeA); cx.lineWidth = 1;
+      cx.beginPath(); cx.moveTo(...NL); cx.lineTo(...A); cx.lineTo(...NR); cx.moveTo(...A); cx.lineTo(...FS); cx.stroke();
+      gx.strokeStyle = css(edge, 0.8 * edgeA); gx.lineWidth = 1.5;
+      gx.beginPath(); gx.moveTo(...NL); gx.lineTo(...A); gx.lineTo(...NR); gx.stroke();
     }
   }
 
@@ -398,9 +458,8 @@ B7.load().then(site => {
   else { setTimeout(() => setTime(0), 900); requestAnimationFrame(loop); }   /* ... then the sun comes up */
 
   /* tap the sky or the STAGE label to change the time of day; T key too */
-  screenEl.addEventListener('click', e => { if (e.target.closest('#coin, #hi, #games, #menu')) return; setTime(timeIdx + 1); if (still) frame(0); });
+  screenEl.addEventListener('click', e => { if (e.target.closest('#coin, #hi, #p2, #games, #menu')) return; setTime(timeIdx + 1); if (still) frame(0); });
   addEventListener('keydown', e => { if (e.key === 't' || e.key === 'T') { setTime(timeIdx + 1); if (still) frame(0); } });
-  stageBtn.addEventListener('click', e => { e.stopPropagation(); setTime(timeIdx + 1); if (still) frame(0); });
 
   /* ---------- Music: a coin blip, then a slow synth groove made live in the browser ---------- */
   let ac = null, master = null, playing = false, timer = null, nextBeat = 0, beat = 0;
