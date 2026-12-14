@@ -7,20 +7,21 @@
 <title>b.seven</title>
 <meta name="description" content="b.seven">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Quicksand:wght@500;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <!-- All colours come from the brand tokens. Change them there, not here. -->
 <link rel="stylesheet" href="/card/brand/b7-tokens.css?v=2612151000">
 <link rel="stylesheet" href="/card/brand/b7-base.css?v=2612151000">
+<script src="/js/site.js?v=2612151000"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: var(--b7-ink, #0B0B0F); overflow: hidden; }
-  body { font-family: "VT323", monospace; color: var(--b7-blue, #2FB4D6); -webkit-tap-highlight-color: transparent; }
+  body { font-family: var(--b7-font-body, "VT323", monospace); color: var(--b7-ui, #2FB4D6); -webkit-tap-highlight-color: transparent; }
 
   /* ---- The cabinet: bezel around a CRT screen ---- */
   .cab { position: fixed; inset: 0; padding: clamp(8px, 2.4vmin, 26px);
     padding-top: max(clamp(8px, 2.4vmin, 26px), env(safe-area-inset-top));
     padding-bottom: max(clamp(8px, 2.4vmin, 26px), env(safe-area-inset-bottom));
-    background: linear-gradient(145deg, var(--b7-bezel-1, #2A2A2A), var(--b7-bezel-2, #0D0D0D)); }
+    background: var(--b7-bezel, linear-gradient(145deg, #2A2A2A, #0D0D0D)); }
   .screen { position: relative; width: 100%; height: 100%; overflow: hidden; cursor: pointer;
     border-radius: clamp(12px, 3vmin, 30px) / clamp(16px, 4vmin, 40px);
     background: var(--b7-crt, #02080C);
@@ -31,7 +32,7 @@
 
   /* ---- CRT: scanlines, vignette, faint flicker ---- */
   .crt { position: absolute; inset: 0; pointer-events: none; z-index: 5;
-    background: repeating-linear-gradient(to bottom, rgba(0,0,0,.22) 0 2px, transparent 2px 4px),
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,var(--b7-scanlines, .22)) 0 2px, transparent 2px 4px),
                 radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.65));
     box-shadow: inset 0 0 50px rgba(0,0,0,.85), inset 0 0 6px rgba(47,180,214,.4);
     animation: fl .12s steps(2) infinite; }
@@ -39,16 +40,16 @@
 
   /* ---- Text on the glass ---- */
   .ui { position: absolute; inset: 0; z-index: 4; pointer-events: none; display: flex; flex-direction: column; align-items: center;
-    font-family: "Press Start 2P", monospace; text-transform: uppercase; }
+    font-family: var(--b7-font-pixel, "Press Start 2P", monospace); text-transform: uppercase; }
   .hud { width: 100%; display: flex; justify-content: space-between; padding: clamp(12px, 3vmin, 26px) clamp(14px, 4vmin, 34px) 0;
-    font-size: clamp(8px, 1.3vmin, 12px); line-height: 1.8; color: var(--b7-pink, #F0508C); text-shadow: var(--b7-glow-pink, 0 0 6px rgba(240,80,140,.6)); }
+    font-size: clamp(8px, 1.3vmin, 12px); line-height: 1.8; color: var(--b7-hud, #F0508C); text-shadow: var(--b7-glow-pink, 0 0 6px rgba(240,80,140,.6)); }
   .hud div { text-align: center; } .hud div:first-child { text-align: left; } .hud div:last-child { text-align: right; }
   .hud b { display: block; font-weight: 400; color: var(--b7-white, #fff); text-shadow: var(--b7-glow-blue, 0 0 6px rgba(47,180,214,.6)); }
   .blink { animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0 } }
   #stage { pointer-events: auto; cursor: pointer; background: none; border: 0; font: inherit; color: inherit; text-transform: inherit; text-shadow: inherit; text-align: right; }
 
-  h1 { margin-top: clamp(28px, 13vh, 150px); font-weight: 400; font-size: clamp(22px, 7.4vmin, 76px); letter-spacing: .06em;
+  h1 { font-family: var(--b7-font-display, "Press Start 2P", monospace); margin-top: clamp(28px, 13vh, 150px); font-weight: 400; font-size: clamp(22px, 7.4vmin, 76px); letter-spacing: .06em;
     color: var(--b7-white, #fff); text-shadow: var(--b7-name, 0 0 10px #2FB4D6, 3px 3px 0 #F0508C); }
   h1 span { display: inline-block; animation: bob 4s ease-in-out infinite; }
   h1 span:nth-child(2) { animation-delay: -.5s } h1 span:nth-child(3) { animation-delay: -1s } h1 span:nth-child(4) { animation-delay: -1.5s }
@@ -56,20 +57,38 @@
   @keyframes bob { 50% { transform: translateY(-.08em) } }
 
   .bottom { margin-top: auto; padding-bottom: clamp(14px, 4vmin, 34px); display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2vmin, 16px); }
-  #coin { pointer-events: auto; cursor: pointer; min-height: 48px; padding: 0 clamp(16px, 3vmin, 26px); border-radius: 6px;
-    font: clamp(9px, 1.5vmin, 13px) "Press Start 2P", monospace; letter-spacing: .05em; text-transform: uppercase;
-    background: var(--b7-ink, #000); color: var(--b7-blue, #2FB4D6); border: 3px solid var(--b7-blue, #2FB4D6);
-    box-shadow: 0 0 14px rgba(47,180,214,.5), inset 0 0 14px rgba(47,180,214,.3); text-shadow: var(--b7-glow-blue); }
-  #coin:hover { color: var(--b7-white, #fff); }
-  #coin:active { transform: translateY(2px); }
-  #coin:focus-visible, #stage:focus-visible { outline: 2px dashed var(--b7-pink, #F0508C); outline-offset: 4px; }
-  #coin.on { color: var(--b7-pink, #F0508C); border-color: var(--b7-pink, #F0508C); box-shadow: 0 0 14px rgba(240,80,140,.5), inset 0 0 14px rgba(240,80,140,.3); text-shadow: var(--b7-glow-pink); }
+  .btn { pointer-events: auto; cursor: pointer; min-height: 48px; padding: 0 clamp(16px, 3vmin, 26px); border-radius: 6px;
+    font: clamp(9px, 1.5vmin, 13px) var(--b7-font-pixel, "Press Start 2P", monospace); letter-spacing: .05em; text-transform: uppercase;
+    background: var(--b7-ink, #000); color: var(--b7-ui, #2FB4D6); border: 3px solid var(--b7-ui, #2FB4D6);
+    box-shadow: var(--b7-ui-glow), inset 0 0 14px rgba(47,180,214,.3); text-shadow: var(--b7-glow-blue); }
+  .btn:hover { color: var(--b7-white, #fff); }
+  .btn:active { transform: translateY(2px); }
+  .btn:focus-visible, #stage:focus-visible, #hi:focus-visible, .menu a:focus-visible { outline: 2px dashed var(--b7-hud, #F0508C); outline-offset: 4px; }
+  #coin.on { color: var(--b7-hud, #F0508C); border-color: var(--b7-hud, #F0508C); text-shadow: var(--b7-glow-pink); }
+  #games { min-height: 0; border: 0; box-shadow: none; background: none; padding: 6px; font-size: clamp(7px, 1.1vmin, 10px); opacity: .85; }
   .ic { display: inline-block; }
   #coin:not(.on) .ic { animation: blink 1s steps(1) infinite; }
-  .foot { font-size: clamp(7px, 1.1vmin, 10px); color: var(--b7-blue, #2FB4D6); opacity: .75; text-shadow: var(--b7-glow-blue); }
+  /* the contact link hides in the HI-SCORE */
+  #hi { pointer-events: auto; color: inherit; text-decoration: none; display: block; }
+  #hi .alt { display: none; }
+  #hi:hover .lbl, #hi:focus-visible .lbl, #hi.tease .lbl { display: none; }
+  #hi:hover .alt, #hi:focus-visible .alt, #hi.tease .alt { display: inline; }
+  #hi .cur { animation: blink .6s steps(1) infinite; }
+  /* the SELECT GAME menu */
+  .menu { position: absolute; inset: 0; z-index: 6; display: none; place-items: center; background: rgba(2,8,12,.78); }
+  .menu.open { display: grid; }
+  .menu > div { width: min(92%, 560px); max-height: 80%; overflow: auto; padding: clamp(14px, 3vmin, 26px); border: 3px solid var(--b7-ui, #2FB4D6); border-radius: 8px;
+    background: var(--b7-crt, #02080C); box-shadow: var(--b7-ui-glow); font-family: var(--b7-font-pixel, "Press Start 2P", monospace); text-transform: uppercase; }
+  .menu h2 { font-weight: 400; font-size: clamp(10px, 1.6vmin, 14px); color: var(--b7-hud, #F0508C); text-shadow: var(--b7-glow-pink); margin-bottom: 14px; }
+  .menu ol { list-style: none; display: grid; gap: 10px; margin-bottom: 16px; }
+  .menu a { display: block; color: var(--b7-ui, #2FB4D6); text-decoration: none; font-size: clamp(9px, 1.4vmin, 12px); line-height: 1.7; padding: 6px 8px; border-radius: 4px; text-shadow: var(--b7-glow-blue); }
+  .menu a small { display: block; font-family: var(--b7-font-body, "VT323", monospace); text-transform: none; font-size: 1.5em; color: var(--b7-white, #fff); opacity: .8; }
+  .menu a:hover, .menu a:focus-visible { background: rgba(47,180,214,.12); }
+  .menu a:hover::before, .menu a:focus-visible::before { content: "▶ "; color: var(--b7-hud, #F0508C); }
+  .foot { font-size: clamp(7px, 1.1vmin, 10px); color: var(--b7-ui, #2FB4D6); opacity: .75; text-shadow: var(--b7-glow-blue); }
 
   @media (prefers-reduced-motion: reduce) {
-    .crt, .blink, h1 span, #coin .ic { animation: none !important; }
+    .crt, .blink, h1 span, #coin .ic, #hi .cur { animation: none !important; }
   }
 </style>
 </head>
@@ -80,23 +99,56 @@
     <canvas id="glow" aria-hidden="true"></canvas>
     <div class="ui">
       <div class="hud">
-        <div><span class="blink">1UP</span><b>0000007</b></div>
-        <div>HI-SCORE<b>999999</b></div>
-        <div>STAGE<b><button id="stage" type="button" title="Change the time of day">DAWN</button></b></div>
+        <div><span class="blink" id="hudL">1UP</span><b id="hudScore">0000007</b></div>
+        <div><a id="hi" href="/card/?public=1"><span class="lbl" id="hiLbl">HI-SCORE</span><span class="alt"><span id="hiAlt">ENTER INITIALS</span><span class="cur">_</span></span><b id="hiScore">999999</b></a></div>
+        <div><span id="stageLbl">STAGE</span><b><button id="stage" type="button" title="Change the time of day">DAWN</button></b></div>
       </div>
-      <h1 aria-label="b.seven"><span>B</span><span>.</span><span>S</span><span>E</span><span>V</span><span>E</span><span>N</span></h1>
+      <h1 id="title" aria-label="b.seven"></h1>
       <div class="bottom">
-        <button id="coin" type="button"><span class="ic">▶</span> INSERT COIN</button>
-        <div class="foot">GAME OVER? NEVER.</div>
+        <button id="coin" class="btn" type="button"><span class="ic">▶</span> <span id="coinTxt">INSERT COIN</span></button>
+        <button id="games" class="btn" type="button" hidden>SELECT GAME</button>
+        <div class="foot" id="foot">GAME OVER? NEVER.</div>
       </div>
     </div>
+    <div class="menu" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuH"><div>
+      <h2 id="menuH">SELECT GAME</h2>
+      <ol id="menuList"></ol>
+      <button class="btn" type="button" id="menuBack">BACK</button>
+    </div></div>
     <div class="crt"></div>
   </div>
 </div>
 
 <script>
-(() => {
+B7.load().then(site => {
   'use strict';
+  const E = B7.esc, $ = id => document.getElementById(id);
+
+  /* ---------- Words from site.json (edit them in admin.html) ---------- */
+  $('title').innerHTML = [...String(site.title)].map(c => `<span>${E(c)}</span>`).join('');
+  $('title').setAttribute('aria-label', site.title);
+  $('hudL').textContent = site.hud.left; $('hudScore').textContent = site.hud.score;
+  $('hiLbl').textContent = site.hud.hiLabel; $('hiScore').textContent = site.hud.hiScore; $('stageLbl').textContent = site.hud.stage;
+  $('foot').textContent = site.footer; $('coinTxt').textContent = site.coin.label;
+  const hi = $('hi');
+  hi.href = B7.safeUrl(site.contact.url); $('hiAlt').textContent = site.contact.hover;
+  hi.title = 'Say hi';
+  if (+site.contact.teaseEvery > 0) setInterval(() => {      /* now and then the HI-SCORE asks for a challenger */
+    $('hiAlt').textContent = site.contact.tease; hi.classList.add('tease');
+    setTimeout(() => { hi.classList.remove('tease'); $('hiAlt').textContent = site.contact.hover; }, 2600);
+  }, site.contact.teaseEvery * 1000);
+  if (!site.music) $('coin').hidden = true;
+  const games = (site.projects || []).filter(p => p && p.show !== false && p.name);
+  if (games.length) {
+    const g = $('games'), menu = $('menu');
+    g.hidden = false; g.textContent = site.games.label; $('menuH').textContent = site.games.heading; $('menuBack').textContent = site.games.back;
+    $('menuList').innerHTML = games.map((p, i) => `<li><a href="/project.html?p=${encodeURIComponent(p.slug || i)}">${String(i + 1).padStart(2, '0')} ${E(p.name)}<small>${E(p.tagline || '')}</small></a></li>`).join('');
+    g.onclick = e => { e.stopPropagation(); menu.classList.add('open'); menu.querySelector('a').focus(); };
+    $('menuBack').onclick = e => { e.stopPropagation(); menu.classList.remove('open'); g.focus(); };
+    menu.onclick = e => { e.stopPropagation(); if (e.target === menu) menu.classList.remove('open'); };
+    addEventListener('keydown', e => { if (e.key === 'Escape') menu.classList.remove('open'); });
+  }
+
   const root = document.documentElement;
   const screenEl = document.getElementById('screen');
   const cv = document.getElementById('scene'), gv = document.getElementById('glow');
@@ -125,7 +177,7 @@
     for (const k of KEYS) p[k] = parse(cs.getPropertyValue('--b7-' + k)) || parse(FALLBACK[k]);
     const sh = parseFloat(cs.getPropertyValue('--b7-sun-height'));
     const st = parseFloat(cs.getPropertyValue('--b7-stars'));
-    p.sunH = isNaN(sh) ? 0.3 : Math.min(1, sh / 300);      /* 0 = on the horizon, 1 = high */
+    p.sunH = isNaN(sh) ? 0.3 : Math.min(0.72, sh / 300);   /* 0 = on the horizon; capped so the title stays clear */
     p.stars = isNaN(st) ? (t === 'night' ? 1 : t === 'dawn' ? .6 : 0) : st;
     p.sunR = t === 'night' ? 0.62 : 1;                     /* at night the sun is a small moon */
     PAL[t] = p;
@@ -244,13 +296,17 @@
     const R = Math.round(Math.min(W * 0.3, H * 0.21) * cur.sunR);
     const sunY = HOR + R * 0.25 - cur.sunH * (HOR - R * 1.4);
     const scroll = still ? 0 : t * 3;
+    const stripeC = mix(cur['sky-2'], cur.ridge, 0.5);
     for (let y = Math.floor(sunY - R); y < Math.min(sunY + R, HOR); y++) {
       const dy = y + 0.5 - sunY, hw = Math.sqrt(Math.max(0, R * R - dy * dy));
       if (hw < 0.5) continue;
-      const u = (y - (sunY - R)) / (2 * R);
-      if (u > 0.42 && cur.sunR > 0.8) {                   /* stripes in the lower half (not on the moon) */
-        const gap = 1 + Math.floor((u - 0.42) / 0.58 * 5);
-        if (((Math.floor(y - sunY + scroll)) % 8 + 8) % 8 < gap) continue;
+      const u = (y - (sunY - R)) / (Math.min(sunY + R, HOR) - (sunY - R));   /* 0 top .. 1 lowest visible row */
+      if (u > 0.35 && cur.sunR > 0.8) {                   /* stripes in the lower part (not on the moon) */
+        const gap = 1 + Math.floor((u - 0.35) / 0.65 * 3);
+        if (((Math.floor(y - sunY + scroll)) % 6 + 6) % 6 < gap) {
+          cx.fillStyle = css(stripeC, 0.85); cx.fillRect(Math.round(VX - hw), y, Math.round(hw * 2), 1);
+          continue;
+        }
       }
       cx.fillStyle = css(mix(sunTop, sunBot, u));
       cx.fillRect(Math.round(VX - hw), y, Math.round(hw * 2), 1);
@@ -342,7 +398,7 @@
   else { setTimeout(() => setTime(0), 900); requestAnimationFrame(loop); }   /* ... then the sun comes up */
 
   /* tap the sky or the STAGE label to change the time of day; T key too */
-  screenEl.addEventListener('click', e => { if (e.target.closest('#coin')) return; setTime(timeIdx + 1); if (still) frame(0); });
+  screenEl.addEventListener('click', e => { if (e.target.closest('#coin, #hi, #games, #menu')) return; setTime(timeIdx + 1); if (still) frame(0); });
   addEventListener('keydown', e => { if (e.key === 't' || e.key === 'T') { setTime(timeIdx + 1); if (still) frame(0); } });
   stageBtn.addEventListener('click', e => { e.stopPropagation(); setTime(timeIdx + 1); if (still) frame(0); });
 
@@ -394,19 +450,19 @@
     if (!ac) setupAudio();
     if (!playing) {
       ac.resume(); coinBlip();
-      playing = true; coinBtn.classList.add('on'); coinBtn.innerHTML = '<span class="ic">❚❚</span> PLAYER 1 READY';
+      playing = true; coinBtn.classList.add('on'); coinBtn.innerHTML = '<span class="ic">❚❚</span> ' + E(site.coin.playing);
       master.gain.cancelScheduledValues(ac.currentTime);
       master.gain.setValueAtTime(master.gain.value, ac.currentTime); master.gain.linearRampToValueAtTime(0.7, ac.currentTime + 3);
       nextBeat = ac.currentTime + 0.6; beat = 0;
       schedule(); timer = setInterval(schedule, 100);
     } else {
-      playing = false; coinBtn.classList.remove('on'); coinBtn.innerHTML = '<span class="ic">▶</span> CONTINUE?';
+      playing = false; coinBtn.classList.remove('on'); coinBtn.innerHTML = '<span class="ic">▶</span> ' + E(site.coin.paused);
       clearInterval(timer);
       master.gain.cancelScheduledValues(ac.currentTime);
       master.gain.setValueAtTime(master.gain.value, ac.currentTime); master.gain.linearRampToValueAtTime(0, ac.currentTime + 0.8);
     }
   });
-})();
+});
 </script>
 </body>
 </html>

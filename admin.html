@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Site admin · b.seven</title>
+<script src="/js/site.js?v=2612151000"></script>
+<style>
+  :root { --bg:#0B0B0F; --blue:#2FB4D6; --pink:#F0508C; --silver:#C0C4CC; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: #fff; font: 16px/1.4 system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(11,11,15,.95); border-bottom: 1px solid #222; padding: 10px 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  header h1 { font-size: 18px; margin: 0 auto 0 0; }
+  main { max-width: 760px; margin: 0 auto; padding: 14px; }
+  .help { color: var(--silver); font-size: 13px; margin: 4px 0; }
+  .steps { background: #14141a; border: 1px solid #2a2a33; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
+  .steps ol { margin: 6px 0 0; padding-left: 20px; }
+  fieldset { border: 1px solid #2a2a33; border-radius: 12px; margin: 0 0 14px; padding: 10px 12px 12px; }
+  legend { color: var(--blue); font-weight: 700; padding: 0 6px; }
+  label.f { display: block; margin: 8px 0; }
+  label.f > span { display: block; font-size: 13px; color: var(--silver); margin-bottom: 3px; }
+  input[type=text], input[type=number], textarea, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #16161c; color: #fff; font: inherit; }
+  textarea { min-height: 64px; resize: vertical; }
+  input[type=checkbox] { width: 22px; height: 22px; vertical-align: middle; accent-color: var(--pink); }
+  .item { border: 1px dashed #333; border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+  .item .tools { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  button { padding: 9px 14px; border-radius: 999px; border: 1px solid #444; background: #1c1c24; color: #fff; font: 600 14px system-ui; cursor: pointer; }
+  button.main { background: var(--pink); border-color: var(--pink); }
+  button.small { padding: 6px 10px; font-size: 13px; }
+  button.del { border-color: #733; color: #f99; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+  #prev { width: 100%; aspect-ratio: 16/9; border: 1px solid #333; border-radius: 10px; background: #000; }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #222; border: 1px solid #444; padding: 10px 16px; border-radius: 10px; display: none; z-index: 30; max-width: 92vw; }
+  a { color: var(--blue); }
+</style>
+</head>
+<body>
+<header>
+  <h1>b.seven site admin</h1>
+  <button id="preview">👁 Preview</button>
+  <button class="main" id="publish">⬆ Publish</button>
+  <button id="download">⬇ Download</button>
+  <button id="connect">⚙ GitHub</button>
+</header>
+<main>
+  <div class="steps">
+    <b>How it works</b>
+    <ol>
+      <li>Change anything below. It saves on this device as you type.</li>
+      <li>Tap <b>Preview</b> to see it. Nobody else sees it yet.</li>
+      <li>Tap <b>Publish</b>. It is live in about 1 minute.</li>
+    </ol>
+    <p class="help" id="pubMode"></p>
+    <p class="help" id="draftNote" style="display:none">NOTE: You have unpublished changes on this device. <button class="small" id="dropDraft">Throw them away</button></p>
+  </div>
+  <div id="form"></div>
+</main>
+<div id="toast"></div>
+<script>
+(async () => {
+  const REPO = "blokenamedblake/blokenamedblake.github.io";
+  const API = `https://api.github.com/repos/${REPO}/contents/site.json`;
+  const D = B7.DEFAULTS;
+  let live = {};
+  try { const r = await fetch("/site.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) live = await r.json(); } catch (e) {}
+  let draft = null; try { draft = JSON.parse(localStorage.getItem("siteDraft")); } catch (e) {}
+  const liveFull = B7.merge(D, live);
+  let data = draft ? B7.merge(D, draft) : liveFull;
+  let editing = false;
+  if (draft && JSON.stringify(data) !== JSON.stringify(liveFull)) document.getElementById("draftNote").style.display = "block";
+
+  const toast = (t, ms = 3500) => { const el = document.getElementById("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", ms); };
+  const save = () => { editing = true; localStorage.setItem("siteDraft", JSON.stringify(data)); };
+  const get = path => path.split(".").reduce((o, k) => o == null ? o : o[k], data);
+  const set = (path, v) => { const ks = path.split("."), last = ks.pop(); const o = ks.reduce((o, k) => (o[k] = o[k] || {}), data); o[last] = v; save(); };
+  const E = B7.esc;
+
+  /* one input. kind: text | area | num | check | select */
+  function field(path, label, kind = "text", help = "", opts) {
+    const v = get(path), id = "f_" + path.replace(/\W/g, "_");
+    const inp = kind === "area" ? `<textarea id="${id}">${E(v)}</textarea>`
+      : kind === "check" ? `<input type="checkbox" id="${id}" ${v ? "checked" : ""}>`
+      : kind === "select" ? `<select id="${id}">${opts.map(o => `<option value="${E(o.id)}" ${o.id === v ? "selected" : ""}>${E(o.name)}</option>`).join("")}</select>`
+      : `<input type="${kind === "num" ? "number" : "text"}" id="${id}" value="${E(v)}">`;
+    return `<label class="f"><span>${E(label)}</span>${inp}${help ? `<span class="help">${E(help)}</span>` : ""}</label>`;
+  }
+  function bind(path, kind) {
+    const el = document.getElementById("f_" + path.replace(/\W/g, "_"));
+    if (!el) return;
+    el.oninput = el.onchange = () => {
+      set(path, kind === "check" ? el.checked : kind === "num" ? +el.value : el.value);
+      if (path === "theme") { B7.applyTheme(el.value); reloadPrev(); }
+    };
+  }
+  const FIELDS = [
+    ["Look", [["theme", "Theme – changes the whole look of the site", "select", "Arcade is the business card look.", B7.THEMES]]],
+    ["Words on the homepage", [["title", "Big title"], ["hud.left", "Top left label"], ["hud.score", "Top left number"], ["hud.hiLabel", "Top middle label"], ["hud.hiScore", "Top middle number"], ["hud.stage", "Top right label"], ["footer", "Bottom line"]]],
+    ["Music button", [["music", "Show the music button", "check"], ["coin.label", "Button text"], ["coin.playing", "Text while music plays"], ["coin.paused", "Text when paused"]]],
+    ["Contact (hidden in the HI-SCORE)", [["contact.url", "Where it goes", "text", "Default /card/?public=1 = your card without phone or Save contact."], ["contact.hover", "Text when someone points at it"], ["contact.tease", "Text that flashes now and then"], ["contact.teaseEvery", "Seconds between flashes (0 = never)", "num"]]],
+    ["Projects menu", [["games.label", "Menu button text"], ["games.heading", "Menu heading"], ["games.back", "Back button text"]]]
+  ];
+
+  function projectHtml(p, i) {
+    const links = (p.links || []).map(l => `${l.label} | ${l.url}`).join("\n");
+    const h = p.hero || {};
+    return `<div class="item" data-i="${i}">
+      <div class="row">
+        <label class="f"><span>Name</span><input type="text" data-k="name" value="${E(p.name)}"></label>
+        <label class="f"><span>Page address (short, no spaces)</span><input type="text" data-k="slug" value="${E(p.slug)}"></label>
+      </div>
+      <label class="f"><span>One-line pitch</span><input type="text" data-k="tagline" value="${E(p.tagline)}"></label>
+      <div class="row">
+        <label class="f"><span>Status label (LIVE, BETA, SOON…)</span><input type="text" data-k="status" value="${E(p.status)}"></label>
+        <label class="f"><span>Show on site</span><input type="checkbox" data-k="show" ${p.show !== false ? "checked" : ""}></label>
+      </div>
+      <div class="row">
+        <label class="f"><span>Top picture type</span><select data-k="hero.type">${["image", "video", "embed"].map(t => `<option ${h.type === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+        <label class="f"><span>Picture / video / page link (blank = sunset)</span><input type="text" data-k="hero.src" value="${E(h.src)}"></label>
+      </div>
+      <label class="f"><span>About</span><textarea data-k="about">${E(p.about)}</textarea></label>
+      <label class="f"><span>Features – one per line</span><textarea data-k="features">${E((p.features || []).join("\n"))}</textarea></label>
+      <label class="f"><span>Buttons – one per line: TEXT | link</span><textarea data-k="links">${E(links)}</textarea></label>
+      <div class="tools">
+        <button class="small" data-a="open">👁 Page</button>
+        <button class="small" data-a="up">▲</button><button class="small" data-a="down">▼</button>
+        <button class="small del" data-a="del">Delete</button>
+      </div></div>`;
+  }
+
+  function render() {
+    let h = `<fieldset><legend>Preview</legend><iframe id="prev" title="Preview"></iframe><p class="help">Shows your unpublished changes.</p></fieldset>`;
+    for (const [leg, fs] of FIELDS) h += `<fieldset><legend>${E(leg)}</legend>${fs.map(f => field(...f)).join("")}</fieldset>`;
+    h += `<fieldset><legend>Projects (each gets its own product page)</legend><div id="projs">${(data.projects || []).map(projectHtml).join("")}</div>
+      <button id="addP">＋ Add a project</button></fieldset>`;
+    document.getElementById("form").innerHTML = h;
+    for (const [, fs] of FIELDS) for (const f of fs) bind(f[0], f[2]);
+    document.querySelectorAll("#projs .item").forEach(box => {
+      const i = +box.dataset.i, p = data.projects[i];
+      box.querySelectorAll("[data-k]").forEach(el => el.oninput = el.onchange = () => {
+        const k = el.dataset.k;
+        if (k === "show") p.show = el.checked;
+        else if (k === "features") p.features = el.value.split("\n").map(s => s.trim()).filter(Boolean);
+        else if (k === "links") p.links = el.value.split("\n").map(s => s.split("|")).filter(a => a.length > 1).map(a => ({ label: a[0].trim(), url: a.slice(1).join("|").trim() }));
+        else if (k.startsWith("hero.")) { p.hero = p.hero || {}; p.hero[k.slice(5)] = el.value; }
+        else p[k] = k === "slug" ? el.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-") : el.value;
+        save();
+      });
+      box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
+        const a = b.dataset.a, L = data.projects;
+        if (a === "open") { save(); return window.open(`/project.html?p=${encodeURIComponent(p.slug)}&preview=1`, "_blank"); }
+        if (a === "del" && !confirm(`Delete "${p.name}"? (Nothing goes live until you Publish.)`)) return;
+        if (a === "del") L.splice(i, 1);
+        if (a === "up" && i > 0) [L[i - 1], L[i]] = [L[i], L[i - 1]];
+        if (a === "down" && i < L.length - 1) [L[i + 1], L[i]] = [L[i], L[i + 1]];
+        save(); render();
+      });
+    });
+    document.getElementById("addP").onclick = () => {
+      data.projects = data.projects || [];
+      data.projects.push({ slug: "new-" + Date.now().toString(36), show: false, name: "NEW PROJECT", tagline: "", status: "SOON", hero: { type: "image", src: "" }, about: "", features: [], links: [] });
+      save(); render(); toast("Added at the bottom. It stays hidden until you tick Show on site.");
+    };
+    reloadPrev();
+  }
+  function reloadPrev() { save(); const f = document.getElementById("prev"); if (f) f.src = "/?preview=1&t=" + Date.now(); }
+
+  /* ---------- Publish to GitHub ---------- */
+  const token = () => localStorage.getItem("ghToken") || "";
+  const b64 = t => btoa(unescape(encodeURIComponent(t)));
+  const text = () => JSON.stringify(data, null, 2) + "\n";
+  function showMode() {
+    document.getElementById("pubMode").innerHTML = token() ? "✓ One-tap Publish is on (GitHub connected on this device)."
+      : "Publish opens GitHub for a paste. Tap <b>⚙ GitHub</b> once to make Publish one-tap.";
+  }
+  document.getElementById("publish").onclick = async () => {
+    if (!token()) {
+      try { await navigator.clipboard.writeText(text()); toast("Copied ✓ On GitHub: Select all → Paste → Commit changes", 7000); }
+      catch { toast("Couldn't copy. Use Download, then upload site.json on GitHub.", 7000); }
+      return window.open(`https://github.com/${REPO}/edit/main/site.json`, "_blank");
+    }
+    toast("Publishing…", 20000);
+    try {
+      const h = { Authorization: `Bearer ${token()}`, Accept: "application/vnd.github+json" };
+      const cur = await fetch(API + "?ref=main", { headers: h, cache: "no-store" });
+      if (cur.status === 401 || cur.status === 403) throw new Error("GitHub said no. Tap ⚙ GitHub and check the token includes this site's repo.");
+      const sha = cur.ok ? (await cur.json()).sha : undefined;
+      const res = await fetch(API, { method: "PUT", headers: h, body: JSON.stringify({ message: "Update site (admin page)", content: b64(text()), sha, branch: "main" }) });
+      if (!res.ok) throw new Error(`Publish failed (${res.status}). Nothing changed. Try again or use Download.`);
+      localStorage.removeItem("siteDraft"); editing = false; document.getElementById("draftNote").style.display = "none";
+      toast("Published ✓ Live in about 1 minute.", 6000);
+    } catch (e) { toast(e.message, 8000); }
+  };
+  document.getElementById("download").onclick = () => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text()], { type: "application/json" })); a.download = "site.json"; a.click();
+  };
+  document.getElementById("preview").onclick = () => { save(); window.open("/?preview=1", "_blank"); };
+  document.getElementById("dropDraft").onclick = () => {
+    if (!confirm("Throw away the unpublished changes on this device?")) return;
+    localStorage.removeItem("siteDraft"); data = liveFull; editing = false; document.getElementById("draftNote").style.display = "none"; render();
+  };
+  document.getElementById("connect").onclick = () => {
+    const m = document.createElement("div"); m.className = "steps";
+    Object.assign(m.style, { position: "fixed", inset: "60px 10px auto", zIndex: 20, maxWidth: "640px", margin: "0 auto", maxHeight: "80vh", overflow: "auto" });
+    m.innerHTML = `<b>Make Publish one-tap (one time per device, about 3 min)</b>
+      <ol>
+        <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → new fine-grained token</a>.</li>
+        <li>Token name: <b>b.seven admin</b>. Expiration: <b>1 year</b>.</li>
+        <li>Repository access: <b>Only select repositories</b> → tick <b>card</b> and <b>blokenamedblake.github.io</b>.</li>
+        <li>Permissions → Repository → <b>Contents</b>: <b>Read and write</b>. Nothing else.</li>
+        <li>Tap <b>Generate token</b>. Copy it. Paste it below. Tap Save.</li>
+      </ol>
+      <p class="help">NOTE: The card admin and this page share the token on this device. One token covers both.</p>
+      <p class="help">WARNING: The token is saved only on this device. Never send it to anyone or paste it into a chat.</p>
+      <input type="text" id="tok" placeholder="github_pat_…" autocomplete="off" style="margin:6px 0">
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="main small" id="tokSave">Save</button><button class="small" id="tokTest">Test</button><button class="small del" id="tokDel">Forget token</button><button class="small" id="tokClose">Close</button></div>`;
+    document.body.append(m);
+    const close = () => { m.remove(); showMode(); };
+    m.querySelector("#tokSave").onclick = () => { const v = m.querySelector("#tok").value.trim(); if (!v) return toast("Paste the token first"); localStorage.setItem("ghToken", v); toast("Saved ✓ Publish is now one-tap."); close(); };
+    m.querySelector("#tokDel").onclick = () => { localStorage.removeItem("ghToken"); toast("Token forgotten on this device"); close(); };
+    m.querySelector("#tokClose").onclick = close;
+    m.querySelector("#tokTest").onclick = async () => {
+      const v = m.querySelector("#tok").value.trim() || token();
+      const r = await fetch(`https://api.github.com/repos/${REPO}`, { headers: { Authorization: `Bearer ${v}` } });
+      const j = r.ok ? await r.json() : null;
+      toast(j && j.permissions && j.permissions.push ? "✓ Token works and can publish this site" : `✗ Token can't publish this site (${r.status})`, 5000);
+    };
+  };
+  addEventListener("beforeunload", e => { if (editing) { e.preventDefault(); e.returnValue = ""; } });
+  showMode(); render();
+  editing = false;
+})();
+</script>
+</body>
+</html>
