@@ -8,12 +8,14 @@
   const DEFAULTS = {
     theme: "arcade",                         // arcade | sunrise | paper (see b7-tokens.css)
     title: "B.SEVEN",
-    hud: { left: "1UP", score: "0000007", hiLabel: "HI-SCORE", hiScore: "999999", stage: "STAGE" },
+    hud: { left: "1UP", score: "0000007", hiLabel: "HI-SCORE", hiScore: "999999", stage: "STAGE" },   // stage = word in the flash when the time of day changes
     contact: {
       url: "/card/?public=1",                // the card, without phone or Save contact
       hover: "ENTER INITIALS",               // shows on the HI-SCORE when you point at it
       tease: "NEW CHALLENGER?",              // flashes there now and then
-      teaseEvery: 25                         // seconds, 0 = never
+      teaseEvery: 20,                        // seconds, 0 = never
+      p2Label: "2UP",                        // top right: player 2 joins = say hi
+      p2Text: "PRESS START"
     },
     coin: { label: "INSERT COIN", playing: "PLAYER 1 READY", paused: "CONTINUE?" },
     games: { label: "SELECT GAME", heading: "SELECT GAME", back: "BACK" },
