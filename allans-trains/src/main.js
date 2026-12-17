@@ -6,9 +6,10 @@ import { Railway } from './trains.js';
 import { AudioEngine } from './audio.js';
 import { Smoke } from './smoke.js';
 import { ENGINES, engineById } from './roster.js';
+import { S } from './models.js';
 import { UI } from './ui.js';
 
-export const VERSION = '2.2';
+export const VERSION = '2.3';
 const SAVE_KEY = 'allans-railway-v2';
 
 class App {
@@ -164,6 +165,17 @@ class App {
   }
   setView(v) {
     this.view = v;
+    const fov = v === 'cab' ? 62 : 42;
+    if (this.camera.fov !== fov) {
+      this.camera.fov = fov;
+      this.camera.near = v === 'cab' ? 0.4 : 1;
+      this.camera.updateProjectionMatrix();
+    }
+    if (v === 'cab') {
+      this.cabSnap = true;
+      this.cabDir = 0;
+      this.camAnim = null;
+    }
     this.controls.enabled = v === 'layout' || v === 'follow';
     if (v === 'layout') return this.setOverview();
     if (!this.selected) return;
@@ -207,16 +219,35 @@ class App {
       this.camera.position.add(delta);
     }
     if (this.view === 'cab' && t) {
-      const loco = t.vehicles.find((v) => v.isLoco && v.cabEye) || t.vehicles[0];
-      const eye = loco.cabEye ? loco.cabEye.clone() : new THREE.Vector3(0, 4, 0);
-      loco.inner.localToWorld(eye);
+      // Driver's view: the driver leans out of the cab on the right-hand side, above the
+      // footplate, so the boiler, cab roof and tender never block the view. Running
+      // backwards, the view moves to the back of the train (the guard's view).
       const L = t.loop;
-      const ahead = L.pos(t.s + (t.speed < -0.1 ? -t.length - 60 : 60));
-      ahead.y = eye.y - 1.5;
-      this.camera.position.lerp(eye, this.camAnim ? 0.2 : 1);
-      const look = new THREE.Matrix4().lookAt(this.camera.position, ahead, new THREE.Vector3(0, 1, 0));
+      if (Math.abs(t.speed) > 0.3) this.cabDir = t.speed < 0 ? -1 : 1;
+      const dir = this.cabDir || 1;
+      const s0 = new THREE.Vector3(), tg = new THREE.Vector3();
+      let sEye, side, height;
+      if (dir > 0) {
+        const cv = t.vehicles.find((v) => v.isLoco && v.cabEye) || t.vehicles[0];
+        sEye = t.s - cv.offset - cv.length / 2 + (cv.cabEye ? cv.cabEye.x * S : cv.length * 0.3);
+        side = 2.15 * S; // the side that keeps the engine clear of the controller panel
+        height = 4.3 * S;
+      } else {
+        sEye = t.s - t.length - 1.5;
+        side = 0;
+        height = 4.6 * S;
+      }
+      L.pos(sEye, s0);
+      L.tangent(sEye, tg);
+      const eye = new THREE.Vector3(s0.x - tg.z * side, height, s0.z + tg.x * side);
+      const ahead = L.pos(sEye + dir * 70);
+      ahead.y = window.innerWidth < window.innerHeight ? -9 : 0;
+      this.camera.position.copy(eye);
+      const look = new THREE.Matrix4().lookAt(eye, ahead, new THREE.Vector3(0, 1, 0));
       const q = new THREE.Quaternion().setFromRotationMatrix(look);
-      this.camera.quaternion.slerp(q, Math.min(1, dt * 6));
+      if (this.cabSnap) this.camera.quaternion.copy(q);
+      else this.camera.quaternion.slerp(q, Math.min(1, dt * 5));
+      this.cabSnap = false;
       this.camAnim = null;
     }
     if (this.view === 'trackside' && t) {

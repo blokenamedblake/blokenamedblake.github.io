@@ -10,7 +10,8 @@ NOTE: Hobbyco is a shop, not a maker. The makers are Eureka Models, Auscision Mo
 
 | No. | Class | Wheels | Built | Model maker (scale) | Hobbyco price | Rarity |
 |---|---|---|---|---|---|---|
-| 1076 | X10 tank engine | 0-6-0T | 1885, Vulcan Foundry | None. No ready-to-run model. | – | One of a kind |
+| 1076 | X10 tank engine | 0-6-0T | 1885, Vulcan Foundry (plate says 1884) | None. No ready-to-run model. | – | One of a kind |
+| 1210 | Z12 class | 4-4-0 | Class 1877–82 | Check at Hobbyco | – | Historic. Stood outside Canberra station 1962–84 |
 | 3801 | C38 streamliner | 4-6-2 | 1943, Clyde Engineering | Eureka Models (HO) | $1,074.99 with sound; $879.99 non-sound | Collector favourite |
 | 3813 | C38 non-streamlined | 4-6-2 | 1949, Eveleigh | Eureka Models (HO) | $1,074.99 with sound | Collector favourite |
 | 6029 | AD60 Beyer-Garratt | 4-8-4+4-8-4 | 1954, Beyer Peacock | Eureka Models (HO) | $1,439.99 with sound; $1,274.99 non-sound (all sold out) | Rare, most expensive |
@@ -57,3 +58,5 @@ NOTE: Hobbyco is a shop, not a maker. The makers are Eureka Models, Auscision Mo
 3. Change `id`, `number`, `name`, `colours`, `dims`, `sound`, `model`.
 4. Run `./build.sh`.
 5. Open the game. Check the engine in the Engine Shed.
+
+- Z12 class: https://en.wikipedia.org/wiki/New_South_Wales_Z12_class_locomotive

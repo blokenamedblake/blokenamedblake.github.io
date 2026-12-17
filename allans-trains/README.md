@@ -1,4 +1,4 @@
-# Allan's Railway – v2.2
+# Allan's Railway – v2.3
 
 A model railway you can run from an armchair. Runs in Safari on an iPad. No app, no account, no internet needed after the first load.
 

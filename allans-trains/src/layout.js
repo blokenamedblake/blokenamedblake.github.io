@@ -278,6 +278,7 @@ export function buildLayout(scene) {
   for (const [x, z] of [[-80, 182 + 10.4], [80, 182 + 10.4], [-80, 173 - 13.4], [80, 173 - 13.4]]) {
     const nb = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.5), new THREE.MeshStandardMaterial({ map: textTexture('GOULBURN', { w: 512, h: 86, bg: '#f4f1e6', fg: '#1a1a1a', font: 'bold 58px Arial', border: '#1a1a1a', radius: 4 }), side: THREE.DoubleSide }));
     nb.position.set(x, 3.6, z);
+    nb.rotation.z = (R() - 0.5) * 0.05;
     layout.add(nb);
     sc.box(0.3, 3.0, 0.3, greenTrim, x - 3.8, 2.6, z - 0.2);
     sc.box(0.3, 3.0, 0.3, greenTrim, x + 3.8, 2.6, z - 0.2);
@@ -291,6 +292,7 @@ export function buildLayout(scene) {
   sc.geo(hip, mat(0xa33b2a, { rough: 0.6 }), 60, 9.3, bz + 8, 0, 14, 3, 6);
   const hb = new THREE.Mesh(new THREE.PlaneGeometry(11, 1.4), new THREE.MeshStandardMaterial({ map: textTexture('ROUNDHOUSE SIDING', { w: 640, h: 82, bg: '#f4f1e6', fg: '#1a1a1a', font: 'bold 48px Arial', border: '#1a1a1a', radius: 4 }), side: THREE.DoubleSide }));
   hb.position.set(30, 3.6, bz + 9.6);
+  hb.rotation.z = 0.025;
   sc.box(0.3, 3.0, 0.3, greenTrim, 30 - 4.7, 2.6, bz + 9.4);
   sc.box(0.3, 3.0, 0.3, greenTrim, 30 + 4.7, 2.6, bz + 9.4);
   layout.add(hb);
@@ -449,6 +451,9 @@ export function buildLayout(scene) {
     sc.geo(hip, roofIron, -210, 11.5, 105, 0, 16, 5, 9);
     block(-210, 105, 16);
   }
+
+  // ---------------- hobbyist touches: built on weekends, with love ----------------
+  hobbyist(layout, sc, free, block, { rhx, rhz });
 
   // telegraph poles along the outer main
   const poleMat = mat(0x5b4a3a, { rough: 0.9 });
@@ -722,4 +727,152 @@ function buildBigMerino() {
   const base = add(new THREE.BoxGeometry(30, 1, 16), mat(0x8d8578), 0, 0.5, 0);
   base.castShadow = false;
   return g;
+}
+
+const HAND = 'Noteworthy, "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive';
+
+function findSpot(free, x, z, clear) {
+  for (let r = 0; r < 60; r += 4)
+    for (let a = 0; a < 6.28; a += 0.5) {
+      const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      if (free(px, pz, clear)) return [px, pz];
+    }
+  return null;
+}
+
+function handCard(text, w, h, opts = {}) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = opts.bg || '#f6f1e2';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = opts.fg || '#22303f';
+  g.font = opts.font || `bold ${Math.round(h / 4)}px ${HAND}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const lines = text.split('\n');
+  lines.forEach((l, i) => {
+    g.save();
+    g.translate(w / 2, (h * (i + 1)) / (lines.length + 1));
+    g.rotate((i % 2 ? 1 : -1) * 0.012);
+    g.fillText(l, 0, 0);
+    g.restore();
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function plane(tex, w, h, x, y, z, rx = 0, ry = 0, rz = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide }));
+  m.position.set(x, y, z);
+  m.rotation.set(rx, ry, rz, 'YXZ');
+  m.receiveShadow = true;
+  return m;
+}
+
+function hobbyist(layout, sc, free, block, { rhx, rhz }) {
+  // 1. the corner that isn't finished yet: bare ply, pencil lines, paint tin and brush
+  const corner = findSpot(free, -322, -196, 22);
+  if (corner) {
+    const [cx, cz] = corner;
+    const ply = document.createElement('canvas');
+    ply.width = 256;
+    ply.height = 256;
+    const g = ply.getContext('2d');
+    g.fillStyle = '#d9b98a';
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 40; i++) {
+      g.strokeStyle = `rgba(150,110,60,${0.1 + R() * 0.15})`;
+      g.lineWidth = 1 + R() * 2;
+      g.beginPath();
+      const y0 = R() * 256;
+      g.moveTo(0, y0);
+      g.bezierCurveTo(80, y0 + (R() - 0.5) * 30, 170, y0 + (R() - 0.5) * 30, 256, y0 + (R() - 0.5) * 20);
+      g.stroke();
+    }
+    g.strokeStyle = 'rgba(60,60,70,.55)';
+    g.lineWidth = 1.5;
+    for (let i = 32; i < 256; i += 64) {
+      g.beginPath();
+      g.moveTo(i, 10);
+      g.lineTo(i + 3, 246);
+      g.moveTo(10, i);
+      g.lineTo(246, i - 2);
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(60,60,70,.7)';
+    g.font = `bold 22px ${HAND}`;
+    g.fillText('creek here?', 40, 120);
+    g.fillText('gums x6', 150, 200);
+    const t = new THREE.CanvasTexture(ply);
+    t.colorSpace = THREE.SRGBColorSpace;
+    layout.add(plane(t, 40, 34, cx, 0.25, cz, -Math.PI / 2, 0.1));
+    // paint tin with a green rim, lid leaning on it, and a brush
+    sc.geo(new THREE.CylinderGeometry(2.2, 2.2, 3.2, 20), mat(0xbfc3c7, { rough: 0.35, metal: 0.6 }), cx + 12, 1.8, cz + 8);
+    sc.geo(new THREE.CylinderGeometry(2.0, 2.0, 0.2, 20), mat(0x5d6b3c, { rough: 0.6 }), cx + 12, 3.45, cz + 8);
+    sc.geo(new THREE.CylinderGeometry(2.3, 2.3, 0.15, 20), mat(0xbfc3c7, { rough: 0.35, metal: 0.6 }), cx + 15.5, 2.2, cz + 8, 0, 1, 1, 1, 0, 1.2);
+    sc.box(7, 0.35, 0.6, mat(0xb5462e), cx + 6, 0.55, cz + 12, 0.5);
+    sc.box(1.6, 0.5, 0.9, mat(0x3a2c20), cx + 2.6, 0.55, cz + 14.2, 0.5);
+    layout.add(plane(handCard('TO DO:\ngrass + gums\n(Sat arvo)', 256, 192), 7, 5.2, cx - 8, 0.35, cz + 12, -Math.PI / 2, -0.25));
+    block(cx, cz, 28);
+  }
+
+  // 2. a little modeller painting the number on 1076 – the "6" isn't done yet
+  const spot = findSpot(free, rhx + 70, rhz - 60, 9);
+  if (spot) {
+    const [px, pz] = spot;
+    const board = document.createElement('canvas');
+    board.width = 256;
+    board.height = 128;
+    const g = board.getContext('2d');
+    g.fillStyle = '#17181a';
+    g.fillRect(0, 0, 256, 128);
+    g.strokeStyle = '#b3261e';
+    g.lineWidth = 5;
+    g.strokeRect(10, 10, 236, 108);
+    g.fillStyle = '#efe6cc';
+    g.font = 'bold 72px Arial';
+    g.textBaseline = 'middle';
+    g.fillText('107', 34, 66);
+    g.fillRect(186, 36, 8, 14);
+    const t = new THREE.CanvasTexture(board);
+    t.colorSpace = THREE.SRGBColorSpace;
+    const easel = new THREE.Group();
+    easel.add(plane(t, 6, 3, 0, 3.4, 0));
+    for (const dx of [-2.4, 2.4]) easel.add(meshAt(new THREE.BoxGeometry(0.25, 4.8, 0.25), mat(0x6b4a2a), dx, 2.4, -0.2));
+    // the painter: overalls, shirt, hat, arm up with a brush
+    const over = mat(0x2e4a7a, { rough: 0.8 });
+    easel.add(meshAt(new THREE.CylinderGeometry(0.55, 0.6, 2.2, 10), over, 4.2, 1.1, 1.6));
+    easel.add(meshAt(new THREE.CylinderGeometry(0.6, 0.55, 1.3, 10), mat(0xc0392b, { rough: 0.8 }), 4.2, 2.8, 1.6));
+    easel.add(meshAt(new THREE.SphereGeometry(0.48, 12, 10), mat(0xe0b394), 4.2, 3.85, 1.6));
+    easel.add(meshAt(new THREE.CylinderGeometry(0.75, 0.75, 0.12, 14), mat(0x7a6a4a), 4.2, 4.25, 1.6));
+    const arm = meshAt(new THREE.BoxGeometry(0.3, 1.6, 0.3), mat(0xc0392b), 3.6, 3.3, 0.9);
+    arm.rotation.set(0.9, 0.6, 0);
+    easel.add(arm);
+    easel.add(meshAt(new THREE.BoxGeometry(0.12, 0.9, 0.12), mat(0xb5462e), 3.1, 3.7, 0.35));
+    easel.position.set(px, 0, pz);
+    easel.rotation.y = 0.5;
+    layout.add(easel);
+    block(px, pz, 8);
+  }
+
+  // 3. the modeller's tea mug and its ring on the board (front right corner)
+  const mx = BOARD.hx - 14, mz = BOARD.hz - 12;
+  sc.geo(new THREE.CylinderGeometry(3.1, 2.9, 7.5, 24), mat(0xf2efe6, { rough: 0.3 }), mx, 3.75, mz);
+  sc.geo(new THREE.TorusGeometry(1.7, 0.45, 8, 16, Math.PI), mat(0xf2efe6, { rough: 0.3 }), mx + 3.2, 4, mz, Math.PI / 2, 1, 1, 1, 0, -Math.PI / 2);
+  sc.geo(new THREE.CylinderGeometry(2.8, 2.8, 0.1, 24), mat(0x4a2c18, { rough: 0.2 }), mx, 7.0, mz);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.7, 3.2, 32), new THREE.MeshBasicMaterial({ color: 0x5a3a1e, transparent: true, opacity: 0.35 }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(mx - 8, 0.15, mz + 2);
+  layout.add(ring);
+  layout.add(plane(handCard('1076', 128, 64, { bg: '#f2efe6', fg: '#b3261e', font: 'bold 40px Arial' }), 3, 1.5, mx, 4, mz + 3.05));
+
+  // 4. hand-written card pinned to the front fascia
+  layout.add(plane(handCard("Allan's Railway\nNSW · Southern Tablelands", 512, 192), 34, 12.5, -BOARD.hx + 60, -4.5, BOARD.hz + 4.2, 0, 0, -0.03));
+
+  // 5. one fascia panel cut from a different offcut, with masking tape: "paint me"
+  sc.box(90, 10, 4.2, mat(0x3c4a36, { rough: 0.7 }), 190, -5, BOARD.hz + 2.1);
+  layout.add(plane(handCard('paint me', 256, 64, { bg: '#e9dcae', fg: '#333', font: `bold 34px ${HAND}` }), 12, 3, 190, -2.5, BOARD.hz + 4.35, 0, 0, 0.04));
 }
