@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Allan's Railway</title>
+  <meta name="description" content="A model railway you can run from your armchair. NSW steam and diesel engines, real-feel sounds." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Allan's Railway" />
+  <meta name="theme-color" content="#1f3326" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png?v=2.2" />
+  <link rel="icon" href="icons/icon-192.png?v=2.2" />
+  <link rel="manifest" href="manifest.webmanifest?v=2.2" />
+  <link rel="stylesheet" href="style.css?v=2.2" />
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- top bar -->
+  <div id="topbar">
+    <div id="title"><span class="brass">Allan's Railway</span></div>
+    <div id="views"></div>
+    <div id="tools">
+      <button id="btn-auto-all" class="tool" title="Let every train drive itself">🤖 All auto</button>
+      <button id="btn-sound" class="tool round" title="Sound on or off">🔊</button>
+      <button id="btn-help" class="tool round" title="Help">?</button>
+    </div>
+  </div>
+
+  <!-- controller for the selected train -->
+  <div id="panel">
+    <div class="p-head">
+      <span id="p-swatch"></span>
+      <div class="p-titles"><div id="p-number">-</div><div id="p-name"></div></div>
+      <button id="panel-close" class="tiny" title="Hide or show the controller">⇕</button>
+    </div>
+    <div class="p-body">
+      <div class="p-speed"><span id="p-speed">0</span><small>km/h</small></div>
+      <div id="p-status" class="p-status"></div>
+      <div class="seg seg-mode">
+        <button id="btn-me">I'll drive</button>
+        <button id="btn-auto">Auto driver</button>
+      </div>
+      <div class="p-mid">
+        <div class="lever-wrap">
+          <div class="lever-lbl top">Faster</div>
+          <div id="lever"><div id="lever-fill"></div><div id="lever-knob"></div></div>
+          <div class="lever-lbl bot">Stop</div>
+        </div>
+        <div class="p-buttons">
+          <button id="btn-whistle" class="whistle">Whistle</button>
+          <button id="btn-stop" class="stop">STOP</button>
+        </div>
+      </div>
+      <div class="seg seg-dir">
+        <button id="btn-rev">◀ Back</button>
+        <button id="btn-fwd">Forward ▶</button>
+      </div>
+      <div class="p-foot">
+        <button id="btn-info" class="tiny-btn">ℹ️ About this engine</button>
+        <button id="btn-remove" class="tiny-btn">Take off track</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- train strip -->
+  <div id="strip"></div>
+
+  <div id="toast"></div>
+
+  <!-- splash -->
+  <div id="splash">
+    <div class="splash-card">
+      <div class="splash-badge">1076</div>
+      <h1>Allan's Railway</h1>
+      <p class="sub">A model railway you can run from your armchair.</p>
+      <button id="start" class="big-btn go">▶&nbsp; Start the railway</button>
+      <p class="hint">Turn the iPad sound up for the whistles.</p>
+      <p class="ver">Release <span id="version">v2.2</span></p>
+    </div>
+  </div>
+
+  <!-- engine shed -->
+  <div id="shed" class="overlay">
+    <div class="sheet">
+      <div class="sheet-head"><h2>The Engine Shed</h2><button id="shed-close" class="close">Close ✕</button></div>
+      <p class="sheet-sub">Tap an engine to see it. Then put it on the layout.</p>
+      <div id="shed-grid"></div>
+    </div>
+  </div>
+
+  <!-- engine detail -->
+  <div id="detail" class="overlay">
+    <div class="sheet narrow">
+      <div class="sheet-head"><h2>Engine</h2><button id="detail-close" class="close">Close ✕</button></div>
+      <div id="detail-body"></div>
+    </div>
+  </div>
+
+  <!-- help -->
+  <div id="help" class="overlay">
+    <div class="sheet narrow">
+      <div class="sheet-head"><h2>How to run the railway</h2><button id="help-close" class="close">Got it ✓</button></div>
+      <ol class="steps">
+        <li><b>Pick a train.</b> Tap a train at the bottom of the screen. Or tap the train itself.</li>
+        <li><b>Drive it.</b> Slide the lever up to go. Slide it down to slow down. Press <b>STOP</b> to stop.</li>
+        <li><b>Blow the whistle.</b> Hold the <b>Whistle</b> button. Let go to stop.</li>
+        <li><b>Let it drive itself.</b> Press <b>Auto driver</b>. It stops at the station by itself.</li>
+        <li><b>More trains.</b> Press <b>+ Add a train</b> to visit the engine shed.</li>
+        <li><b>Look around.</b> Drag one finger to turn. Pinch to zoom. Use the buttons at the top for views.</li>
+      </ol>
+      <p class="note">The trains never crash. They wait for the train in front.</p>
+      <div class="help-row">
+        <label>Volume <input id="volume" type="range" min="0" max="100" /></label>
+        <button id="btn-reset" class="tiny-btn">Start fresh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- confirm -->
+  <div id="confirm" class="overlay">
+    <div class="sheet small">
+      <p id="confirm-msg"></p>
+      <div class="confirm-row"><button id="confirm-no" class="big-btn ghost">No</button><button id="confirm-yes" class="big-btn go">Yes</button></div>
+    </div>
+  </div>
+
+  <div id="fatal">
+    <div class="sheet small"><h2>Sorry – the railway could not start.</h2><p>This device may not support 3D graphics. Try Safari on a newer iPad.</p><p id="fatal-msg" class="tiny"></p></div>
+  </div>
+
+  <script src="game.js?v=2.2"></script>
+</body>
+</html>

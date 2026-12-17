@@ -1,0 +1,343 @@
+// Allan's Railway – main: renderer, cameras, loop, saving.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { buildLayout } from './layout.js';
+import { Railway } from './trains.js';
+import { AudioEngine } from './audio.js';
+import { Smoke } from './smoke.js';
+import { ENGINES, engineById } from './roster.js';
+import { UI } from './ui.js';
+
+export const VERSION = '2.2';
+const SAVE_KEY = 'allans-railway-v2';
+
+class App {
+  constructor() {
+    const canvas = document.getElementById('scene');
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x2b2a26);
+    this.scene.fog = new THREE.Fog(0x2b2a26, 1400, 2600);
+    this.camera = new THREE.PerspectiveCamera(42, 1, 1, 5000);
+    this.controls = new OrbitControls(this.camera, canvas);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.minDistance = 18;
+    this.controls.maxDistance = 1100;
+    this.controls.maxPolarAngle = Math.PI * 0.47;
+    this.controls.rotateSpeed = 0.6;
+    this.controls.zoomSpeed = 0.9;
+    this.controls.screenSpacePanning = false;
+
+    this.addLights();
+    this.layout = buildLayout(this.scene);
+    this.railway = new Railway(this.layout);
+    this.scene.add(this.railway.group);
+    this.smoke = new Smoke(this.scene);
+    this.audio = new AudioEngine();
+    this.view = 'layout';
+    this.selected = null;
+    this.camAnim = null;
+    this.trackside = null;
+
+    this.load();
+    this.ui = new UI(this);
+    this.setOverview(true);
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && this.audio.ctx) this.audio.ctx.resume();
+    });
+    this.setupPicking(canvas);
+    this.clock = new THREE.Clock();
+    this.fpsT = 0;
+    this.fpsN = 0;
+    this.perfChecked = false;
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  addLights() {
+    const hemi = new THREE.HemisphereLight(0xfff6e6, 0x4d4030, 0.85);
+    this.scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xfff0d8, 2.3);
+    sun.position.set(-380, 700, 320);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    const sc = sun.shadow.camera;
+    sc.left = -430;
+    sc.right = 430;
+    sc.top = 300;
+    sc.bottom = -300;
+    sc.near = 100;
+    sc.far = 1600;
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.6;
+    this.scene.add(sun);
+    this.sun = sun;
+    const fill = new THREE.DirectionalLight(0xdfe8ff, 0.45);
+    fill.position.set(500, 300, -200);
+    this.scene.add(fill);
+  }
+
+  resize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.smoke.setScale(h * this.renderer.getPixelRatio());
+  }
+
+  // ---------- trains ----------
+  addTrain(engineId, typeKey, loopName) {
+    const e = engineById(engineId);
+    const t = this.railway.add(e, typeKey || e.defaultTrain, loopName);
+    if (t) {
+      this.select(t);
+      this.save();
+    }
+    return t;
+  }
+  removeTrain(t) {
+    this.audio.stopHorn(t);
+    this.audio.dropVoice(t);
+    this.railway.remove(t);
+    if (this.selected === t) this.select(this.railway.trains[0] || null);
+    this.save();
+  }
+  select(t) {
+    this.selected = t;
+    if (this.view === 'follow' || this.view === 'cab' || this.view === 'trackside') this.setView(this.view);
+    this.ui && this.ui.refresh();
+  }
+
+  save() {
+    try {
+      const data = {
+        v: VERSION,
+        trains: this.railway.trains.map((t) => ({ id: t.engine.id, type: t.typeKey, loop: t.loop.name, auto: t.auto })),
+        volume: this.audio.volume,
+        sound: this.audio.enabled,
+        helpSeen: this.helpSeen,
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+  load() {
+    let data = null;
+    try {
+      data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    } catch (e) {}
+    const list = data && data.trains && data.trains.length ? data.trains : DEFAULT_TRAINS;
+    for (const item of list) {
+      const e = engineById(item.id);
+      if (!e) continue;
+      const t = this.railway.add(e, item.type || e.defaultTrain, item.loop);
+      if (t && item.auto === false) t.auto = false;
+    }
+    if (data) {
+      this.audio.volume = data.volume ?? 0.8;
+      this.audio.enabled = data.sound ?? true;
+      this.helpSeen = !!data.helpSeen;
+    }
+    this.selected = this.railway.trains.find((t) => t.engine.id === 'x10-1076') || this.railway.trains[0] || null;
+  }
+  resetLayout() {
+    for (const t of [...this.railway.trains]) this.removeTrain(t);
+    for (const item of DEFAULT_TRAINS) this.railway.add(engineById(item.id), item.type, item.loop);
+    this.select(this.railway.trains[0]);
+    this.save();
+  }
+
+  // ---------- cameras ----------
+  setOverview(instant) {
+    this.view = 'layout';
+    this.controls.enabled = true;
+    const portrait = window.innerWidth < window.innerHeight;
+    this.flyTo(portrait ? new THREE.Vector3(0, 820, 760) : new THREE.Vector3(0, 430, 560), new THREE.Vector3(0, 0, portrait ? 60 : 10), instant);
+  }
+  setView(v) {
+    this.view = v;
+    this.controls.enabled = v === 'layout' || v === 'follow';
+    if (v === 'layout') return this.setOverview();
+    if (!this.selected) return;
+    if (v === 'follow') {
+      const p = this.locoPos(this.selected);
+      const off = new THREE.Vector3(60, 45, 75);
+      this.flyTo(p.clone().add(off), p);
+    }
+    if (v === 'trackside') this.trackside = null;
+    this.ui && this.ui.refresh();
+  }
+  flyTo(pos, target, instant) {
+    if (instant) {
+      this.camera.position.copy(pos);
+      this.controls.target.copy(target);
+      this.controls.update();
+      return;
+    }
+    this.camAnim = { p0: this.camera.position.clone(), t0: this.controls.target.clone(), p1: pos, t1: target, k: 0 };
+  }
+  locoPos(t, out = new THREE.Vector3()) {
+    const loco = t.vehicles.find((v) => v.isLoco) || t.vehicles[0];
+    return out.copy(loco.group.position);
+  }
+
+  updateCamera(dt) {
+    if (this.camAnim) {
+      const a = this.camAnim;
+      a.k = Math.min(1, a.k + dt / 1.1);
+      const e = a.k < 0.5 ? 2 * a.k * a.k : 1 - Math.pow(-2 * a.k + 2, 2) / 2;
+      if (this.view === 'follow' && this.selected) a.t1 = this.locoPos(this.selected);
+      this.camera.position.lerpVectors(a.p0, a.p1, e);
+      this.controls.target.lerpVectors(a.t0, a.t1, e);
+      if (a.k >= 1) this.camAnim = null;
+    }
+    const t = this.selected;
+    if (this.view === 'follow' && t && !this.camAnim) {
+      const p = this.locoPos(t);
+      const delta = p.clone().sub(this.controls.target);
+      this.controls.target.add(delta);
+      this.camera.position.add(delta);
+    }
+    if (this.view === 'cab' && t) {
+      const loco = t.vehicles.find((v) => v.isLoco && v.cabEye) || t.vehicles[0];
+      const eye = loco.cabEye ? loco.cabEye.clone() : new THREE.Vector3(0, 4, 0);
+      loco.inner.localToWorld(eye);
+      const L = t.loop;
+      const ahead = L.pos(t.s + (t.speed < -0.1 ? -t.length - 60 : 60));
+      ahead.y = eye.y - 1.5;
+      this.camera.position.lerp(eye, this.camAnim ? 0.2 : 1);
+      const look = new THREE.Matrix4().lookAt(this.camera.position, ahead, new THREE.Vector3(0, 1, 0));
+      const q = new THREE.Quaternion().setFromRotationMatrix(look);
+      this.camera.quaternion.slerp(q, Math.min(1, dt * 6));
+      this.camAnim = null;
+    }
+    if (this.view === 'trackside' && t) {
+      const L = t.loop;
+      const p = this.locoPos(t);
+      const dir = t.speed < -0.1 ? -1 : 1;
+      let need = !this.trackside;
+      if (this.trackside) {
+        const ahead = L.wrap((this.trackside.s - t.s) * dir);
+        const gone = ahead > L.length / 2 && this.trackside.pos.distanceTo(p) > 110;
+        if (gone) this.trackside.passed += dt;
+        need = this.trackside.passed > 1.5 || this.trackside.pos.distanceTo(p) > 320;
+      }
+      if (need) {
+        // stand beside the line ahead of the train
+        const s = L.wrap(t.s + dir * 140);
+        const q = L.pos(s), tg = L.tangent(s);
+        const side = Math.random() < 0.5 ? 1 : -1;
+        this.trackside = { s, pos: new THREE.Vector3(q.x - tg.z * 16 * side, 5.5, q.z + tg.x * 16 * side), passed: 0 };
+        this.camera.position.copy(this.trackside.pos);
+      }
+      const look = p.clone();
+      look.y = 3;
+      const m = new THREE.Matrix4().lookAt(this.camera.position, look, new THREE.Vector3(0, 1, 0));
+      this.camera.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(m), need ? 1 : Math.min(1, dt * 4));
+    }
+    if (this.controls.enabled) this.controls.update();
+  }
+
+  setupPicking(canvas) {
+    const ray = new THREE.Raycaster();
+    let down = null;
+    canvas.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY, t: performance.now() }));
+    canvas.addEventListener('pointerup', (e) => {
+      if (!down) return;
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+      if (moved > 8 || performance.now() - down.t > 450) return;
+      const m = new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+      ray.setFromCamera(m, this.camera);
+      let best = null;
+      for (const t of this.railway.trains) {
+        const hit = ray.intersectObject(t.group, true)[0];
+        if (hit && (!best || hit.distance < best.d)) best = { t, d: hit.distance };
+      }
+      if (best) {
+        this.select(best.t);
+        this.ui.flash(best.t);
+      }
+    });
+  }
+
+  frame() {
+    const dt = Math.min(0.05, this.clock.getDelta());
+    this.railway.update(dt);
+    // smoke
+    for (const t of this.railway.trains) {
+      const isSteam = t.engine.kind === 'steam';
+      for (const v of t.vehicles) {
+        for (const c of v.chimneys) {
+          const p = c.clone();
+          v.inner.localToWorld(p);
+          if (isSteam) {
+            if (t.events.includes('chuff')) this.smoke.puff(p, 'coal', t.working || 0.2, t.speed * Math.cos(v.group.rotation.y), -t.speed * Math.sin(v.group.rotation.y));
+            else if (Math.random() < dt * 1.2) this.smoke.puff(p, 'coal', 0.05);
+            if (t.cocksT && performance.now() - t.cocksT < 300 && Math.random() < 0.5) {
+              const q = p.clone();
+              q.y = 1.2;
+              this.smoke.puff(q, 'steamWhite', 0.2);
+            }
+          } else if (t.engine.kind === 'diesel' && t.notch > 0.2 && Math.random() < dt * 10 * t.notch) {
+            this.smoke.puff(p, 'diesel', t.notch);
+          }
+        }
+      }
+      if (isSteam && t.whistling && Math.random() < 0.6) {
+        const v = t.vehicles.find((x) => x.chimneys.length);
+        if (v) {
+          const p = v.chimneys[0].clone();
+          p.x -= 1.2;
+          v.inner.localToWorld(p);
+          this.smoke.puff(p, 'steamWhite', 0.3);
+        }
+      }
+    }
+    this.smoke.update(dt);
+    this.updateCamera(dt);
+    this.audio.update(dt, this.railway.trains, this.camera, this.view === 'cab' || this.view === 'follow' ? this.selected?.id : null);
+    this.renderer.render(this.scene, this.camera);
+    this.ui.tick(dt);
+    // performance guard: if the iPad struggles, drop resolution and shadow detail once
+    this.fpsT += dt;
+    this.fpsN++;
+    if (!this.perfChecked && this.fpsT > 4) {
+      const fps = this.fpsN / this.fpsT;
+      this.perfChecked = true;
+      if (fps < 40 && this.pixelRatio > 1.2) {
+        this.pixelRatio = 1.2;
+        this.renderer.setPixelRatio(1.2);
+        this.sun.shadow.mapSize.set(1024, 1024);
+        this.sun.shadow.map?.dispose();
+        this.sun.shadow.map = null;
+        this.resize();
+      }
+    }
+  }
+}
+
+const DEFAULT_TRAINS = [
+  { id: 'x10-1076', type: 'heritage', loop: 'branch' },
+  { id: 'c38-3801', type: 'express', loop: 'outer' },
+  { id: 'c44-4488', type: 'goods', loop: 'outer' },
+  { id: 'ad60-6029', type: 'coal', loop: 'inner' },
+];
+
+window.addEventListener('DOMContentLoaded', () => {
+  try {
+    window.app = new App();
+  } catch (e) {
+    document.getElementById('fatal').style.display = 'flex';
+    document.getElementById('fatal-msg').textContent = String(e && e.message ? e.message : e);
+    console.error(e);
+  }
+});
+export { ENGINES };

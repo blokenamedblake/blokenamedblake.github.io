@@ -1,0 +1,55 @@
+# Allan's Railway – v2.2
+
+A model railway you can run from an armchair. Runs in Safari on an iPad. No app, no account, no internet needed after the first load.
+
+**Play:** https://blokenamedblake.github.io/allans-trains/
+
+## What it does
+
+- A large HO-style layout on a baseboard: double-track main line, a branch line, a tunnel, a truss bridge, a roundhouse and turntable, Goulburn station, sheep paddocks and a giant merino.
+- 16 real NSW engines, steam to XPT. The rare and expensive ones are included (AD60 Garratt, C38 streamliner, C36, D59).
+- Up to 9 trains at once. Automatic signals and safety braking: trains never collide.
+- Each train can run on **Auto driver** (stops at the station, whistles, departs) or be driven by hand.
+- Sound is made live in the browser: exhaust beats timed to the driving wheels, whistles, Alco and EMD engines, air pumps, safety valves, rail-joint clicks.
+- Saves the layout on the device.
+
+## Controls
+
+| Do this | How |
+|---|---|
+| Pick a train | Tap its card at the bottom, or tap the train |
+| Go / slow down | Slide the gold lever up or down |
+| Stop | Press STOP |
+| Whistle or horn | Hold the Whistle button |
+| Let it drive itself | Press Auto driver |
+| Add a train | Press + Add a train, pick an engine, press Put it on the layout |
+| Look around | Drag one finger to turn, pinch to zoom, two fingers to move |
+| Views | Whole layout, Follow train, Trackside, Driver's view |
+
+## Files
+
+| Path | What |
+|---|---|
+| `index.html`, `style.css` | Page and look |
+| `game.js` | Built game (do not edit; built from `src/`) |
+| `src/roster.js` | Engines: numbers, colours, sizes, sounds, model prices |
+| `src/models.js` | 3D models, built from simple shapes at 1:87 |
+| `src/layout.js` | Baseboard, track and scenery |
+| `src/trains.js` | Driving, signals, safety braking |
+| `src/audio.js` | Sound engine |
+| `src/ui.js` | Buttons and screens |
+| `docs/ROSTER.md` | Research on the engines and the models you can buy |
+| `sounds/` | Optional real recordings and their credits |
+
+## Build
+
+1. Install Node.js 20 or later.
+2. In this folder run `npm install`.
+3. Run `./build.sh`. It writes `game.js`.
+
+## Credits
+
+- 3D engine: three.js (MIT licence).
+- All models, scenery and synthesised sound: made for this project.
+- Real recordings, if any: see `sounds/CREDITS.md`.
+- Not connected with Hobbyco, the model makers, or the Goulburn Rail Heritage Centre. Names of real places and locomotives are used only to describe them.
