@@ -1,3 +1,4 @@
+import { HIFI, setHiFi } from './hifi.js';
 // Big, simple touch controls. Plain DOM over the 3D canvas.
 import * as THREE from 'three';
 import { ENGINES, TRAIN_TYPES, engineById } from './roster.js';
@@ -39,7 +40,7 @@ export class UI {
       } catch (e) {}
       if (!app.helpSeen) setTimeout(() => this.showHelp(), 900);
     });
-    $('#version').textContent = 'v1.5';
+    $('#version').textContent = 'v1.6';
     if (app.resumed) {
       $('#start').innerHTML = '▶&nbsp; Carry on';
       document.querySelector('#splash .sub').textContent = 'Welcome back. Your trains are just where you left them.';
@@ -198,6 +199,22 @@ export class UI {
         this.hide('#help');
       }),
     );
+    // 1076 model test: Standard (code) or Blender (file); switching reloads, the save keeps the trains
+    const info = $('#model-info');
+    const on = HIFI.wanted && HIFI.scene;
+    $('#btn-model-std').classList.toggle('on', !on);
+    $('#btn-model-hifi').classList.toggle('on', !!on);
+    info.textContent = on
+      ? `Blender: ${Math.round(HIFI.bytes / 1024)} KB, loaded in ${(HIFI.ms / 1000).toFixed(1)} s`
+      : HIFI.error ? 'Blender model failed to load' : 'Standard: built in code, 0 KB to download';
+    const pick = (hifi) => {
+      if (hifi === !!on) return;
+      setHiFi(hifi);
+      app.save();
+      location.reload();
+    };
+    $('#btn-model-std').addEventListener('click', () => pick(false));
+    $('#btn-model-hifi').addEventListener('click', () => pick(true));
     // volume
     const vol = $('#volume');
     vol.value = String(Math.round(app.audio.volume * 100));
