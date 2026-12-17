@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Loop, roundedRect, RAIL_TOP } from './track.js';
 import { mat, textTexture, S } from './models.js';
+import { buildBackscene, flockDetail, grassTufts, foliageTex, weatherboardMat, brickMat, corrugatedMat, addPeople } from './realism.js';
 
 export const BOARD = { hx: 360, hz: 225 };
 
@@ -155,24 +156,44 @@ export function buildLayout(scene) {
   const toPx = (x, z) => [((x + BOARD.hx) / (BOARD.hx * 2)) * GW, ((z + BOARD.hz) / (BOARD.hz * 2)) * GH];
   const pxPerCm = GW / (BOARD.hx * 2);
   const groundTex = canvasTex(GW, GH, (g, w, h) => {
-    g.fillStyle = '#8b8a4e';
+    g.fillStyle = '#878849';
     g.fillRect(0, 0, w, h);
+    // big soft paddock patches: greener in the gullies, drier on the rises
+    for (let i = 0; i < 70; i++) {
+      const x = R() * w, y = R() * h, rx = 60 + R() * 220, ry = 40 + R() * 140;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rx);
+      const col = ['110,125,62', '150,140,85', '96,110,55', '160,150,98', '125,115,70'][Math.floor(R() * 5)];
+      gr.addColorStop(0, `rgba(${col},0.5)`);
+      gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr;
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, R() * 3, 0, Math.PI * 2);
+      g.fill();
+    }
     noise(g, w, h, 4000, ['#a39a5a', '#6f7a3c', '#9c8c50', '#5e6b34', '#b3a66a'], 4, 26, 0.22);
     noise(g, w, h, 9000, ['#4d5a2a', '#c2b47a', '#776a3e'], 1, 4, 0.35);
-    // roads
-    g.strokeStyle = '#8f8372';
+    // roads: gravel shoulders, then weathered country bitumen with lighter wheel tracks
+    const roads = [
+      [9, (gg) => {
+        gg.moveTo(...toPx(-360, 120));
+        gg.bezierCurveTo(...toPx(-250, 110), ...toPx(-200, 70), ...toPx(-120, 80));
+        gg.lineTo(...toPx(-40, 90));
+      }],
+      [7, (gg) => {
+        gg.moveTo(...toPx(360, -40));
+        gg.bezierCurveTo(...toPx(300, -40), ...toPx(280, 10), ...toPx(250, 30));
+      }],
+    ];
     g.lineCap = 'round';
-    g.lineWidth = 9 * pxPerCm;
-    g.beginPath();
-    g.moveTo(...toPx(-360, 120));
-    g.bezierCurveTo(...toPx(-250, 110), ...toPx(-200, 70), ...toPx(-120, 80));
-    g.lineTo(...toPx(-40, 90));
-    g.stroke();
-    g.lineWidth = 7 * pxPerCm;
-    g.beginPath();
-    g.moveTo(...toPx(360, -40));
-    g.bezierCurveTo(...toPx(300, -40), ...toPx(280, 10), ...toPx(250, 30));
-    g.stroke();
+    for (const [wd, path] of roads) {
+      for (const [col, k] of [['#a8997a', 1.35], ['#56534d', 1], ['rgba(120,116,108,.5)', 0.55], ['#5a5751', 0.25]]) {
+        g.strokeStyle = col;
+        g.lineWidth = wd * k * pxPerCm;
+        g.beginPath();
+        path(g);
+        g.stroke();
+      }
+    }
     // track shoulders (ballast spill)
     for (const L of Object.values(loops)) {
       g.strokeStyle = 'rgba(90,84,74,.55)';
@@ -193,7 +214,9 @@ export function buildLayout(scene) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(BOARD.hx * 2, BOARD.hz * 2), new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
+  flockDetail(ground.material, 70);
   layout.add(ground);
+  layout.add(buildBackscene(BOARD));
 
   // ---------------- track ----------------
   const ballastTex = canvasTex(128, 128, (g, w, h) => {
@@ -202,9 +225,10 @@ export function buildLayout(scene) {
     noise(g, w, h, 1500, ['#5a554f', '#9a948c', '#6b5f52', '#4a4540'], 0.6, 2.2, 0.8);
   }, [1, 1]);
   const ballastMat = new THREE.MeshStandardMaterial({ map: ballastTex, roughness: 1 });
-  const railMat = new THREE.MeshStandardMaterial({ color: 0x8c7f72, metalness: 0.75, roughness: 0.38 });
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x5e4433, metalness: 0.25, roughness: 0.75 });
   const railTopMat = new THREE.MeshStandardMaterial({ color: 0xd8dade, metalness: 0.9, roughness: 0.2 });
-  const sleeperMat = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.9 });
+  const sleeperMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+  const sleeperCols = [0x4a3626, 0x3f3024, 0x55402e, 0x4d4238, 0x3a2e26, 0x5b4a3a].map((c) => new THREE.Color(c));
   const gauge = 1.435 * S;
   for (const L of Object.values(loops)) {
     layout.add(ribbon(L, [[-2.6, 0.02], [-1.7, 0.55], [1.7, 0.55], [2.6, 0.02]], ballastMat, 2, 0.08));
@@ -228,6 +252,7 @@ export function buildLayout(scene) {
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-t.z, t.x) + (R() - 0.5) * 0.04);
       m4.compose(p.setY(0.62), q, new THREE.Vector3(1, 1, 1));
       im.setMatrixAt(i, m4);
+      im.setColorAt(i, sleeperCols[Math.floor(R() * sleeperCols.length)]);
     }
     im.receiveShadow = true;
     layout.add(im);
@@ -247,9 +272,11 @@ export function buildLayout(scene) {
   // station: GOULBURN on the front straights
   const platMat = mat(0x9e968a, { rough: 0.9 });
   const edgeMat = mat(0xe8e2d0, { rough: 0.8 });
-  const brick = mat(0x9a4b32, { rough: 0.85 });
+  const brick = brickMat(0x9a4b32, true);
+  const plainBrick = brickMat(0x8e4a30, false, [2, 1]);
   const cream = mat(0xe4d7b5, { rough: 0.8 });
-  const roofIron = mat(0x7c8288, { rough: 0.5, metal: 0.5 });
+  const roofIron = corrugatedMat(0x8a9096, [8, 1]);
+  const roofPlain = mat(0x7c8288, { rough: 0.5, metal: 0.5 });
   const greenTrim = mat(0x2f4d33, { rough: 0.7 });
   // front platform (outside the outer track)
   sc.box(200, 1.3, 9, platMat, 0, 0.65, 182 + 6.6);
@@ -260,8 +287,8 @@ export function buildLayout(scene) {
   sc.box(70, 6, 9, brick, 0, 4, 173 - 13);
   sc.box(24, 8, 10, brick, 0, 5, 173 - 13);
   const hip = new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4);
-  sc.geo(hip, roofIron, 0, 7 + 2.5, 173 - 13, 0, 52, 5, 8);
-  sc.geo(hip, roofIron, 0, 9 + 2.5, 173 - 13, 0, 18, 5, 8.5);
+  sc.geo(hip, roofPlain, 0, 7 + 2.5, 173 - 13, 0, 52, 5, 8);
+  sc.geo(hip, roofPlain, 0, 9 + 2.5, 173 - 13, 0, 18, 5, 8.5);
   for (let x = -32; x <= 32; x += 6) sc.box(2.2, 3.5, 0.2, greenTrim, x, 3.2, 173 - 8.4);
   // awnings with posts
   sc.box(140, 0.4, 7, roofIron, 0, 9.5, 173 - 7);
@@ -271,7 +298,11 @@ export function buildLayout(scene) {
   block(0, 160, 75);
   // seats and lamp posts
   for (let x = -90; x <= 90; x += 30) {
-    sc.box(4, 0.5, 1, mat(0x6b4a2a), x + 10, 2.2, 182 + 9);
+    // station bench: timber slats on cast-iron ends
+    const slat = mat(0x8a6238, { rough: 0.85 }), iron = mat(0x2b3a2e, { rough: 0.6, metal: 0.3 });
+    for (let k = 0; k < 3; k++) sc.box(4, 0.1, 0.22, slat, x + 10, 1.75, 182 + 8.6 + k * 0.28);
+    for (let k = 0; k < 2; k++) sc.box(4, 0.22, 0.08, slat, x + 10, 2.1 + k * 0.32, 182 + 9.45);
+    for (const dx of [-1.8, 1.8]) sc.box(0.12, 1.1, 0.9, iron, x + 10 + dx, 1.85, 182 + 9.0);
     sc.geo(new THREE.CylinderGeometry(0.15, 0.2, 7, 6), greenTrim, x, 4.8, 182 + 10.5);
   }
   // nameboards
@@ -314,7 +345,7 @@ export function buildLayout(scene) {
   }
   bridge.position.set(rhx, 1.0, rhz);
   layout.add(bridge);
-  const brickRH = mat(0x8e4630, { rough: 0.9 });
+  const brickRH = brickMat(0x8e4630, true);
   const stalls = 11;
   for (let i = 0; i < stalls; i++) {
     const a = Math.PI * 0.55 + (i / (stalls - 1)) * Math.PI * 0.9;
@@ -431,24 +462,30 @@ export function buildLayout(scene) {
 
   // houses (country town)
   const houseCols = [0xe9dfc7, 0xd8c9a3, 0xc7b79a, 0xf0e6d0, 0xb8a07c];
-  const roofCols = [mat(0x8a2e24, { rough: 0.6 }), roofIron, mat(0x3f5a3a, { rough: 0.6 })];
+  const roofCols = [mat(0x8a2e24, { rough: 0.6 }), roofPlain, mat(0x3f5a3a, { rough: 0.6 })];
   const houseSpots = [[-120, 110], [-95, 125], [-150, 128], [-60, 120], [-170, 100], [250, 40], [285, 20], [270, 70], [235, 95], [300, 100], [-300, -100], [-290, 50]];
   for (const [x, z] of houseSpots) {
     if (!free(x, z, 16)) continue;
     const w = 11 + R() * 5, d = 9 + R() * 3, h = 4.5 + R() * 1.5;
     const ry = (R() - 0.5) * 0.3;
-    sc.box(w, h, d, mat(houseCols[Math.floor(R() * houseCols.length)], { rough: 0.85 }), x, h / 2, z, ry);
+    sc.box(w, h, d, weatherboardMat(houseCols[Math.floor(R() * houseCols.length)]), x, h / 2, z, ry);
     sc.geo(hip, roofCols[Math.floor(R() * roofCols.length)], x, h + 2.2, z, ry, w * 0.78, 4.4, d * 0.78);
     sc.box(w, 0.25, 3, roofIron, x, h - 0.8, z + d / 2 + 1.5, ry);
-    sc.box(1.2, 6, 1.2, brick, x + w * 0.3, h + 2.5, z - d * 0.2, ry);
+    // veranda posts and a stump base
+    for (let k = 0; k < 4; k++) {
+      const px = -w / 2 + 0.4 + (k * (w - 0.8)) / 3;
+      sc.box(0.25, h - 0.9, 0.25, mat(0xf3efe2, { rough: 0.8 }), x + Math.cos(ry) * px + Math.sin(ry) * (d / 2 + 2.8), (h - 0.9) / 2, z - Math.sin(ry) * px + Math.cos(ry) * (d / 2 + 2.8), ry);
+    }
+    sc.box(w + 0.2, 0.5, d + 0.2, mat(0x6a5a48, { rough: 1 }), x, 0.25, z, ry);
+    sc.box(1.2, 6, 1.2, plainBrick, x + w * 0.3, h + 2.5, z - d * 0.2, ry);
     block(x, z, 12);
   }
   // pub / general store
   if (free(-210, 105, 16)) {
-    sc.box(22, 9, 12, mat(0xd7c39a), -210, 4.5, 105);
+    sc.box(22, 9, 12, brickMat(0xc9a77a, true), -210, 4.5, 105);
     sc.box(22, 0.4, 4, roofIron, -210, 4.5, 113);
     sc.box(22, 0.4, 4, roofIron, -210, 9.2, 113);
-    sc.geo(hip, roofIron, -210, 11.5, 105, 0, 16, 5, 9);
+    sc.geo(hip, roofPlain, -210, 11.5, 105, 0, 16, 5, 9);
     block(-210, 105, 16);
   }
 
@@ -514,22 +551,41 @@ export function buildLayout(scene) {
   const trunkGeo = new THREE.CylinderGeometry(0.35, 0.7, 1, 6);
   trunkGeo.translate(0, 0.5, 0);
   const trunks = new THREE.InstancedMesh(trunkGeo, mat(0xcfc5b4, { rough: 0.9 }), trees.length);
-  const canopyGeo = new THREE.IcosahedronGeometry(1, 1);
+  const canopyGeo = new THREE.SphereGeometry(1, 9, 7);
   const pa = canopyGeo.attributes.position;
-  for (let i = 0; i < pa.count; i++) pa.setXYZ(i, pa.getX(i) * (0.85 + R() * 0.3), pa.getY(i) * (0.85 + R() * 0.3), pa.getZ(i) * (0.85 + R() * 0.3));
+  // lumpy, but the same at the seam vertices so there are no cracks
+  for (let i = 0; i < pa.count; i++) {
+    const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+    const h = Math.sin(Math.round(x * 50) * 12.99 + Math.round(y * 50) * 78.23 + Math.round(z * 50) * 37.72) * 43758.5;
+    const k = 0.82 + 0.32 * (h - Math.floor(h));
+    pa.setXYZ(i, x * k, y * k, z * k);
+  }
   canopyGeo.computeVertexNormals();
-  const canopies = new THREE.InstancedMesh(canopyGeo, new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), trees.length * 3);
+  const CL = 6;
+  const canopies = new THREE.InstancedMesh(canopyGeo, new THREE.MeshStandardMaterial({ roughness: 1, map: foliageTex() }), trees.length * CL);
   const greens = [0x5d6b3c, 0x6f7a48, 0x4f5e36, 0x7d8650, 0x66704a].map((c) => new THREE.Color(c));
   trees.forEach(([x, z, k, y0], i) => {
     const h = 14 * k;
     trunks.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, y0, z), new THREE.Quaternion(), new THREE.Vector3(k, h, k)));
-    for (let j = 0; j < 3; j++) {
-      const ox = (R() - 0.5) * 6 * k, oz = (R() - 0.5) * 6 * k, oy = h * (0.75 + R() * 0.35);
-      const sc3 = (3.2 + R() * 2.2) * k;
-      canopies.setMatrixAt(i * 3 + j, new THREE.Matrix4().compose(new THREE.Vector3(x + ox, y0 + oy, z + oz), new THREE.Quaternion().setFromEuler(new THREE.Euler(R(), R() * 6, R())), new THREE.Vector3(sc3, sc3 * 0.7, sc3)));
-      canopies.setColorAt(i * 3 + j, greens[Math.floor(R() * greens.length)]);
+    // gums carry their foliage in loose clumps, with sky showing through
+    const base = greens[Math.floor(R() * greens.length)];
+    for (let j = 0; j < CL; j++) {
+      const a = R() * 6.28, rr = (1.5 + R() * 4.5) * k;
+      const ox = Math.cos(a) * rr, oz = Math.sin(a) * rr, oy = h * (0.62 + R() * 0.45);
+      const sc3 = (1.7 + R() * 1.6) * k;
+      canopies.setMatrixAt(i * CL + j, new THREE.Matrix4().compose(new THREE.Vector3(x + ox, y0 + oy, z + oz), new THREE.Quaternion().setFromEuler(new THREE.Euler(R(), R() * 6, R())), new THREE.Vector3(sc3, sc3 * 0.6, sc3)));
+      canopies.setColorAt(i * CL + j, base.clone().offsetHSL((R() - 0.5) * 0.03, 0, (R() - 0.5) * 0.08).multiplyScalar(1.5));
     }
   });
+  const branches = new THREE.InstancedMesh(trunkGeo, trunks.material, trees.length * 2);
+  trees.forEach(([x, z, k, y0], i) => {
+    for (let j = 0; j < 2; j++) {
+      const a = R() * 6.28;
+      branches.setMatrixAt(i * 2 + j, new THREE.Matrix4().compose(new THREE.Vector3(x, y0 + 14 * k * 0.45, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6)), new THREE.Vector3(k * 0.5, 14 * k * 0.5, k * 0.5)));
+    }
+  });
+  branches.castShadow = true;
+  layout.add(branches);
   for (const m of [trunks, canopies]) {
     m.castShadow = true;
     m.receiveShadow = true;
@@ -537,11 +593,97 @@ export function buildLayout(scene) {
   }
   // little cars on the roads
   const carCols = [0xb03a2e, 0x2e5fb0, 0xe8e0c8, 0x3a6b3a, 0xd9a82e];
-  for (const [x, z, ry] of [[-280, 115, 0.1], [-150, 84, -0.1], [300, -38, 0]]) {
-    const c = mat(carCols[Math.floor(R() * carCols.length)], { rough: 0.35, metal: 0.3 });
-    sc.box(5.2, 1.3, 2.2, c, x, 1.1, z, ry);
-    sc.box(2.8, 1.0, 2.0, c, x - 0.3, 2.2, z, ry);
+  // HO-scale cars: a 1960s sedan shape with glass, chrome and wheels
+  const glass = mat(0x22303a, { rough: 0.15, metal: 0.4 });
+  const chrome = mat(0xd0d4d8, { rough: 0.2, metal: 0.9 });
+  const tyre = mat(0x161616, { rough: 0.9 });
+  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 14).rotateX(Math.PI / 2);
+  for (const [x, z, ry] of [[-280, 115, 0.1], [-150, 84, -0.1], [300, -38, 0], [-228, 112, 0.05], [-60, 92, -0.05]]) {
+    const c = mat(carCols[Math.floor(R() * carCols.length)], { rough: 0.3, metal: 0.35 });
+    const at = (dx, dz) => [x + Math.cos(ry) * dx + Math.sin(ry) * dz, z - Math.sin(ry) * dx + Math.cos(ry) * dz];
+    sc.box(5.2, 0.8, 2.0, c, at(0, 0)[0], 0.85, at(0, 0)[1], ry);
+    sc.box(2.7, 0.75, 1.75, glass, at(-0.25, 0)[0], 1.6, at(-0.25, 0)[1], ry);
+    sc.box(2.4, 0.12, 1.8, c, at(-0.25, 0)[0], 2.0, at(-0.25, 0)[1], ry);
+    for (const dx of [-2.62, 2.62]) sc.box(0.12, 0.25, 2.05, chrome, at(dx, 0)[0], 0.6, at(dx, 0)[1], ry);
+    for (const [dx, dz] of [[-1.65, 1.0], [1.65, 1.0], [-1.65, -1.0], [1.65, -1.0]]) sc.geo(wheelGeo, tyre, at(dx, dz)[0], 0.42, at(dx, dz)[1], ry);
   }
+
+  // stock fence (posts and wire) along the main line, the other side from the telegraph poles
+  {
+    const L = loops.outer;
+    const posts = [], wires = [];
+    let prev = null;
+    for (let s = 0; s < L.length; s += 5) {
+      const p = L.pos(s), t = L.tangent(s);
+      const x = p.x + t.z * 12, z = p.z - t.x * 12;
+      const ok = free(x, z, 9) && hillHeight(hill, x, z) < 0.3;
+      if (ok) {
+        posts.push([x, z]);
+        if (prev) wires.push([prev, [x, z]]);
+        prev = [x, z];
+      } else prev = null;
+    }
+    const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.25, 1.5, 0.25), mat(0x6a5a46, { rough: 1 }), posts.length);
+    posts.forEach(([x, z], i) => pm.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 0.75, z)));
+    const wm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.04, 0.04), mat(0x9a9a98, { rough: 0.4, metal: 0.6 }), wires.length * 3);
+    wires.forEach(([[ax, az], [bx, bz]], i) => {
+      const len = Math.hypot(bx - ax, bz - az), ry = Math.atan2(-(bz - az), bx - ax);
+      for (let k = 0; k < 3; k++) wm.setMatrixAt(i * 3 + k, new THREE.Matrix4().compose(new THREE.Vector3((ax + bx) / 2, 0.45 + k * 0.42, (az + bz) / 2), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(len, 1, 1)));
+    });
+    pm.castShadow = true;
+    layout.add(pm, wm);
+  }
+
+  // grass tufts: scattered over the paddocks and along the ballast shoulders
+  const tuftSpots = [];
+  for (let i = 0, n = 0; i < 9000 && n < 2200; i++) {
+    const x = (R() * 2 - 1) * (BOARD.hx - 4), z = (R() * 2 - 1) * (BOARD.hz - 4);
+    if (!free(x, z, 6)) continue;
+    tuftSpots.push([x, hillHeight(hill, x, z), z, 0.8 + R() * 0.9]);
+    n++;
+  }
+  for (const L of Object.values(loops)) {
+    for (let s = R() * 8; s < L.length; s += 3 + R() * 7) {
+      const p = L.pos(s), t = L.tangent(s), side = R() < 0.5 ? 1 : -1, o = side * (4.6 + R() * 2);
+      const x = p.x - t.z * o, z = p.z + t.x * o;
+      let ok = true;
+      for (const M of Object.values(loops)) if (M.nearest(x, z).d < 4.2) ok = false;
+      if (ok && hillHeight(hill, x, z) < 0.5) tuftSpots.push([x, 0, z, 0.6 + R() * 0.6]);
+    }
+  }
+  const L_clear = (x, z) => Object.values(loops).every((L) => L.nearest(x, z).d > 5);
+  layout.add(grassTufts(tuftSpots));
+  // reeds round the pond edge (taller, darker tufts)
+  const reeds = [];
+  for (let a = 0; a < Math.PI * 2; a += 0.09) {
+    if (R() < 0.35) continue;
+    const k = 1.03 + R() * 0.12;
+    const x = pond.x + Math.cos(a) * pond.rx * k, z = pond.z + Math.sin(a) * pond.rz * k;
+    if (L_clear(x, z)) reeds.push([x, 0, z, 1.3 + R() * 0.9]);
+  }
+  layout.add(grassTufts(reeds));
+
+  // platform clutter: luggage trolleys, a red post box, milk cans, a parcels scale
+  const steelGrey = mat(0x55595c, { rough: 0.6, metal: 0.4 });
+  const timber = mat(0x7a5a3a, { rough: 0.9 });
+  for (const [x, z] of [[-70, 190.5], [55, 191], [62, 167]]) {
+    sc.box(3.4, 0.25, 1.6, timber, x, 2.1, z);
+    sc.box(0.2, 2.2, 1.6, steelGrey, x - 1.8, 2.4, z);
+    for (const dz of [-0.7, 0.7]) sc.geo(new THREE.CylinderGeometry(0.35, 0.35, 0.2, 10).rotateX(Math.PI / 2), mat(0x222222), x - 1, 1.65, z + dz);
+  }
+  sc.geo(new THREE.CylinderGeometry(0.28, 0.3, 1.3, 14), mat(0xb3261e, { rough: 0.45 }), -20, 1.95, 191.5);
+  sc.geo(new THREE.SphereGeometry(0.3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xb3261e, { rough: 0.45 }), -20, 2.6, 191.5);
+  for (let i = 0; i < 6; i++) sc.geo(new THREE.CylinderGeometry(0.2, 0.24, 0.65, 12), mat(0xc9ccd0, { rough: 0.3, metal: 0.7 }), 72 + (i % 3) * 0.6, 1.62, 70 + Math.floor(i / 3) * 0.6);
+
+  // little people waiting for trains, and a few around town
+  const people = [];
+  for (let x = -92; x <= 92; x += 9 + R() * 14) if (R() < 0.75) people.push([x, 182 + 5.5 + R() * 4, -Math.PI / 2 + (R() - 0.5) * 1.5, 1.3]);
+  for (let x = -95; x <= 95; x += 10 + R() * 14) if (Math.abs(x) > 38 && R() < 0.7) people.push([x, 173 - 5.5 - R() * 3, Math.PI / 2 + (R() - 0.5) * 1.5, 1.3]);
+  for (let x = 25; x <= 100; x += 12 + R() * 14) people.push([x, 66 + 5 + R() * 3, -Math.PI / 2 + (R() - 0.5), 1.3]);
+  people.push([-205, 119, 0.4], [-213, 120, -0.3], [-198, 121, 2.5], [-140, 92, 1.2], [-60, 104, 0.3], [262, 112, -1.2]);
+  // railfans with a view of the main line
+  people.push([140, 206, -Math.PI / 2 - 0.3], [146, 207, -Math.PI / 2 + 0.2], [-160, 206, -Math.PI / 2]);
+  addPeople(sc, mat, people.filter(([x, z, , y0]) => y0 || free(x, z, 3)));
 
   sc.build(layout);
 
