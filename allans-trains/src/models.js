@@ -134,6 +134,31 @@ export function textTexture(text, { w = 256, h = 64, bg = '#c9a24a', fg = '#1a1a
   texCache.set(key, t);
   return t;
 }
+function plateOval(x, cx, cy, rx, ry) {
+  x.save();
+  x.beginPath();
+  x.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  x.fillStyle = '#b8913e';
+  x.fill();
+  x.beginPath();
+  x.ellipse(cx, cy, rx - 9, ry - 8, 0, 0, Math.PI * 2);
+  x.fillStyle = '#2f5a3e';
+  x.fill();
+  x.fillStyle = '#e2c27a';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.font = 'bold 21px Arial';
+  x.fillText('VULCAN FOUNDRY', cx, cy - 31);
+  x.font = 'bold 16px Arial';
+  x.fillText('LIMITED ENGINEERS', cx, cy - 11);
+  x.font = 'bold 19px Arial';
+  x.fillText('No 995  1884', cx, cy + 9);
+  x.font = 'bold 14px Arial';
+  x.fillText('NEWTON-LE-WILLOWS', cx, cy + 28);
+  x.fillText('LANCASHIRE', cx, cy + 44);
+  x.restore();
+}
+
 function roundRect(g, x, y, w, h, r) {
   g.beginPath();
   g.moveTo(x + r, y);
@@ -294,18 +319,19 @@ function steamEngineBody(e, lengthM, opts) {
   // smokebox saddle
   g.add(box(smokeLen * 0.8, by - foot, 1.2, smoke, boilerFront - smokeLen / 2, (by + foot) / 2, 0));
   // chimney
-  const chimH = opts.tank ? 1.0 : 0.55;
+  const chimH = opts.tank ? 1.15 : 0.55;
   const chX = boilerFront - smokeLen / 2;
   g.add(cylY(0.27, chimH, smoke, chX, by + R * 0.8, 0, 16));
-  if (opts.tank) g.add(cylY(0.36, 0.14, M.brass(), chX, by + R * 0.8 + chimH - 0.05, 0, 16, 0.32));
+  if (opts.tank) g.add(cylY(0.34, 0.12, smoke, chX, by + R * 0.8 + chimH - 0.05, 0, 16, 0.3));
   else g.add(cylY(0.33, 0.1, smoke, chX, by + R * 0.8 + chimH - 0.08, 0, 16));
   v.chimneys.push(new THREE.Vector3(chX, by + R * 0.8 + chimH + 0.1, 0));
   // dome + safety valves
   const domeMat = c.dome === LIVERY.brass ? M.brass() : mat(c.dome ?? c.body, { rough: 0.45 });
   const domeX = (cabFront + boilerFront - smokeLen) / 2 + 0.3;
-  g.add(cylY(0.42, 0.45, domeMat, domeX, by + R * 0.75, 0, 18));
+  const domeH = opts.tank ? 0.62 : 0.45;
+  g.add(cylY(0.42, domeH, domeMat, domeX, by + R * 0.75, 0, 18));
   const cap = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), domeMat));
-  cap.position.set(domeX, by + R * 0.75 + 0.45, 0);
+  cap.position.set(domeX, by + R * 0.75 + domeH, 0);
   g.add(cap);
   g.add(cylY(0.13, 0.35, M.brass(), cabFront + 0.5, by + R * 0.85, 0, 10));
   // headlamp
@@ -322,12 +348,11 @@ function steamEngineBody(e, lengthM, opts) {
   cab.add(box(cabLen, cabTop - foot, 0.08, body, 0, (cabTop + foot) / 2, 1.38));
   cab.add(box(cabLen, cabTop - foot, 0.08, body, 0, (cabTop + foot) / 2, -1.38));
   cab.add(box(0.08, cabTop - foot, 2.8, body, cabLen / 2, (cabTop + foot) / 2, 0));
-  if (opts.tank) cab.add(box(0.08, 1.2, 2.8, body, -cabLen / 2, foot + 0.6, 0));
   const roof = box(cabLen + 0.5, 0.1, 3.0, mat(0x222222), 0, cabTop + 0.05, 0);
   cab.add(roof);
   // windows
   for (const s of [1, -1]) {
-    cab.add(box(0.9, 0.8, 0.02, M.glass(), -0.2, cabTop - 0.75, s * 1.43));
+    if (!opts.tank) cab.add(box(0.9, 0.8, 0.02, M.glass(), -0.2, cabTop - 0.75, s * 1.43));
     cab.add(box(0.03, 0.5, 0.55, M.glass(), cabLen / 2 + 0.05, cabTop - 0.6, s * 0.95));
   }
   cab.position.x = cabRear + cabLen / 2;
@@ -365,8 +390,8 @@ function steamEngineBody(e, lengthM, opts) {
   const numTex = textTexture(e.number, { w: 256, h: 96, bg: '#c9a24a', fg: '#1a1a1a', font: 'bold 64px Georgia', border: '#5c4310' });
   if (!opts.tank) sideDecals(g, numTex, 1.0, 0.38, cabRear + cabLen / 2, foot + 0.9, 1.43);
   // front number on buffer beam
-  const fn = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.3), new THREE.MeshStandardMaterial({ map: textTexture(e.number, { w: 256, h: 84, bg: null, fg: '#f5e3a0', font: 'bold 64px Georgia' }), transparent: true }));
-  fn.position.set(front + 0.01, 1.05, 0);
+  const fn = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.3), new THREE.MeshStandardMaterial({ map: textTexture(e.number, { w: 256, h: 84, bg: null, fg: opts.tank ? '#efe6cc' : '#f5e3a0', font: opts.tank ? 'bold 64px Arial' : 'bold 64px Georgia' }), transparent: true }));
+  fn.position.set(front + 0.03, 1.05, 0);
   fn.rotation.y = Math.PI / 2;
   g.add(fn);
   v.parts = { by, R, foot, cabRear, cabFront, boilerFront, smokeLen, body, cabTop, front, rear };
@@ -386,36 +411,51 @@ function tankEngine(e) {
   // coal bunker
   g.add(box(cabRear - rear - 0.2, 1.5, 2.6, body, (cabRear + rear) / 2 + 0.1, foot + 0.75, 0));
   g.add(box(cabRear - rear - 0.4, 0.25, 2.3, M.coal(), (cabRear + rear) / 2 + 0.1, foot + 1.55, 0));
-  // painted number (gold, shaded – painted by Allan) with red lining panel
+  // tank side as on the real 1076 (photos, Aug 2025): black, one red lining line, plain
+  // cream numbers painted by Allan, oval green-and-brass Vulcan Foundry plate on the rivet line
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 256;
+  c.width = 1024;
+  c.height = 512;
   const x = c.getContext('2d');
   x.fillStyle = '#17181a';
-  x.fillRect(0, 0, 512, 256);
+  x.fillRect(0, 0, 1024, 512);
   x.strokeStyle = '#b3261e';
-  x.lineWidth = 8;
-  x.strokeRect(18, 18, 476, 220);
-  x.strokeStyle = '#e8c766';
-  x.lineWidth = 3;
-  x.strokeRect(32, 32, 448, 192);
-  x.font = 'bold 150px Georgia';
+  x.lineWidth = 12;
+  roundRect(x, 34, 34, 956, 444, 22);
+  x.stroke();
+  x.fillStyle = 'rgba(255,255,255,.08)';
+  for (let i = 60; i < 1000; i += 34) {
+    x.beginPath();
+    x.arc(i, 14, 5, 0, Math.PI * 2);
+    x.arc(i, 330, 5, 0, Math.PI * 2);
+    x.fill();
+  }
+  x.font = 'bold 230px Arial';
   x.textAlign = 'center';
   x.textBaseline = 'middle';
-  x.fillStyle = '#3a2a08';
-  x.fillText(e.number, 262, 136);
-  const grd = x.createLinearGradient(0, 60, 0, 200);
-  grd.addColorStop(0, '#fff0b0');
-  grd.addColorStop(0.5, '#e2b43c');
-  grd.addColorStop(1, '#a77a18');
-  x.fillStyle = grd;
-  x.fillText(e.number, 256, 130);
+  x.fillStyle = '#efe6cc';
+  x.fillText(e.number, 512, 190);
+  plateOval(x, 512, 400, 150, 62);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   sideDecals(g, t, tLen * 0.96, (tTop - foot) * 0.92, cabFront + tLen / 2, (tTop + foot) / 2, R + 0.71);
-  // builder's plate on cab side
-  sideDecals(g, textTexture('VULCAN 1885', { w: 256, h: 64, bg: '#c9a24a', fg: '#222', font: 'bold 30px Georgia', border: '#5c4310' }), 0.7, 0.18, cabRear + 1.0, foot + 0.5, 1.43);
+  // red-lined panels on the cab side and bunker side
+  const panel = document.createElement('canvas');
+  panel.width = 256;
+  panel.height = 256;
+  const px = panel.getContext('2d');
+  px.fillStyle = '#17181a';
+  px.fillRect(0, 0, 256, 256);
+  px.strokeStyle = '#b3261e';
+  px.lineWidth = 9;
+  roundRect(px, 22, 22, 212, 212, 16);
+  px.stroke();
+  const pt = new THREE.CanvasTexture(panel);
+  pt.colorSpace = THREE.SRGBColorSpace;
+  const cabLen = cabFront - cabRear;
+  sideDecals(g, pt, cabLen * 0.85, 1.0, cabRear + cabLen / 2, foot + 0.6, 1.43);
+  sideDecals(g, pt, (cabRear - rear) * 0.8, 1.2, (cabRear + rear) / 2 + 0.1, foot + 0.75, 1.32);
   return [v];
 }
 

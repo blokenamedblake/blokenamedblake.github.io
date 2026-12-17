@@ -44,15 +44,36 @@ export const ENGINES = [
     story:
       'Built in 1885 to a design by Thomas Middleton of the NSW Government Railways. Earlier numbered 288 and 1804. ' +
       'Restored and running at the Goulburn Rail Heritage Centre (the Roundhouse). In 2026 it received an Institution of ' +
-      'Mechanical Engineers Engineering Heritage Award. Its number was painted by Allan.',
+      'Mechanical Engineers Engineering Heritage Award. Its builder\'s plate says 1884. Its number was painted by Allan.',
     model: { maker: 'No ready-to-run model made', scale: '-', price: null, note: 'One of a kind. Only on this layout.' },
     rarity: 'One of a kind',
-    colours: { body: LIVERY.black, lining: LIVERY.lining, dome: LIVERY.brass, wheels: LIVERY.red, number: 'gold' },
+    colours: { body: LIVERY.black, lining: LIVERY.lining, dome: LIVERY.black, wheels: LIVERY.black, number: 'cream' },
     dims: { length: 8.4, driver: 1.22, drivers: 3, boilerR: 0.62 },
     maxKmh: 40,
     sound: { steam: { cyl: 2, engines: 1, bark: 0.9, rate: 1.05 }, whistle: { f: 740, chord: [1, 1.5], breath: 0.25, sample: 'whistle-p8', rate: 1.0 } },
     defaultTrain: 'heritage',
     featured: true,
+  },
+  {
+    id: 'z12-1210',
+    number: '1210',
+    name: 'Z12 class 4-4-0',
+    nickname: 'The Canberra engine',
+    kind: 'steam',
+    type: 'tender',
+    wheels: '4-4-0',
+    built: 1878,
+    builder: 'Class built 1877–1882 by Beyer Peacock, Dübs and Atlas',
+    story:
+      'A Victorian-era express engine. 1210 stood on display outside Canberra railway station from 1962 to 1984, ' +
+      'then was restored and returned to steam in 1988.',
+    model: { maker: 'Check at Hobbyco', scale: 'HO', price: null, note: 'Ask in store. Kit and small-run models have been made.' },
+    rarity: 'Historic',
+    colours: { body: LIVERY.black, lining: LIVERY.lining, smokebox: LIVERY.black, wheels: LIVERY.black, dome: LIVERY.black },
+    dims: { length: 15.5, driver: 1.52, drivers: 2, boilerR: 0.6, leading: 2, trailing: 0, tenderLen: 6.2 },
+    maxKmh: 70,
+    sound: { steam: { cyl: 2, engines: 1, bark: 0.85, rate: 1.0 }, whistle: { f: 660, chord: [1], breath: 0.3, sample: 'whistle-p8', rate: 1.12 } },
+    defaultTrain: 'heritage',
   },
   {
     id: 'c38-3801',
