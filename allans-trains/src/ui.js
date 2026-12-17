@@ -38,7 +38,11 @@ export class UI {
       } catch (e) {}
       if (!app.helpSeen) setTimeout(() => this.showHelp(), 900);
     });
-    $('#version').textContent = 'v1.2';
+    $('#version').textContent = 'v1.3';
+    if (app.resumed) {
+      $('#start').innerHTML = '▶&nbsp; Carry on';
+      document.querySelector('#splash .sub').textContent = 'Welcome back. Your trains are just where you left them.';
+    }
 
     // top bar views
     const views = [

@@ -1,4 +1,4 @@
-# Allan's Railway – v1.2
+# Allan's Railway – v1.3
 
 A model railway you can run from an armchair. Runs in Safari on an iPad. No app, no account, no internet needed after the first load.
 
@@ -60,3 +60,4 @@ A model railway you can run from an armchair. Runs in Safari on an iPad. No app,
 |---|---|---|
 | v1.0 | 17 Dec 2026 | First release (was labelled v2.2) |
 | v1.2 | 18 Dec 2026 | Clear driver's view, 1076 repainted from photos, NSW hobbyist touches, Z12 1210 |
+| v1.3 | 18 Dec 2026 | Real model-railway look: painted backscene, static grass and tufts, clump-foliage trees, weathered track, textured buildings, figures, cars, fences. Auto-save: carries on where you left off. |

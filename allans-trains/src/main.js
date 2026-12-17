@@ -1,6 +1,7 @@
 // Allan's Railway – main: renderer, cameras, loop, saving.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildLayout } from './layout.js';
 import { Railway } from './trains.js';
 import { AudioEngine } from './audio.js';
@@ -9,7 +10,7 @@ import { ENGINES, engineById } from './roster.js';
 import { S } from './models.js';
 import { UI } from './ui.js';
 
-export const VERSION = '1.2';
+export const VERSION = '1.3';
 const SAVE_KEY = 'allans-railway-v2';
 
 class App {
@@ -23,6 +24,11 @@ class App {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.scene = new THREE.Scene();
+    // soft room reflections, so paint, brass and rails catch the light like real models
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.32;
+    pmrem.dispose();
     this.scene.background = new THREE.Color(0x2b2a26);
     this.scene.fog = new THREE.Fog(0x2b2a26, 1400, 2600);
     this.camera = new THREE.PerspectiveCamera(42, 1, 1, 5000);
@@ -50,6 +56,12 @@ class App {
     this.load();
     this.ui = new UI(this);
     this.setOverview(true);
+    this.applyRestore();
+    // save every few seconds and whenever the iPad hides the page
+    this.saveT = 0;
+    const saveNow = () => this.save();
+    window.addEventListener('pagehide', saveNow);
+    document.addEventListener('visibilitychange', () => document.hidden && saveNow());
     this.resize();
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
@@ -65,7 +77,7 @@ class App {
   }
 
   addLights() {
-    const hemi = new THREE.HemisphereLight(0xfff6e6, 0x4d4030, 0.85);
+    const hemi = new THREE.HemisphereLight(0xfff6e6, 0x4d4030, 0.6);
     this.scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff0d8, 2.3);
     sun.position.set(-380, 700, 320);
@@ -122,7 +134,23 @@ class App {
     try {
       const data = {
         v: VERSION,
-        trains: this.railway.trains.map((t) => ({ id: t.engine.id, type: t.typeKey, loop: t.loop.name, auto: t.auto })),
+        trains: this.railway.trains.map((t) => ({
+          id: t.engine.id,
+          type: t.typeKey,
+          loop: t.loop.name,
+          auto: t.auto,
+          // where each train is and what it is doing, so Allan carries on where he left off
+          s: Math.round(t.s * 10) / 10,
+          speed: Math.round(t.speed * 10) / 10,
+          throttle: t.throttle,
+          dir: t.dir,
+          state: t.state,
+          dwell: t.dwell,
+        })),
+        selected: this.selected ? this.railway.trains.indexOf(this.selected) : 0,
+        view: this.view,
+        cam: [this.camera.position.toArray().map((v) => Math.round(v)), this.controls.target.toArray().map((v) => Math.round(v))],
+        savedAt: Date.now(),
         volume: this.audio.volume,
         sound: this.audio.enabled,
         helpSeen: this.helpSeen,
@@ -140,14 +168,37 @@ class App {
       const e = engineById(item.id);
       if (!e) continue;
       const t = this.railway.add(e, item.type || e.defaultTrain, item.loop);
-      if (t && item.auto === false) t.auto = false;
+      if (!t) continue;
+      if (item.auto === false) t.auto = false;
+      if (typeof item.s === 'number') {
+        t.s = t.loop.wrap(item.s);
+        t.speed = item.speed || 0;
+        t.throttle = item.throttle || 0;
+        t.dir = item.dir || 1;
+        t.state = item.state || 'run';
+        t.dwell = item.dwell || 0;
+        t.place();
+      }
     }
+    this.resumed = !!(data && data.trains && data.trains.length);
+    this.restore = data && data.trains && data.trains.length ? { selected: data.selected, view: data.view, cam: data.cam } : null;
     if (data) {
       this.audio.volume = data.volume ?? 0.8;
       this.audio.enabled = data.sound ?? true;
       this.helpSeen = !!data.helpSeen;
     }
     this.selected = this.railway.trains.find((t) => t.engine.id === 'x10-1076') || this.railway.trains[0] || null;
+    if (this.restore && this.railway.trains[this.restore.selected]) this.selected = this.railway.trains[this.restore.selected];
+  }
+  applyRestore() {
+    const r = this.restore;
+    if (!r) return;
+    if (r.view === 'layout' && r.cam) {
+      this.camera.position.fromArray(r.cam[0]);
+      this.controls.target.fromArray(r.cam[1]);
+      this.controls.update();
+    } else if (r.view && r.view !== 'layout') this.setView(r.view);
+    this.restore = null;
   }
   resetLayout() {
     for (const t of [...this.railway.trains]) this.removeTrain(t);
@@ -301,6 +352,11 @@ class App {
 
   frame() {
     const dt = Math.min(0.05, this.clock.getDelta());
+    this.saveT += dt;
+    if (this.saveT > 5) {
+      this.saveT = 0;
+      this.save();
+    }
     this.railway.update(dt);
     // smoke
     for (const t of this.railway.trains) {
