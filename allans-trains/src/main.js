@@ -9,7 +9,7 @@ import { ENGINES, engineById } from './roster.js';
 import { S } from './models.js';
 import { UI } from './ui.js';
 
-export const VERSION = '2.3';
+export const VERSION = '1.2';
 const SAVE_KEY = 'allans-railway-v2';
 
 class App {
