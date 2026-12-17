@@ -27,7 +27,7 @@ function tex(w, h, paint, repeat) {
 }
 
 // ---------- painted backscene: a curved hardboard sky panel along the back ----------
-export function buildBackscene(BOARD) {
+export function buildBackscene(BOARD, P) {
   const H = 78;
   const r = 70;
   const side = 150; // how far it runs down each side
@@ -101,20 +101,20 @@ export function buildBackscene(BOARD) {
       c.lineTo(W, Hp);
       c.fill();
     };
-    ridge(350, 90, '#9fb0c2', 0.0021, 0.0063);
-    ridge(392, 70, '#8f9d86', 0.0034, 0.0091);
-    ridge(430, 40, '#7d8a5a', 0.006, 0.017);
+    ridge(350, 90, P.ridges[0], 0.0021, 0.0063);
+    ridge(392, 70, P.ridges[1], 0.0034, 0.0091);
+    ridge(430, 40, P.ridges[2], 0.006, 0.017);
     for (let x = 0; x < W; x += 5 + R() * 9) {
       const y = 440 + R() * 18, rr = 4 + R() * 9;
-      c.fillStyle = ['#4f5c37', '#5d6b3c', '#46522f', '#66704a'][Math.floor(R() * 4)];
+      c.fillStyle = P.trees[Math.floor(R() * P.trees.length)];
       c.beginPath();
       c.ellipse(x, y - rr, rr * 0.8, rr, 0, 0, Math.PI * 2);
       c.fill();
     }
     // paddocks and a fence line blending into the real ground
     const gg = c.createLinearGradient(0, 455, 0, Hp);
-    gg.addColorStop(0, '#9a9358');
-    gg.addColorStop(1, '#8b8a4e');
+    gg.addColorStop(0, P.ground[0]);
+    gg.addColorStop(1, P.ground[1]);
     c.fillStyle = gg;
     c.fillRect(0, 455, W, Hp - 455);
     c.strokeStyle = 'rgba(80,70,55,.5)';

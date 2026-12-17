@@ -23,6 +23,7 @@
     <div id="title"><span class="brass">Allan's Railway</span></div>
     <div id="views"></div>
     <div id="tools">
+      <button id="btn-layouts" class="tool" title="Pick a different layout">🗾 Layouts</button>
       <button id="btn-auto-all" class="tool" title="Let every train drive itself">🤖 All auto</button>
       <button id="btn-sound" class="tool round" title="Sound on or off">🔊</button>
       <button id="btn-help" class="tool round" title="Help">?</button>
@@ -78,7 +79,8 @@
       <p class="sub">A model railway you can run from your armchair.</p>
       <button id="start" class="big-btn go">▶&nbsp; Start the railway</button>
       <p class="hint">Turn the iPad sound up for the whistles.</p>
-      <p class="ver">Release <span id="version">v1.3</span></p>
+      <p class="hint"><span id="splash-layout"></span> <button id="splash-layouts" class="tiny-btn">Change layout</button></p>
+      <p class="ver">Release <span id="version">v1.4</span></p>
     </div>
   </div>
 
@@ -96,6 +98,15 @@
     <div class="sheet narrow">
       <div class="sheet-head"><h2>Engine</h2><button id="detail-close" class="close">Close ✕</button></div>
       <div id="detail-body"></div>
+    </div>
+  </div>
+
+  <!-- layouts -->
+  <div id="layouts" class="overlay">
+    <div class="sheet">
+      <div class="sheet-head"><h2>Pick a layout</h2><button id="layouts-close" class="close">Close ✕</button></div>
+      <p class="note">Each layout keeps its own trains. Your trains stay where you left them.</p>
+      <div id="layout-cards" class="layout-cards"></div>
     </div>
   </div>
 

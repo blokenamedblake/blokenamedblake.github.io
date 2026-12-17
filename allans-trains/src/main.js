@@ -9,9 +9,9 @@ import { Smoke } from './smoke.js';
 import { ENGINES, engineById } from './roster.js';
 import { S } from './models.js';
 import { UI } from './ui.js';
+import { THEMES, currentTheme, saveKey, LAYOUT_KEY } from './themes.js';
 
-export const VERSION = '1.3';
-const SAVE_KEY = 'allans-railway-v2';
+export const VERSION = '1.4';
 
 class App {
   constructor() {
@@ -43,7 +43,9 @@ class App {
     this.controls.screenSpacePanning = false;
 
     this.addLights();
-    this.layout = buildLayout(this.scene);
+    this.theme = currentTheme();
+    this.SAVE_KEY = saveKey(this.theme);
+    this.layout = buildLayout(this.scene, this.theme);
     this.railway = new Railway(this.layout);
     this.scene.add(this.railway.group);
     this.smoke = new Smoke(this.scene);
@@ -155,15 +157,15 @@ class App {
         sound: this.audio.enabled,
         helpSeen: this.helpSeen,
       };
-      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      localStorage.setItem(this.SAVE_KEY, JSON.stringify(data));
     } catch (e) {}
   }
   load() {
     let data = null;
     try {
-      data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      data = JSON.parse(localStorage.getItem(this.SAVE_KEY) || 'null');
     } catch (e) {}
-    const list = data && data.trains && data.trains.length ? data.trains : DEFAULT_TRAINS;
+    const list = data && data.trains && data.trains.length ? data.trains : this.theme.trains;
     for (const item of list) {
       const e = engineById(item.id);
       if (!e) continue;
@@ -200,9 +202,18 @@ class App {
     } else if (r.view && r.view !== 'layout') this.setView(r.view);
     this.restore = null;
   }
+  // swap to another state's layout: save this one, remember the choice, and reload
+  switchLayout(id) {
+    if (!THEMES[id] || id === this.theme.id) return;
+    this.save();
+    try {
+      localStorage.setItem(LAYOUT_KEY, id);
+    } catch (e) {}
+    location.reload();
+  }
   resetLayout() {
     for (const t of [...this.railway.trains]) this.removeTrain(t);
-    for (const item of DEFAULT_TRAINS) this.railway.add(engineById(item.id), item.type, item.loop);
+    for (const item of this.theme.trains) this.railway.add(engineById(item.id), item.type, item.loop);
     this.select(this.railway.trains[0]);
     this.save();
   }
@@ -352,6 +363,7 @@ class App {
 
   frame() {
     const dt = Math.min(0.05, this.clock.getDelta());
+    for (const f of this.layout.animate) f(dt);
     this.saveT += dt;
     if (this.saveT > 5) {
       this.saveT = 0;
@@ -410,13 +422,6 @@ class App {
     }
   }
 }
-
-const DEFAULT_TRAINS = [
-  { id: 'x10-1076', type: 'heritage', loop: 'branch' },
-  { id: 'c38-3801', type: 'express', loop: 'outer' },
-  { id: 'c44-4488', type: 'goods', loop: 'outer' },
-  { id: 'ad60-6029', type: 'coal', loop: 'inner' },
-];
 
 window.addEventListener('DOMContentLoaded', () => {
   try {
