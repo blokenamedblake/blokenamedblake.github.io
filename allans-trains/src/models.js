@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { LIVERY } from './roster.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { weatherVehicle, steamDetail, dieselDetail, chimney, dome, detailedWheelset, couplingRod, detail1076 } from './detail.js';
 
 export const S = 100 / 87; // cm of model per real metre
 export const GAUGE = 1.435; // real metres
@@ -24,7 +25,7 @@ export function mat(color, opts = {}) {
   matCache.set(key, m);
   return m;
 }
-const M = {
+export const M = {
   black: () => mat(0x1a1a1c, { rough: 0.7 }),
   steel: () => mat(0x8a8d90, { rough: 0.35, metal: 0.7 }),
   rod: () => mat(0xb9bcc0, { rough: 0.25, metal: 0.85 }),
@@ -252,7 +253,7 @@ function valveGear(g, v, xs, D, cylX0, sideZ) {
   const span = xs[xs.length - 1] - xs[0];
   for (const s of [1, -1]) {
     const z = s * (sideZ);
-    const coupling = box(span, 0.13, 0.06, M.rod(), 0, 0, z);
+    const coupling = v.detailed ? couplingRod(span, xs.map((x) => x - xs[0] - span / 2)) : box(span, 0.13, 0.06, M.rod(), 0, 0, z);
     g.add(coupling);
     const main = box(1, 0.15, 0.06, M.rod(), 0, 0, z + s * 0.07);
     g.add(main);
@@ -289,6 +290,7 @@ function valveGear(g, v, xs, D, cylX0, sideZ) {
 function steamEngineBody(e, lengthM, opts) {
   const v = newVehicle(lengthM, lengthM * 0.3);
   v.isLoco = true;
+  v.detailed = e.id === 'x10-1076';
   const g = v.inner;
   const c = e.colours;
   const D = e.dims.driver;
@@ -321,18 +323,13 @@ function steamEngineBody(e, lengthM, opts) {
   // chimney
   const chimH = opts.tank ? 1.15 : 0.55;
   const chX = boilerFront - smokeLen / 2;
-  g.add(cylY(0.27, chimH, smoke, chX, by + R * 0.8, 0, 16));
-  if (opts.tank) g.add(cylY(0.34, 0.12, smoke, chX, by + R * 0.8 + chimH - 0.05, 0, 16, 0.3));
-  else g.add(cylY(0.33, 0.1, smoke, chX, by + R * 0.8 + chimH - 0.08, 0, 16));
+  g.add(chimney(chimH, 0.27, smoke, chX, by + R * 0.8, 0));
   v.chimneys.push(new THREE.Vector3(chX, by + R * 0.8 + chimH + 0.1, 0));
   // dome + safety valves
   const domeMat = c.dome === LIVERY.brass ? M.brass() : mat(c.dome ?? c.body, { rough: 0.45 });
   const domeX = (cabFront + boilerFront - smokeLen) / 2 + 0.3;
   const domeH = opts.tank ? 0.62 : 0.45;
-  g.add(cylY(0.42, domeH, domeMat, domeX, by + R * 0.75, 0, 18));
-  const cap = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), domeMat));
-  cap.position.set(domeX, by + R * 0.75 + domeH, 0);
-  g.add(cap);
+  g.add(dome(domeH + 0.42, 0.42, domeMat, domeX, by + R * 0.75, 0));
   g.add(cylY(0.13, 0.35, M.brass(), cabFront + 0.5, by + R * 0.85, 0, 10));
   // headlamp
   const lamp = cylX(0.17, 0.35, M.black(), boilerFront - 0.25, by + R + 0.25, 0, 12);
@@ -353,7 +350,10 @@ function steamEngineBody(e, lengthM, opts) {
   // windows
   for (const s of [1, -1]) {
     if (!opts.tank) cab.add(box(0.9, 0.8, 0.02, M.glass(), -0.2, cabTop - 0.75, s * 1.43));
-    cab.add(box(0.03, 0.5, 0.55, M.glass(), cabLen / 2 + 0.05, cabTop - 0.6, s * 0.95));
+    if (opts.tank) {
+      const sp = cylX(0.27, 0.03, M.glass(), cabLen / 2 + 0.05, cabTop - 0.6, s * 0.95, 18);
+      cab.add(sp);
+    } else cab.add(box(0.03, 0.5, 0.55, M.glass(), cabLen / 2 + 0.05, cabTop - 0.6, s * 0.95));
   }
   cab.position.x = cabRear + cabLen / 2;
   g.add(cab);
@@ -380,7 +380,10 @@ function steamEngineBody(e, lengthM, opts) {
   const xs = [];
   const driverMid = opts.tank ? 0 : (cabFront + cylXpos) / 2 - 0.6;
   for (let i = 0; i < n; i++) xs.push(driverMid - ((n - 1) * spacing) / 2 + i * spacing);
-  for (const x of xs) wheelset(g, v, x, D, c.wheels ?? 0x1a1a1a, 16);
+  for (const x of xs) {
+    if (v.detailed) detailedWheelset(g, v, x, D, 14);
+    else wheelset(g, v, x, D, c.wheels ?? 0x1a1a1a, 16);
+  }
   const lead = e.dims.leading ?? 0;
   for (let i = 0; i < lead; i++) wheelset(g, v, cylXpos - 0.2 + (lead === 1 ? 0.3 : i * 1.0 - 0.5) + 0.6, 0.9, 0x1a1a1a, 10);
   const trail = e.dims.trailing ?? 0;
@@ -394,7 +397,8 @@ function steamEngineBody(e, lengthM, opts) {
   fn.position.set(front + 0.03, 1.05, 0);
   fn.rotation.y = Math.PI / 2;
   g.add(fn);
-  v.parts = { by, R, foot, cabRear, cabFront, boilerFront, smokeLen, body, cabTop, front, rear };
+  v.parts = { by, R, foot, cabRear, cabFront, boilerFront, smokeLen, body, cabTop, front, rear, xs };
+  steamDetail(g, e, v.parts, !!opts.tank);
   return v;
 }
 
@@ -417,8 +421,8 @@ function tankEngine(e) {
   c.width = 1024;
   c.height = 512;
   const x = c.getContext('2d');
-  const bodyHex = '#' + new THREE.Color(c.body).getHexString();
-  const lineHex = '#' + new THREE.Color(c.lining ?? 0xb3261e).getHexString();
+  const bodyHex = '#' + new THREE.Color(e.colours.body).getHexString();
+  const lineHex = '#' + new THREE.Color(e.colours.lining ?? 0xb3261e).getHexString();
   x.fillStyle = bodyHex;
   x.fillRect(0, 0, 1024, 512);
   x.strokeStyle = lineHex;
@@ -458,6 +462,7 @@ function tankEngine(e) {
   const cabLen = cabFront - cabRear;
   sideDecals(g, pt, cabLen * 0.85, 1.0, cabRear + cabLen / 2, foot + 0.6, 1.43);
   sideDecals(g, pt, (cabRear - rear) * 0.8, 1.2, (cabRear + rear) / 2 + 0.1, foot + 0.75, 1.32);
+  if (v.detailed) detail1076(v, e, v.parts, v.parts.xs);
   return [v];
 }
 
@@ -630,6 +635,7 @@ function dieselBase(e, L) {
   coupler(g, -L / 2, -1);
   // handrails
   for (const s of [1, -1]) g.add(box(L - 1.5, 0.04, 0.04, M.steel(), 0, deck + 0.9, s * 1.38));
+  dieselDetail(g, L, deck);
   return { v, g, body, stripe, deck, c };
 }
 
@@ -1069,6 +1075,7 @@ export function optimise(v) {
     inner.add(m);
     for (const g of geos) g.dispose();
   }
+  weatherVehicle(v);
   return v;
 }
 
