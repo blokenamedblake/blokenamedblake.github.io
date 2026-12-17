@@ -417,9 +417,11 @@ function tankEngine(e) {
   c.width = 1024;
   c.height = 512;
   const x = c.getContext('2d');
-  x.fillStyle = '#17181a';
+  const bodyHex = '#' + new THREE.Color(c.body).getHexString();
+  const lineHex = '#' + new THREE.Color(c.lining ?? 0xb3261e).getHexString();
+  x.fillStyle = bodyHex;
   x.fillRect(0, 0, 1024, 512);
-  x.strokeStyle = '#b3261e';
+  x.strokeStyle = lineHex;
   x.lineWidth = 12;
   roundRect(x, 34, 34, 956, 444, 22);
   x.stroke();
@@ -435,7 +437,7 @@ function tankEngine(e) {
   x.textBaseline = 'middle';
   x.fillStyle = '#efe6cc';
   x.fillText(e.number, 512, 190);
-  plateOval(x, 512, 400, 150, 62);
+  if (e.id === 'x10-1076') plateOval(x, 512, 400, 150, 62);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
@@ -445,9 +447,9 @@ function tankEngine(e) {
   panel.width = 256;
   panel.height = 256;
   const px = panel.getContext('2d');
-  px.fillStyle = '#17181a';
+  px.fillStyle = bodyHex;
   px.fillRect(0, 0, 256, 256);
-  px.strokeStyle = '#b3261e';
+  px.strokeStyle = lineHex;
   px.lineWidth = 9;
   roundRect(px, 22, 22, 212, 212, 16);
   px.stroke();
@@ -481,7 +483,7 @@ function tender(e, lenM, streamlined) {
   }
   if (c.stripe) for (const s of [1, -1]) g.add(box(lenM - 0.3, 0.12, 0.02, mat(c.stripe), 0, 2.4, s * 1.44));
   if (c.lining) for (const s of [1, -1]) g.add(box(lenM - 0.6, 0.05, 0.02, mat(c.lining), 0, top - 0.25, s * 1.435));
-  sideDecals(g, textTexture('N S W G R', { w: 512, h: 96, bg: null, fg: c.stripe ? '#f2c230' : '#d8b25a', font: 'bold 60px Georgia' }), 2.6, 0.45, 0, 2.9, 1.44);
+  sideDecals(g, textTexture(e.railway || 'N S W G R', { w: 512, h: 96, bg: null, fg: c.stripe ? '#f2c230' : '#d8b25a', font: 'bold 60px Georgia' }), 2.6, 0.45, 0, 2.9, 1.44);
   const bl = lenM * 0.3;
   bogie(g, v, bl, 2, 0.95, 1.8);
   bogie(g, v, -bl, 2, 0.95, 1.8);
@@ -860,11 +862,11 @@ function railmotor(e) {
 
 // ---------- ROLLING STOCK ----------
 const STOCK_COL = { indianRed: LIVERY.indianRed, roof: 0x4b4b4b };
-function carriage(old) {
+function carriage(old, sch = {}) {
   const L = old ? 14.0 : 20.0;
   const v = newVehicle(L, L * 0.34);
   const g = v.inner;
-  const body = mat(STOCK_COL.indianRed, { rough: 0.55 });
+  const body = mat(sch.body ?? STOCK_COL.indianRed, { rough: 0.55 });
   const deck = 1.3;
   const top = 3.55;
   const bl = old ? L - 1.6 : L - 0.6;
@@ -874,14 +876,14 @@ function carriage(old) {
   roof.scale.set(1, 0.28, 1);
   g.add(roof);
   g.add(box(bl * 0.8, 0.35, 1.3, mat(0x3c3c3c), 0, top + 0.45, 0));
-  const lining = mat(0xd9b65e);
+  const lining = mat(sch.lining ?? 0xd9b65e);
   for (const s of [1, -1]) {
     for (let x = -bl / 2 + 0.8; x < bl / 2 - 0.5; x += old ? 0.95 : 1.15) g.add(box(old ? 0.6 : 0.8, 0.7, 0.02, M.glass(), x, top - 0.9, s * 1.41));
     g.add(box(bl, 0.04, 0.02, lining, 0, top - 0.45, s * 1.415));
     g.add(box(bl, 0.04, 0.02, lining, 0, deck + 0.9, s * 1.415));
   }
   if (old) for (const d of [1, -1]) g.add(box(0.7, 0.08, 2.6, mat(0x222222), d * (L / 2 - 0.45), deck + 0.05, 0));
-  sideDecals(g, textTexture('N.S.W.G.R.', { w: 512, h: 72, bg: null, fg: '#d9b65e', font: 'bold 44px Georgia' }), 2.2, 0.3, 0, deck + 0.45, 1.42);
+  sideDecals(g, textTexture(sch.text ?? 'N.S.W.G.R.', { w: 512, h: 72, bg: null, fg: '#' + new THREE.Color(sch.lining ?? 0xd9b65e).getHexString(), font: 'bold 44px Georgia' }), sch.text && sch.text.length > 12 ? 4.4 : 2.2, 0.3, 0, deck + 0.45, 1.42);
   if (old) {
     wheelset(g, v, L * 0.3, 1.0);
     wheelset(g, v, -L * 0.3, 1.0);
@@ -1108,9 +1110,17 @@ function buildEngineRaw(e) {
 function buildCarRaw(kind, e) {
   switch (kind) {
     case 'carriage':
-      return carriage(false);
+      return carriage(false, { text: e && e.stockText });
     case 'carriageOld':
-      return carriage(true);
+      return carriage(true, { text: e && e.stockText });
+    case 'carriageSpirit':
+      return carriage(false, { body: 0x1d3a8a, lining: 0xd9b240, text: 'SPIRIT OF PROGRESS' });
+    case 'carriageVR':
+      return carriage(false, { body: 0x6e2419, lining: 0xd9b65e, text: 'V.R.' });
+    case 'carriageSAR':
+      return carriage(false, { body: 0x5a2a20, lining: 0xd9b65e, text: 'S.A.R.' });
+    case 'carriageTGR':
+      return carriage(true, { body: 0x7a2a20, lining: 0xe8dcb0, text: 'T.G.R.' });
     case 'louvre':
       return louvreVan();
     case 'sTruck':

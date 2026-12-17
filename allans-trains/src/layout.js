@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Loop, roundedRect, RAIL_TOP } from './track.js';
 import { mat, textTexture, S } from './models.js';
+import * as LM from './landmarks.js';
 import { buildBackscene, flockDetail, grassTufts, foliageTex, weatherboardMat, brickMat, corrugatedMat, addPeople } from './realism.js';
 
 export const BOARD = { hx: 360, hz: 225 };
@@ -74,12 +75,9 @@ function noise(g, w, h, n, cols, rMin, rMax, alpha = 0.25) {
   g.globalAlpha = 1;
 }
 
-export function buildLayout(scene) {
-  const loops = {
-    outer: new Loop('outer', roundedRect(0, 0, 320, 182, 125), { label: 'Main line (outer)', colour: '#e0b040' }),
-    inner: new Loop('inner', roundedRect(0, 0, 311, 173, 116).reverse(), { label: 'Main line (inner)', colour: '#6fb3e0' }),
-    branch: new Loop('branch', roundedRect(55, -12, 150, 78, 62), { label: 'Branch line', colour: '#9ccc65' }),
-  };
+export function buildLayout(scene, T) {
+  const loops = T.loops();
+  const animate = [];
   const layout = new THREE.Group();
   scene.add(layout);
 
@@ -146,7 +144,7 @@ export function buildLayout(scene) {
   // brass plaque on the front fascia
   const plaque = new THREE.Mesh(
     new THREE.PlaneGeometry(64, 7),
-    new THREE.MeshStandardMaterial({ map: textTexture("ALLAN'S RAILWAY  ·  1076", { w: 1024, h: 112, bg: '#c9a24a', fg: '#2a1d05', font: 'bold 64px Georgia', border: '#6b4e14' }), metalness: 0.6, roughness: 0.35 }),
+    new THREE.MeshStandardMaterial({ map: textTexture("ALLAN'S RAILWAY  ·  " + T.plaque, { w: 1024, h: 112, bg: '#c9a24a', fg: '#2a1d05', font: 'bold 64px Georgia', border: '#6b4e14' }), metalness: 0.6, roughness: 0.35 }),
   );
   plaque.position.set(0, -5, BOARD.hz + 4.1);
   layout.add(plaque);
@@ -156,13 +154,13 @@ export function buildLayout(scene) {
   const toPx = (x, z) => [((x + BOARD.hx) / (BOARD.hx * 2)) * GW, ((z + BOARD.hz) / (BOARD.hz * 2)) * GH];
   const pxPerCm = GW / (BOARD.hx * 2);
   const groundTex = canvasTex(GW, GH, (g, w, h) => {
-    g.fillStyle = '#878849';
+    g.fillStyle = T.ground.base;
     g.fillRect(0, 0, w, h);
     // big soft paddock patches: greener in the gullies, drier on the rises
     for (let i = 0; i < 70; i++) {
       const x = R() * w, y = R() * h, rx = 60 + R() * 220, ry = 40 + R() * 140;
       const gr = g.createRadialGradient(x, y, 0, x, y, rx);
-      const col = ['110,125,62', '150,140,85', '96,110,55', '160,150,98', '125,115,70'][Math.floor(R() * 5)];
+      const col = T.ground.patches[Math.floor(R() * T.ground.patches.length)];
       gr.addColorStop(0, `rgba(${col},0.5)`);
       gr.addColorStop(1, `rgba(${col},0)`);
       g.fillStyle = gr;
@@ -170,8 +168,8 @@ export function buildLayout(scene) {
       g.ellipse(x, y, rx, ry, R() * 3, 0, Math.PI * 2);
       g.fill();
     }
-    noise(g, w, h, 4000, ['#a39a5a', '#6f7a3c', '#9c8c50', '#5e6b34', '#b3a66a'], 4, 26, 0.22);
-    noise(g, w, h, 9000, ['#4d5a2a', '#c2b47a', '#776a3e'], 1, 4, 0.35);
+    noise(g, w, h, 4000, T.ground.n1, 4, 26, 0.22);
+    noise(g, w, h, 9000, T.ground.n2, 1, 4, 0.35);
     // roads: gravel shoulders, then weathered country bitumen with lighter wheel tracks
     const roads = [
       [9, (gg) => {
@@ -206,17 +204,19 @@ export function buildLayout(scene) {
       g.stroke();
     }
     // roundhouse yard (cinders)
-    g.fillStyle = 'rgba(70,64,56,.55)';
-    g.beginPath();
-    g.ellipse(...toPx(-190, -10), 75 * pxPerCm, 62 * pxPerCm, 0, 0, Math.PI * 2);
-    g.fill();
+    if (T.id === 'nsw') {
+      g.fillStyle = 'rgba(70,64,56,.55)';
+      g.beginPath();
+      g.ellipse(...toPx(-190, -10), 75 * pxPerCm, 62 * pxPerCm, 0, 0, Math.PI * 2);
+      g.fill();
+    }
   });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(BOARD.hx * 2, BOARD.hz * 2), new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   flockDetail(ground.material, 70);
   layout.add(ground);
-  layout.add(buildBackscene(BOARD));
+  layout.add(buildBackscene(BOARD, T.backscene));
 
   // ---------------- track ----------------
   const ballastTex = canvasTex(128, 128, (g, w, h) => {
@@ -272,7 +272,7 @@ export function buildLayout(scene) {
   // station: GOULBURN on the front straights
   const platMat = mat(0x9e968a, { rough: 0.9 });
   const edgeMat = mat(0xe8e2d0, { rough: 0.8 });
-  const brick = brickMat(0x9a4b32, true);
+  const brick = brickMat(T.stationWall ?? 0x9a4b32, true);
   const plainBrick = brickMat(0x8e4a30, false, [2, 1]);
   const cream = mat(0xe4d7b5, { rough: 0.8 });
   const roofIron = corrugatedMat(0x8a9096, [8, 1]);
@@ -307,7 +307,7 @@ export function buildLayout(scene) {
   }
   // nameboards
   for (const [x, z] of [[-80, 182 + 10.4], [80, 182 + 10.4], [-80, 173 - 13.4], [80, 173 - 13.4]]) {
-    const nb = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.5), new THREE.MeshStandardMaterial({ map: textTexture('GOULBURN', { w: 512, h: 86, bg: '#f4f1e6', fg: '#1a1a1a', font: 'bold 58px Arial', border: '#1a1a1a', radius: 4 }), side: THREE.DoubleSide }));
+    const nb = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.5), new THREE.MeshStandardMaterial({ map: textTexture(T.station, { w: 512, h: 86, bg: '#f4f1e6', fg: '#1a1a1a', font: 'bold 58px Arial', border: '#1a1a1a', radius: 4 }), side: THREE.DoubleSide }));
     nb.position.set(x, 3.6, z);
     nb.rotation.z = (R() - 0.5) * 0.05;
     layout.add(nb);
@@ -321,7 +321,7 @@ export function buildLayout(scene) {
   sc.box(90, 0.2, 0.8, edgeMat, 60, 1.35, bz + 2.5);
   sc.box(18, 6, 6, cream, 60, 4.3, bz + 8);
   sc.geo(hip, mat(0xa33b2a, { rough: 0.6 }), 60, 9.3, bz + 8, 0, 14, 3, 6);
-  const hb = new THREE.Mesh(new THREE.PlaneGeometry(11, 1.4), new THREE.MeshStandardMaterial({ map: textTexture('ROUNDHOUSE SIDING', { w: 640, h: 82, bg: '#f4f1e6', fg: '#1a1a1a', font: 'bold 48px Arial', border: '#1a1a1a', radius: 4 }), side: THREE.DoubleSide }));
+  const hb = new THREE.Mesh(new THREE.PlaneGeometry(11, 1.4), new THREE.MeshStandardMaterial({ map: textTexture(T.halt, { w: 640, h: 82, bg: '#f4f1e6', fg: '#1a1a1a', font: 'bold 48px Arial', border: '#1a1a1a', radius: 4 }), side: THREE.DoubleSide }));
   hb.position.set(30, 3.6, bz + 9.6);
   hb.rotation.z = 0.025;
   sc.box(0.3, 3.0, 0.3, greenTrim, 30 - 4.7, 2.6, bz + 9.4);
@@ -329,52 +329,55 @@ export function buildLayout(scene) {
   layout.add(hb);
   block(60, bz + 8, 50);
 
-  // roundhouse + turntable (a nod to Goulburn)
+  // roundhouse + turntable (a nod to Goulburn) – NSW only; other states have their own landmarks
   const rhx = -195, rhz = -12;
-  const ttR = 21;
-  const pit = new THREE.Mesh(new THREE.CylinderGeometry(ttR, ttR, 1.2, 48), mat(0x4a4540, { rough: 1 }));
-  pit.position.set(rhx, 0.3, rhz);
-  pit.receiveShadow = true;
-  layout.add(pit);
-  const bridge = new THREE.Group();
-  bridge.add(new THREE.Mesh(new THREE.BoxGeometry(ttR * 2, 1, 4), mat(0x2b2b2b)));
-  for (const z of [-0.83, 0.83]) {
-    const r = new THREE.Mesh(new THREE.BoxGeometry(ttR * 2, 0.3, 0.25), railTopMat);
-    r.position.set(0, 0.6, z);
-    bridge.add(r);
-  }
-  bridge.position.set(rhx, 1.0, rhz);
-  layout.add(bridge);
-  const brickRH = brickMat(0x8e4630, true);
-  const stalls = 11;
-  for (let i = 0; i < stalls; i++) {
-    const a = Math.PI * 0.55 + (i / (stalls - 1)) * Math.PI * 0.9;
-    const cx = rhx + Math.cos(a) * (ttR + 26), cz = rhz - Math.sin(a) * (ttR + 26);
-    const ry = a;
-    // roof sections and back wall
-    sc.box(30, 0.8, 12.5, roofIron, cx, 13, cz, ry);
-    const bx = rhx + Math.cos(a) * (ttR + 41), bzz = rhz - Math.sin(a) * (ttR + 41);
-    sc.box(0.9, 12.5, 12.5, brickRH, bx, 6.3, bzz, ry);
-    // stall pillar
-    const a2 = a + Math.PI * 0.9 / (stalls - 1) / 2;
-    sc.box(1.2, 12.5, 1.2, brickRH, rhx + Math.cos(a2) * (ttR + 12), 6.3, rhz - Math.sin(a2) * (ttR + 12));
-    // radial stall road
-    for (const o of [-0.83, 0.83]) {
-      const len = 30;
-      const mx = rhx + Math.cos(a) * (ttR + 15), mz = rhz - Math.sin(a) * (ttR + 15);
-      const px = -Math.sin(a) * o, pz = -Math.cos(a) * o;
-      sc.box(len, 0.3, 0.22, railTopMat, mx + px, 0.4, mz + pz, ry);
+  const hill = T.hill;
+  const ctx = { layout, sc, free, block, mat, R, findSpot, meshAt, brickMat, weatherboardMat, corrugatedMat, foliageTex, hill, hillHeight, animate };
+  if (T.id === 'nsw') {
+    const ttR = 21;
+    const pit = new THREE.Mesh(new THREE.CylinderGeometry(ttR, ttR, 1.2, 48), mat(0x4a4540, { rough: 1 }));
+    pit.position.set(rhx, 0.3, rhz);
+    pit.receiveShadow = true;
+    layout.add(pit);
+    const bridge = new THREE.Group();
+    bridge.add(new THREE.Mesh(new THREE.BoxGeometry(ttR * 2, 1, 4), mat(0x2b2b2b)));
+    for (const z of [-0.83, 0.83]) {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(ttR * 2, 0.3, 0.25), railTopMat);
+      r.position.set(0, 0.6, z);
+      bridge.add(r);
     }
-  }
-  block(rhx, rhz, 75);
-  // water tank & coal stage near the roundhouse
-  sc.geo(new THREE.CylinderGeometry(6, 6, 7, 20), mat(0x5a2a22, { rough: 0.7 }), rhx + 50, 15, rhz + 48);
-  for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) sc.box(0.8, 11.5, 0.8, mat(0x3d3d3d), rhx + 50 + dx, 5.75, rhz + 48 + dz);
-  block(rhx + 50, rhz + 48, 10);
+    bridge.position.set(rhx, 1.0, rhz);
+    layout.add(bridge);
+    const brickRH = brickMat(0x8e4630, true);
+    const stalls = 11;
+    for (let i = 0; i < stalls; i++) {
+      const a = Math.PI * 0.55 + (i / (stalls - 1)) * Math.PI * 0.9;
+      const cx = rhx + Math.cos(a) * (ttR + 26), cz = rhz - Math.sin(a) * (ttR + 26);
+      const ry = a;
+      // roof sections and back wall
+      sc.box(30, 0.8, 12.5, roofIron, cx, 13, cz, ry);
+      const bx = rhx + Math.cos(a) * (ttR + 41), bzz = rhz - Math.sin(a) * (ttR + 41);
+      sc.box(0.9, 12.5, 12.5, brickRH, bx, 6.3, bzz, ry);
+      // stall pillar
+      const a2 = a + Math.PI * 0.9 / (stalls - 1) / 2;
+      sc.box(1.2, 12.5, 1.2, brickRH, rhx + Math.cos(a2) * (ttR + 12), 6.3, rhz - Math.sin(a2) * (ttR + 12));
+      // radial stall road
+      for (const o of [-0.83, 0.83]) {
+        const len = 30;
+        const mx = rhx + Math.cos(a) * (ttR + 15), mz = rhz - Math.sin(a) * (ttR + 15);
+        const px = -Math.sin(a) * o, pz = -Math.cos(a) * o;
+        sc.box(len, 0.3, 0.22, railTopMat, mx + px, 0.4, mz + pz, ry);
+      }
+    }
+    block(rhx, rhz, 75);
+    // water tank & coal stage near the roundhouse
+    sc.geo(new THREE.CylinderGeometry(6, 6, 7, 20), mat(0x5a2a22, { rough: 0.7 }), rhx + 50, 15, rhz + 48);
+    for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) sc.box(0.8, 11.5, 0.8, mat(0x3d3d3d), rhx + 50 + dx, 5.75, rhz + 48 + dz);
+    block(rhx + 50, rhz + 48, 10);
+  } else LM[T.id](ctx);
 
   // tunnel through a hill on the back straight
-  const hill = { x: -150, z: -195, rx: 120, rz: 48, h: 24 };
-  layout.add(buildHill(hill, groundTex));
+  layout.add(buildHill(hill, loops));
   const tunnelMat = new THREE.MeshStandardMaterial({ color: 0x1b1a18, roughness: 1, side: THREE.DoubleSide });
   const tunnelBounds = [];
   for (const L of [loops.outer, loops.inner]) {
@@ -414,8 +417,8 @@ export function buildLayout(scene) {
   }
 
   // pond and truss bridge on the branch back straight
-  const pond = { x: 60, z: -90, rx: 34, rz: 14 };
-  const water = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({ color: 0x3e5d5a, roughness: 0.15, metalness: 0.3 }));
+  const pond = T.water;
+  const water = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({ color: pond.colour, roughness: pond.dry ? 1 : 0.15, metalness: pond.dry ? 0 : 0.3 }));
   water.rotation.x = -Math.PI / 2;
   water.scale.set(pond.rx, pond.rz, 1);
   water.position.set(pond.x, 0.12, pond.z);
@@ -426,10 +429,31 @@ export function buildLayout(scene) {
   bank.position.set(pond.x, 0.1, pond.z);
   layout.add(bank);
   block(pond.x, pond.z, 36);
-  {
+  if (pond.bridge === 'trestle') {
+    // low timber trestle: pile bents, headstocks, stringers and a timber handrail
+    const L = loops.branch;
+    const timber = mat(0x6a5440, { rough: 0.95 }), timberDark = mat(0x4a3a2c, { rough: 1 });
+    const { s } = L.nearest(pond.x, pond.z);
+    const len = pond.rx * 2 + 6;
+    for (let d = -len / 2; d <= len / 2; d += 4.6) {
+      const p = L.pos(s + d), t = L.tangent(s + d);
+      const nx = -t.z, nz = t.x, ry = Math.atan2(-t.z, t.x);
+      for (const o of [-1.6, -0.55, 0.55, 1.6]) sc.geo(new THREE.CylinderGeometry(0.22, 0.26, 1.4, 6), timberDark, p.x + nx * o, -0.1, p.z + nz * o);
+      sc.box(0.5, 0.35, 4.2, timber, p.x, 0.5, p.z, ry);
+      for (const o of [-2.3, 2.3]) {
+        sc.box(0.25, 2.2, 0.25, timber, p.x + nx * o, 1.5, p.z + nz * o, ry);
+        sc.geo(new THREE.CylinderGeometry(0.18, 0.18, 2.6, 5), timberDark, p.x + nx * o * 0.75, 0.1, p.z + nz * o * 0.75, ry, 1, 1, 1, 0, o > 0 ? 0.5 : -0.5);
+      }
+    }
+    for (let d = -len / 2; d < len / 2; d += 2) {
+      const p = L.pos(s + d + 1), t = L.tangent(s + d + 1), ry = Math.atan2(-t.z, t.x), nx = -t.z, nz = t.x;
+      for (const o of [-1.1, 1.1]) sc.box(2.05, 0.3, 0.45, timber, p.x + nx * o, 0.35, p.z + nz * o, ry);
+      for (const o of [-2.3, 2.3]) sc.box(2.05, 0.18, 0.18, timber, p.x + nx * o, 2.5, p.z + nz * o, ry);
+    }
+  } else {
     const L = loops.branch;
     const bridgeSteel = mat(0x3c4a3c, { rough: 0.6, metal: 0.4 });
-    const { s } = L.nearest(pond.x, -90);
+    const { s } = L.nearest(pond.x, pond.z);
     const p = L.pos(s), t = L.tangent(s);
     const ry = Math.atan2(-t.z, t.x);
     const len = 44;
@@ -464,7 +488,7 @@ export function buildLayout(scene) {
   const houseCols = [0xe9dfc7, 0xd8c9a3, 0xc7b79a, 0xf0e6d0, 0xb8a07c];
   const roofCols = [mat(0x8a2e24, { rough: 0.6 }), roofPlain, mat(0x3f5a3a, { rough: 0.6 })];
   const houseSpots = [[-120, 110], [-95, 125], [-150, 128], [-60, 120], [-170, 100], [250, 40], [285, 20], [270, 70], [235, 95], [300, 100], [-300, -100], [-290, 50]];
-  for (const [x, z] of houseSpots) {
+  for (const [x, z] of T.houses ? houseSpots : []) {
     if (!free(x, z, 16)) continue;
     const w = 11 + R() * 5, d = 9 + R() * 3, h = 4.5 + R() * 1.5;
     const ry = (R() - 0.5) * 0.3;
@@ -481,7 +505,7 @@ export function buildLayout(scene) {
     block(x, z, 12);
   }
   // pub / general store
-  if (free(-210, 105, 16)) {
+  if (T.houses && free(-210, 105, 16)) {
     sc.box(22, 9, 12, brickMat(0xc9a77a, true), -210, 4.5, 105);
     sc.box(22, 0.4, 4, roofIron, -210, 4.5, 113);
     sc.box(22, 0.4, 4, roofIron, -210, 9.2, 113);
@@ -490,7 +514,7 @@ export function buildLayout(scene) {
   }
 
   // ---------------- hobbyist touches: built on weekends, with love ----------------
-  hobbyist(layout, sc, free, block, { rhx, rhz });
+  hobbyist(layout, sc, free, block, { rhx, rhz, T });
 
   // telegraph poles along the outer main
   const poleMat = mat(0x5b4a3a, { rough: 0.9 });
@@ -506,51 +530,55 @@ export function buildLayout(scene) {
     }
   }
 
-  // fences and sheep paddock + the Big Merino
-  const fenceMat = mat(0x8a7a62, { rough: 0.95 });
-  const paddock = { x: 230, z: -150, w: 120, d: 50 };
-  const sheepSpots = [];
-  for (let i = 0; i < 26; i++) {
-    const x = paddock.x - paddock.w / 2 + R() * paddock.w, z = paddock.z - paddock.d / 2 + R() * paddock.d;
-    if (free(x, z, 10)) sheepSpots.push([x, z, R() * Math.PI * 2]);
-  }
-  for (let i = 0; i < 18; i++) {
-    const x = -300 + R() * 90, z = 140 + R() * 70;
-    if (free(x, z, 10)) sheepSpots.push([x, z, R() * Math.PI * 2]);
-  }
-  const sheepBody = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), mat(0xeeeadf, { rough: 1 }), sheepSpots.length);
-  const sheepHead = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 8, 6), mat(0x2a2422, { rough: 1 }), sheepSpots.length);
-  sheepSpots.forEach(([x, z, a], i) => {
-    sheepBody.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, 1.0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a), new THREE.Vector3(1.3, 0.85, 0.85)));
-    sheepHead.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x + Math.cos(a) * 1.4, 1.3, z - Math.sin(a) * 1.4));
-  });
-  for (const m of [sheepBody, sheepHead]) {
-    m.castShadow = true;
-    layout.add(m);
-  }
-  const bigMerino = buildBigMerino();
-  bigMerino.position.set(315, 0, -185);
-  bigMerino.rotation.y = -2.4;
-  layout.add(bigMerino);
-  block(315, -185, 26);
-  // paddock fence
-  for (let x = paddock.x - paddock.w / 2; x <= paddock.x + paddock.w / 2; x += 6) {
-    for (const z of [paddock.z - paddock.d / 2, paddock.z + paddock.d / 2]) if (free(x, z, 7)) sc.box(0.4, 2.4, 0.4, fenceMat, x, 1.2, z);
+  if (T.id === 'nsw') {
+    // fences and sheep paddock + the Big Merino
+    const fenceMat = mat(0x8a7a62, { rough: 0.95 });
+    const paddock = { x: 230, z: -150, w: 120, d: 50 };
+    const sheepSpots = [];
+    for (let i = 0; i < 26; i++) {
+      const x = paddock.x - paddock.w / 2 + R() * paddock.w, z = paddock.z - paddock.d / 2 + R() * paddock.d;
+      if (free(x, z, 10)) sheepSpots.push([x, z, R() * Math.PI * 2]);
+    }
+    for (let i = 0; i < 18; i++) {
+      const x = -300 + R() * 90, z = 140 + R() * 70;
+      if (free(x, z, 10)) sheepSpots.push([x, z, R() * Math.PI * 2]);
+    }
+    const sheepBody = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), mat(0xeeeadf, { rough: 1 }), sheepSpots.length);
+    const sheepHead = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 8, 6), mat(0x2a2422, { rough: 1 }), sheepSpots.length);
+    sheepSpots.forEach(([x, z, a], i) => {
+      sheepBody.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, 1.0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a), new THREE.Vector3(1.3, 0.85, 0.85)));
+      sheepHead.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x + Math.cos(a) * 1.4, 1.3, z - Math.sin(a) * 1.4));
+    });
+    for (const m of [sheepBody, sheepHead]) {
+      m.castShadow = true;
+      layout.add(m);
+    }
+    const bigMerino = buildBigMerino();
+    bigMerino.position.set(315, 0, -185);
+    bigMerino.rotation.y = -2.4;
+    layout.add(bigMerino);
+    block(315, -185, 26);
+    // paddock fence
+    for (let x = paddock.x - paddock.w / 2; x <= paddock.x + paddock.w / 2; x += 6) {
+      for (const z of [paddock.z - paddock.d / 2, paddock.z + paddock.d / 2]) if (free(x, z, 7)) sc.box(0.4, 2.4, 0.4, fenceMat, x, 1.2, z);
+    }
   }
 
   // gum trees (instanced)
   const trees = [];
   let tries = 0;
-  while (trees.length < 140 && tries++ < 4000) {
+  const TT = T.trees;
+  while (trees.length < TT.count && tries++ < 6000) {
     const x = (R() * 2 - 1) * (BOARD.hx - 8), z = (R() * 2 - 1) * (BOARD.hz - 8);
     if (!free(x, z, 13)) continue;
     // keep the front edge clear so the trains are visible
     if (z > 196 && Math.abs(x) < 250) continue;
+    if (hill.bare && hillHeight(hill, x, z) > 1.5) continue;
     trees.push([x, z, 0.7 + R() * 0.7, hillHeight(hill, x, z)]);
   }
   const trunkGeo = new THREE.CylinderGeometry(0.35, 0.7, 1, 6);
   trunkGeo.translate(0, 0.5, 0);
-  const trunks = new THREE.InstancedMesh(trunkGeo, mat(0xcfc5b4, { rough: 0.9 }), trees.length);
+  const trunks = new THREE.InstancedMesh(trunkGeo, mat(TT.trunk, { rough: 0.9 }), trees.length);
   const canopyGeo = new THREE.SphereGeometry(1, 9, 7);
   const pa = canopyGeo.attributes.position;
   // lumpy, but the same at the seam vertices so there are no cracks
@@ -563,14 +591,14 @@ export function buildLayout(scene) {
   canopyGeo.computeVertexNormals();
   const CL = 6;
   const canopies = new THREE.InstancedMesh(canopyGeo, new THREE.MeshStandardMaterial({ roughness: 1, map: foliageTex() }), trees.length * CL);
-  const greens = [0x5d6b3c, 0x6f7a48, 0x4f5e36, 0x7d8650, 0x66704a].map((c) => new THREE.Color(c));
+  const greens = TT.greens.map((c) => new THREE.Color(c));
   trees.forEach(([x, z, k, y0], i) => {
-    const h = 14 * k;
+    const h = TT.height * k;
     trunks.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, y0, z), new THREE.Quaternion(), new THREE.Vector3(k, h, k)));
     // gums carry their foliage in loose clumps, with sky showing through
     const base = greens[Math.floor(R() * greens.length)];
     for (let j = 0; j < CL; j++) {
-      const a = R() * 6.28, rr = (1.5 + R() * 4.5) * k;
+      const a = R() * 6.28, rr = (1.5 + R() * 4.5) * k * TT.spread;
       const ox = Math.cos(a) * rr, oz = Math.sin(a) * rr, oy = h * (0.62 + R() * 0.45);
       const sc3 = (1.7 + R() * 1.6) * k;
       canopies.setMatrixAt(i * CL + j, new THREE.Matrix4().compose(new THREE.Vector3(x + ox, y0 + oy, z + oz), new THREE.Quaternion().setFromEuler(new THREE.Euler(R(), R() * 6, R())), new THREE.Vector3(sc3, sc3 * 0.6, sc3)));
@@ -581,7 +609,7 @@ export function buildLayout(scene) {
   trees.forEach(([x, z, k, y0], i) => {
     for (let j = 0; j < 2; j++) {
       const a = R() * 6.28;
-      branches.setMatrixAt(i * 2 + j, new THREE.Matrix4().compose(new THREE.Vector3(x, y0 + 14 * k * 0.45, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6)), new THREE.Vector3(k * 0.5, 14 * k * 0.5, k * 0.5)));
+      branches.setMatrixAt(i * 2 + j, new THREE.Matrix4().compose(new THREE.Vector3(x, y0 + TT.height * k * 0.45, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6)), new THREE.Vector3(k * 0.5, TT.height * k * 0.5, k * 0.5)));
     }
   });
   branches.castShadow = true;
@@ -656,7 +684,7 @@ export function buildLayout(scene) {
   // reeds round the pond edge (taller, darker tufts)
   const reeds = [];
   for (let a = 0; a < Math.PI * 2; a += 0.09) {
-    if (R() < 0.35) continue;
+    if (pond.dry || R() < 0.35) continue;
     const k = 1.03 + R() * 0.12;
     const x = pond.x + Math.cos(a) * pond.rx * k, z = pond.z + Math.sin(a) * pond.rz * k;
     if (L_clear(x, z)) reeds.push([x, 0, z, 1.3 + R() * 0.9]);
@@ -705,7 +733,7 @@ export function buildLayout(scene) {
     }
   }
 
-  return { group: layout, loops, signals, hill, tunnelBounds };
+  return { group: layout, loops, signals, hill, tunnelBounds, animate };
 }
 
 export function stationS(L) {
@@ -793,7 +821,8 @@ export function hillHeight(h, x, z) {
   return h.h * Math.min(1, t * t * (3 - 2 * t) * 1.6);
 }
 
-function buildHill(h, groundTex) {
+function buildHill(h, loops) {
+  const near = (x, z) => Math.min(loops.outer.nearest(x, z).d, loops.inner.nearest(x, z).d);
   const g = new THREE.PlaneGeometry(h.rx * 2, h.rz * 2, 60, 30);
   g.rotateX(-Math.PI / 2);
   const p = g.attributes.position;
@@ -801,14 +830,14 @@ function buildHill(h, groundTex) {
     const x = p.getX(i) + h.x, z = p.getZ(i) + h.z;
     const n = Math.sin(x * 0.11) * Math.cos(z * 0.13) * 1.6;
     let y = hillHeight(h, x, z);
-    if (Math.abs(z + 177.5) < 12.5 && y < 15) y = 0;
+    if (y > 0 && y < 15 && near(x, z) < 8.5) y = 0;
     p.setXYZ(i, x, y > 0 ? y + n * Math.min(1, y / 6) : -0.5, z);
   }
   g.computeVertexNormals();
   const col = [];
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i);
-    const c = new THREE.Color().setHSL(0.15 + R() * 0.04, 0.32, 0.2 + y / 220 + R() * 0.04);
+    const c = new THREE.Color().setHSL(h.hue + R() * 0.04, h.sat, (h.bare ? 0.27 : 0.2) + y / 260 + R() * 0.04);
     col.push(c.r, c.g, c.b);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -914,7 +943,7 @@ function plane(tex, w, h, x, y, z, rx = 0, ry = 0, rz = 0) {
   return m;
 }
 
-function hobbyist(layout, sc, free, block, { rhx, rhz }) {
+function hobbyist(layout, sc, free, block, { rhx, rhz, T }) {
   // 1. the corner that isn't finished yet: bare ply, pencil lines, paint tin and brush
   const corner = findSpot(free, -322, -196, 22);
   if (corner) {
@@ -1012,7 +1041,7 @@ function hobbyist(layout, sc, free, block, { rhx, rhz }) {
   layout.add(plane(handCard('1076', 128, 64, { bg: '#f2efe6', fg: '#b3261e', font: 'bold 40px Arial' }), 3, 1.5, mx, 4, mz + 3.05));
 
   // 4. hand-written card pinned to the front fascia
-  layout.add(plane(handCard("Allan's Railway\nNSW · Southern Tablelands", 512, 192), 34, 12.5, -BOARD.hx + 60, -4.5, BOARD.hz + 4.2, 0, 0, -0.03));
+  layout.add(plane(handCard(T.card, 512, 192), 34, 12.5, -BOARD.hx + 60, -4.5, BOARD.hz + 4.2, 0, 0, -0.03));
 
   // 5. one fascia panel cut from a different offcut, with masking tape: "paint me"
   sc.box(90, 10, 4.2, mat(0x3c4a36, { rough: 0.7 }), 190, -5, BOARD.hz + 2.1);

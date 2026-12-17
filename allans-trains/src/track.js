@@ -85,3 +85,38 @@ export function roundedRect(cx, cz, hx, hz, r, segPerArc = 48) {
   // front straight (large z) trains run left-to-right (+x) as seen from the front edge.
   return pts.reverse();
 }
+
+// signed area (shoelace) – tells which way round a closed path runs
+export function area(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[(i + 1) % pts.length];
+    a += p[0] * q[1] - q[0] * p[1];
+  }
+  return a / 2;
+}
+// smooth closed path through control points, running the same way round as roundedRect
+export function curvePath(ctrl, samples = 900) {
+  const curve = new THREE.CatmullRomCurve3(ctrl.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
+  let pts = curve.getSpacedPoints(samples).slice(0, -1).map((v) => [v.x, v.z]);
+  const ref = area(roundedRect(0, 0, 100, 100, 30));
+  if (Math.sign(area(pts)) !== Math.sign(ref)) pts = pts.reverse();
+  return pts;
+}
+// a parallel path d cm inside a closed path (used for the inner main line)
+export function insetPath(pts, d) {
+  const n = pts.length;
+  const sgn = Math.sign(area(pts));
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n];
+    let tx = b[0] - a[0], tz = b[1] - a[1];
+    const l = Math.hypot(tx, tz) || 1;
+    tx /= l;
+    tz /= l;
+    // inward normal depends on which way round the path runs
+    const nx = -tz * sgn, nz = tx * sgn;
+    out.push([pts[i][0] + nx * d, pts[i][1] + nz * d]);
+  }
+  return out;
+}

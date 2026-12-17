@@ -1,6 +1,7 @@
 // Big, simple touch controls. Plain DOM over the 3D canvas.
 import * as THREE from 'three';
 import { ENGINES, TRAIN_TYPES, engineById } from './roster.js';
+import { THEMES } from './themes.js';
 import { buildEngine } from './models.js';
 import { cmsToKmh } from './trains.js';
 
@@ -38,7 +39,7 @@ export class UI {
       } catch (e) {}
       if (!app.helpSeen) setTimeout(() => this.showHelp(), 900);
     });
-    $('#version').textContent = 'v1.3';
+    $('#version').textContent = 'v1.4';
     if (app.resumed) {
       $('#start').innerHTML = '▶&nbsp; Carry on';
       document.querySelector('#splash .sub').textContent = 'Welcome back. Your trains are just where you left them.';
@@ -58,6 +59,29 @@ export class UI {
       );
     }
     $('#btn-help').addEventListener('click', () => this.showHelp());
+    // layout picker: four big cards
+    const T = app.theme;
+    $('#splash-layout').textContent = `Layout: ${T.state} · ${T.title}`;
+    const cards = $('#layout-cards');
+    for (const L of Object.values(THEMES)) {
+      cards.append(
+        h(
+          'button',
+          { class: 'layout-card' + (L.id === T.id ? ' here' : ''), onclick: () => (L.id === T.id ? this.hide('#layouts') : app.switchLayout(L.id)) },
+          h('span', { class: 'lc-emoji' }, L.emoji),
+          h('span', { class: 'lc-state' }, L.state),
+          h('span', { class: 'lc-title' }, L.title),
+          h('span', {}, L.blurb),
+          h('span', { class: 'lc-here' }, '✓ You are here'),
+        ),
+      );
+    }
+    $('#btn-layouts').addEventListener('click', () => this.show('#layouts'));
+    $('#layouts-close').addEventListener('click', () => this.hide('#layouts'));
+    $('#splash-layouts').addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      this.show('#layouts');
+    });
     $('#btn-sound').addEventListener('click', () => {
       app.audio.setEnabled(!app.audio.enabled);
       if (app.audio.enabled) app.audio.start();
@@ -356,9 +380,13 @@ export class UI {
     this.renderThumbs();
     const grid = $('#shed-grid');
     grid.innerHTML = '';
+    // this layout's own engines first, then the rest of Australia
+    const here = this.app.theme.id;
+    const local = (e) => (e.state || 'nsw') === here;
     const groups = [
-      ['Steam engines', ENGINES.filter((e) => e.kind === 'steam')],
-      ['Diesel and electric', ENGINES.filter((e) => e.kind !== 'steam')],
+      [`${this.app.theme.state} engines – this layout`, ENGINES.filter(local)],
+      ['Steam engines from other states', ENGINES.filter((e) => !local(e) && e.kind === 'steam')],
+      ['Diesel and electric from other states', ENGINES.filter((e) => !local(e) && e.kind !== 'steam')],
     ];
     for (const [title, list] of groups) {
       grid.append(h('h3', { class: 'shed-h' }, title));
