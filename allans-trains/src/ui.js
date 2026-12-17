@@ -38,7 +38,7 @@ export class UI {
       } catch (e) {}
       if (!app.helpSeen) setTimeout(() => this.showHelp(), 900);
     });
-    $('#version').textContent = 'v2.3';
+    $('#version').textContent = 'v1.2';
 
     // top bar views
     const views = [

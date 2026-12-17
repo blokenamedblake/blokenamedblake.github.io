@@ -1,6 +1,6 @@
 {
   "name": "allans-railway",
-  "version": "2.2.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Allan's Railway – a model railway for the iPad browser",
   "scripts": { "build": "./build.sh" },
