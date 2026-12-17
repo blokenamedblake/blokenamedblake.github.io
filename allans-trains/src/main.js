@@ -11,7 +11,7 @@ import { S } from './models.js';
 import { UI } from './ui.js';
 import { THEMES, currentTheme, saveKey, LAYOUT_KEY } from './themes.js';
 
-export const VERSION = '1.4';
+export const VERSION = '1.5';
 
 class App {
   constructor() {
@@ -20,7 +20,7 @@ class App {
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.scene = new THREE.Scene();
@@ -93,6 +93,7 @@ class App {
     sc.near = 100;
     sc.far = 1600;
     sun.shadow.bias = -0.0006;
+    sun.shadow.radius = 2.5; // soft edges (PCF, 5 taps)
     sun.shadow.normalBias = 0.6;
     this.scene.add(sun);
     this.sun = sun;
