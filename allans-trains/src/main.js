@@ -1,5 +1,6 @@
 // Allan's Railway – main: renderer, cameras, loop, saving.
 import * as THREE from 'three';
+import { preloadHiFi } from './hifi.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildLayout } from './layout.js';
@@ -11,7 +12,7 @@ import { S } from './models.js';
 import { UI } from './ui.js';
 import { THEMES, currentTheme, saveKey, LAYOUT_KEY } from './themes.js';
 
-export const VERSION = '1.5';
+export const VERSION = '1.6';
 
 class App {
   constructor() {
@@ -424,7 +425,8 @@ class App {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
+  await preloadHiFi();
   try {
     window.app = new App();
   } catch (e) {

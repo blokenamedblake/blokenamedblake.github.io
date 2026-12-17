@@ -195,3 +195,8 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
   .view-btn, .tool { font-size: 16px; padding-left: 10px; padding-right: 10px; }
   .view-btn .ico { display: none; }
 }
+
+.model-row { flex-wrap: wrap; gap: 8px; }
+.model-row span { flex: 1 1 100%; font-weight: 600; }
+.model-row small { display: block; font-weight: 400; opacity: .7; }
+.help-row .tiny-btn.on { background: #2f4a33; color: #fff; }

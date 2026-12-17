@@ -1,4 +1,4 @@
-# Allan's Railway – v1.5
+# Allan's Railway – v1.6
 
 A model railway you can run from an armchair. Runs in Safari on an iPad. No app, no account, no internet needed after the first load.
 
@@ -63,3 +63,4 @@ A model railway you can run from an armchair. Runs in Safari on an iPad. No app,
 | v1.3 | 18 Dec 2026 | Real model-railway look: painted backscene, static grass and tufts, clump-foliage trees, weathered track, textured buildings, figures, cars, fences. Auto-save: carries on where you left off. |
 | v1.4 | 18 Dec 2026 | Layout picker: NSW (Goulburn), VIC (Princes Bridge to the Dandenongs), SA (Old Ghan, Farina), TAS (Hobart and the West Coast). Historic engines for each state. Each layout keeps its own save. |
 | v1.5 | 18 Dec 2026 | Model realism: soft shadows, satin paint, light weathering, rivets, handrails and pipework on every engine. Detailed 1076: real spoked wheels with balance weights, fluted coupling rods, springs, brake blocks, Westinghouse pump, steps, coal, cab interior. Fixed 1076 tank sides showing white in v1.4. |
+| v1.6 | 18 Dec 2026 | Whistle twice as loud; engine noise dips while it blows. Test switch (Help screen): 1076 as Standard (code) or Blender model (models/1076.glb, 334 KB, built by blender/build_1076.py). Both 1076 models now have inside cylinders, as on the real engine. |

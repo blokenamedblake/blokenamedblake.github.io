@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { LIVERY } from './roster.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { HIFI, applyHiFi } from './hifi.js';
 import { weatherVehicle, steamDetail, dieselDetail, chimney, dome, detailedWheelset, couplingRod, detail1076 } from './detail.js';
 
 export const S = 100 / 87; // cm of model per real metre
@@ -255,6 +256,17 @@ function valveGear(g, v, xs, D, cylX0, sideZ) {
     const z = s * (sideZ);
     const coupling = v.detailed ? couplingRod(span, xs.map((x) => x - xs[0] - span / 2)) : box(span, 0.13, 0.06, M.rod(), 0, 0, z);
     g.add(coupling);
+    if (v.detailed) {
+      coupling.userData.dynamic = true;
+      v.rods.push({
+        phase: s > 0 ? 0 : Math.PI / 2,
+        update(theta) {
+          const a = theta + this.phase;
+          coupling.position.set(xs[0] + span / 2 + Math.cos(a) * r, y0 + Math.sin(a) * r, z);
+        },
+      });
+      continue;
+    }
     const main = box(1, 0.15, 0.06, M.rod(), 0, 0, z + s * 0.07);
     g.add(main);
     const piston = box(1, 0.07, 0.07, M.rod(), 0, 0, z + s * 0.07);
@@ -366,10 +378,14 @@ function steamEngineBody(e, lengthM, opts) {
   // cylinders
   const cylXpos = front - 1.6;
   const cy = D / 2 + 0.05;
-  for (const s of [1, -1]) {
-    g.add(cylX(0.36, 1.2, smoke, cylXpos, cy + 0.05, s * 1.1, 14));
-    g.add(box(1.0, 0.5, 0.35, smoke, cylXpos, cy + 0.55, s * 1.05));
-  }
+  if (v.detailed) {
+    // 1076 has inside cylinders (photos): one block between the frames
+    g.add(box(1.0, 0.7, 1.0, smoke, cylXpos + 0.1, cy + 0.35, 0));
+  } else
+    for (const s of [1, -1]) {
+      g.add(cylX(0.36, 1.2, smoke, cylXpos, cy + 0.05, s * 1.1, 14));
+      g.add(box(1.0, 0.5, 0.35, smoke, cylXpos, cy + 0.55, s * 1.05));
+    }
   // buffers
   buffers(g, front, 1.05, 1);
   if (opts.tank) buffers(g, rear, 1.05, -1);
@@ -462,7 +478,8 @@ function tankEngine(e) {
   const cabLen = cabFront - cabRear;
   sideDecals(g, pt, cabLen * 0.85, 1.0, cabRear + cabLen / 2, foot + 0.6, 1.43);
   sideDecals(g, pt, (cabRear - rear) * 0.8, 1.2, (cabRear + rear) / 2 + 0.1, foot + 0.75, 1.32);
-  if (v.detailed) detail1076(v, e, v.parts, v.parts.xs);
+  if (v.detailed && HIFI.scene) applyHiFi(v, e.dims.driver * 0.2);
+  else if (v.detailed) detail1076(v, e, v.parts, v.parts.xs);
   return [v];
 }
 

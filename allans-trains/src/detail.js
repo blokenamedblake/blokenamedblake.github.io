@@ -35,7 +35,7 @@ export function weathered(m) {
   if (wCache.has(m)) return wCache.get(m);
   let out = m;
   const lit = m.emissive && m.emissive.getHex() !== 0;
-  if (!lit && m.isMeshStandardMaterial && m.roughness >= 0.15) {
+  if (!lit && m.isMeshStandardMaterial && m.roughness >= 0.15 && m.metalness < 0.8) {
     const glossy = !m.map && m.roughness <= 0.5 && m.metalness <= 0.2;
     if (glossy) {
       // satin enamel with a clear coat, like a well-kept model

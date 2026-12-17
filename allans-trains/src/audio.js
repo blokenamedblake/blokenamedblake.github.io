@@ -136,9 +136,17 @@ export class AudioEngine {
     v.out = c.createGain();
     v.out.gain.value = 0;
     v.pan = c.createStereoPanner ? c.createStereoPanner() : null;
-    if (v.pan) v.out.connect(v.pan).connect(this.master);
-    else v.out.connect(this.master);
+    // engine sounds go through a duck gain so the whistle cuts through them
+    v.duck = c.createGain();
+    v.duck.gain.value = this.hornNodes && this.hornNodes.size ? 0.35 : 1;
+    v.wout = c.createGain(); // whistle path: same distance level, not ducked
+    v.wout.gain.value = 0;
+    const dest = v.pan || this.master;
+    if (v.pan) v.pan.connect(this.master);
+    v.out.connect(v.duck).connect(dest);
+    v.wout.connect(dest);
     v.out.connect(this.reverbSend);
+    v.wout.connect(this.reverbSend);
     const snd = train.engine.sound;
     if (snd.steam) {
       // simmer: steam leaking, louder when stopped
@@ -212,6 +220,7 @@ export class AudioEngine {
     setTimeout(() => {
       for (const k of ['hiss', 'osc1', 'osc2', 'lfo', 'turbo']) if (v[k]) try { v[k].stop(); } catch (e) {}
       v.out.disconnect();
+      v.wout.disconnect();
     }, 400);
     this.voices.delete(train.id);
   }
@@ -234,6 +243,7 @@ export class AudioEngine {
       const loco = t.vehicles.find((x) => x.isLoco) || t.vehicles[0];
       const sp = this.spatial(loco.group.position, camera, focusId, t);
       v.out.gain.setTargetAtTime(sp.g, now, 0.08);
+      v.wout.gain.setTargetAtTime(Math.max(sp.g, 0.4), now, 0.08);
       if (v.pan) v.pan.pan.setTargetAtTime(sp.pan, now, 0.08);
       v.level = sp.g;
       const speed = Math.abs(t.speed);
@@ -505,10 +515,12 @@ export class AudioEngine {
       lp.connect(g);
       g.gain.exponentialRampToValueAtTime(0.38, now + 0.06);
     }
-    // whistle is heard a bit louder than the train itself (it carries)
+    // whistle carries: twice as loud as before, and engine sounds dip while it blows
     const boost = c.createGain();
-    boost.gain.value = 1.0;
-    g.connect(boost).connect(v.out);
+    boost.gain.value = 2.0;
+    g.connect(boost).connect(v.wout);
+    v.wout.gain.setTargetAtTime(Math.max(v.level ?? 0.5, 0.4), now, 0.01);
+    for (const o of this.voices.values()) o.duck.gain.setTargetAtTime(0.35, now, 0.05);
     for (const n of nodes) n.start(now);
     this.hornNodes = this.hornNodes || new Map();
     this.hornNodes.set(train.id, { g, nodes });
@@ -525,6 +537,7 @@ export class AudioEngine {
     for (const n of h.nodes) n.stop(now + 0.3);
     this.hornNodes.delete(train.id);
     train.whistling = false;
+    if (!this.hornNodes.size) for (const o of this.voices.values()) o.duck.gain.setTargetAtTime(1, now + 0.15, 0.15);
   }
   whistle(train, sec) {
     if (!this.ctx) return;
