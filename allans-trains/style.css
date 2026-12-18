@@ -200,3 +200,6 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .model-row span { flex: 1 1 100%; font-weight: 600; }
 .model-row small { display: block; font-weight: 400; opacity: .7; }
 .help-row .tiny-btn.on { background: #2f4a33; color: #fff; }
+
+/* the layout picker can open from the start screen: keep it on top of it */
+#layouts { z-index: 30; }
