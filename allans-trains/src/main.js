@@ -12,7 +12,7 @@ import { S } from './models.js';
 import { UI } from './ui.js';
 import { THEMES, currentTheme, saveKey, LAYOUT_KEY } from './themes.js';
 
-export const VERSION = '1.7';
+export const VERSION = '1.8';
 
 class App {
   constructor() {
@@ -426,7 +426,10 @@ class App {
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
-  await preloadHiFi();
+  {
+    const theme = currentTheme();
+    await preloadHiFi(theme, saveKey(theme));
+  }
   try {
     window.app = new App();
   } catch (e) {
