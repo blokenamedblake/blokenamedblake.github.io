@@ -40,7 +40,7 @@ export class UI {
       } catch (e) {}
       if (!app.helpSeen) setTimeout(() => this.showHelp(), 900);
     });
-    $('#version').textContent = 'v1.6';
+    $('#version').textContent = 'v1.7';
     if (app.resumed) {
       $('#start').innerHTML = '▶&nbsp; Carry on';
       document.querySelector('#splash .sub').textContent = 'Welcome back. Your trains are just where you left them.';

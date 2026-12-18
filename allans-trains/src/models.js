@@ -600,6 +600,24 @@ function garratt(e) {
     const by = 2.75;
     const bL = boilerLen - 3.4;
     g.add(box(boilerLen - 0.4, 0.5, 2.2, M.black(), 0, 1.6, 0));
+    // the boiler cradle rests on pivots on both engine units: its running plate and girders
+    // run over the inner ends of the units, so the three parts read as one Garratt
+    const ov = 1.6;
+    const full = boilerLen + 2 * ov;
+    g.add(box(full, 0.1, 2.8, body, 0, 1.9, 0));
+    for (const s of [1, -1]) {
+      g.add(box(full, 0.26, 0.05, body, 0, 1.76, s * 1.4));
+      g.add(box(full - 0.6, 0.55, 0.14, M.black(), 0, 1.55, s * 0.85));
+      if (c.lining) g.add(box(full - 0.4, 0.05, 0.02, mat(c.lining), 0, 1.76, s * 1.43));
+      // handrail along the running plate
+      g.add(box(full - 1.0, 0.04, 0.04, M.steel(), 0, 2.85, s * 1.32));
+    }
+    for (const d of [1, -1]) {
+      // pivot casting on the engine unit, and the flexible steam pipe down to its cylinders
+      g.add(cylY(0.6, 0.27, M.black(), d * (boilerLen / 2 + ov - 0.8), 1.58, 0, 18));
+      g.add(cylY(0.18, 0.35, M.steel(), d * (boilerLen / 2 + ov - 0.8), 1.5, 0, 10));
+      g.add(box(ov + 0.6, 0.18, 0.18, M.black(), d * (boilerLen / 2 + ov / 2 - 0.2), 2.05, -0.55));
+    }
     g.add(cylX(R, bL - 1.3, body, (boilerLen / 2 - 1.3 - (bL - 1.3) / 2) - 0.1, by, 0, 26));
     g.add(cylX(R * 1.03, 1.4, mat(0x1a1a1a), boilerLen / 2 - 0.75, by, 0, 26));
     g.add(cylY(0.3, 0.5, mat(0x1a1a1a), boilerLen / 2 - 0.75, by + R * 0.85, 0));
