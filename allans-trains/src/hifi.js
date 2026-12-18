@@ -11,6 +11,26 @@ export const MODEL_FILES = {
   'c38-3801': { file: 'c38-3801.glb', kind: 'body' },
   'c44-4488': { file: 'c44-4488.glb', kind: 'body' },
   'ad60-6029': { file: 'ad60-6029.glb', kind: 'body' },
+  'z12-1210': { file: 'z12-1210.glb', kind: 'body' },
+  'c38-3813': { file: 'c38-3813.glb', kind: 'body' },
+  'c36-3642': { file: 'c36-3642.glb', kind: 'body' },
+  'd59-5910': { file: 'd59-5910.glb', kind: 'body' },
+  'd50-5221': { file: 'd50-5221.glb', kind: 'body' },
+  'vr-s300': { file: 'vr-s300.glb', kind: 'body' },
+  'vr-r707': { file: 'vr-r707.glb', kind: 'body' },
+  'vr-na6a': { file: 'vr-na6a.glb', kind: 'body' },
+  'cr-nm25': { file: 'cr-nm25.glb', kind: 'body' },
+  'sar-520': { file: 'sar-520.glb', kind: 'body' },
+  'cph-1': { file: 'cph-1.glb', kind: 'body' },
+  'c40-4004': { file: 'c40-4004.glb', kind: 'body' },
+  'c45-4532': { file: 'c45-4532.glb', kind: 'body' },
+  'c421-42106': { file: 'c421-42106.glb', kind: 'body' },
+  'c81-8124': { file: 'c81-8124.glb', kind: 'body' },
+  'c82-8218': { file: 'c82-8218.glb', kind: 'body' },
+  'c86-8650': { file: 'c86-8650.glb', kind: 'body' },
+  'xpt-xp2000': { file: 'xpt-xp2000.glb', kind: 'body' },
+  'tgr-x1': { file: 'tgr-x1.glb', kind: 'body' },
+  'tgr-x3': { file: 'tgr-x3.glb', kind: 'body' },
 };
 export const HIFI = { wanted: false, scene: null, bodies: {}, bytes: 0, ms: 0, count: 0, error: null };
 
@@ -44,7 +64,7 @@ function plainGeometry(g, m) {
 }
 
 async function loadGLB(file) {
-  const res = await fetch('models/' + file + '?v=1.8');
+  const res = await fetch('models/' + file + '?v=1.9');
   if (!res.ok) throw new Error(file + ' ' + res.status);
   const buf = await res.arrayBuffer();
   HIFI.bytes += buf.byteLength;
@@ -106,7 +126,6 @@ function neededIds(theme, saveKey) {
     const d = JSON.parse(localStorage.getItem(saveKey) || 'null');
     if (d && d.trains) for (const t of d.trains) ids.add(t.id);
   } catch (e) {}
-  ids.add('x10-1076');
   return [...ids].filter((id) => MODEL_FILES[id]);
 }
 
@@ -127,6 +146,22 @@ export async function preloadHiFi(theme, saveKey) {
   } catch (e) {
     HIFI.error = String(e && e.message ? e.message : e);
     console.warn('Blender models not loaded:', e);
+  }
+}
+
+// an engine added from the shed after start-up: fetch its model first (one small file)
+export async function ensureHiFi(id) {
+  const m = MODEL_FILES[id];
+  if (!HIFI.wanted || !m || (m.kind === 'full' ? HIFI.scene : HIFI.bodies[id])) return;
+  try {
+    const t0 = performance.now();
+    const src = await loadGLB(m.file);
+    if (m.kind === 'full') HIFI.scene = prepFull(src);
+    else HIFI.bodies[id] = prepBodies(src);
+    HIFI.count++;
+    HIFI.ms += Math.round(performance.now() - t0);
+  } catch (e) {
+    console.warn('Blender model not loaded:', id, e);
   }
 }
 
