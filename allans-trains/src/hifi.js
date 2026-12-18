@@ -4,11 +4,19 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 export const MODEL_KEY = 'allans-railway-1076model';
-export const HIFI = { wanted: false, scene: null, bytes: 0, ms: 0, error: null };
+// engines with a Blender model. 'full' replaces everything (1076);
+// 'body' keeps the game's moving wheels and rods and swaps the rest.
+export const MODEL_FILES = {
+  'x10-1076': { file: '1076.glb', kind: 'full' },
+  'c38-3801': { file: 'c38-3801.glb', kind: 'body' },
+  'c44-4488': { file: 'c44-4488.glb', kind: 'body' },
+  'ad60-6029': { file: 'ad60-6029.glb', kind: 'body' },
+};
+export const HIFI = { wanted: false, scene: null, bodies: {}, bytes: 0, ms: 0, count: 0, error: null };
 
 export function wantHiFi() {
   try {
-    return localStorage.getItem(MODEL_KEY) === 'blender';
+    return localStorage.getItem(MODEL_KEY) !== 'standard'; // Blender is the default from v1.8
   } catch (e) {
     return false;
   }
@@ -35,53 +43,108 @@ function plainGeometry(g, m) {
   return out;
 }
 
-export async function preloadHiFi() {
+async function loadGLB(file) {
+  const res = await fetch('models/' + file + '?v=1.8');
+  if (!res.ok) throw new Error(file + ' ' + res.status);
+  const buf = await res.arrayBuffer();
+  HIFI.bytes += buf.byteLength;
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const gltf = await loader.parseAsync(buf, '');
+  gltf.scene.updateMatrixWorld(true);
+  return gltf.scene;
+}
+
+// 1076: one static group (body, in metres) + moving wheel and rod groups
+function prepFull(src) {
+  const root = new THREE.Group();
+  const moving = (o) => {
+    for (let p = o; p; p = p.parent) if (/^(Wheel\d|Rod[LR])$/.test(p.name)) return p;
+    return null;
+  };
+  const groups = new Map();
+  src.traverse((o) => {
+    if (!o.isMesh) return;
+    const mv = moving(o);
+    if (!mv) {
+      root.add(new THREE.Mesh(plainGeometry(o.geometry, o.matrixWorld), o.material));
+      return;
+    }
+    if (!groups.has(mv)) {
+      const g = new THREE.Group();
+      g.name = mv.name;
+      g.position.setFromMatrixPosition(mv.matrixWorld);
+      g.userData.dynamic = true;
+      root.add(g);
+      groups.set(mv, g);
+    }
+    const g = groups.get(mv);
+    const rel = new THREE.Matrix4().makeTranslation(-g.position.x, -g.position.y, -g.position.z).multiply(o.matrixWorld);
+    g.add(new THREE.Mesh(plainGeometry(o.geometry, rel), o.material));
+  });
+  return root;
+}
+// other engines: one group of static meshes per vehicle (V0, V1, ...)
+function prepBodies(src) {
+  const out = [];
+  src.traverse((o) => {
+    if (!o.isMesh) return;
+    let p = o;
+    while (p && !/^V\d$/.test(p.name)) p = p.parent;
+    if (!p) return;
+    const i = +p.name.slice(1);
+    out[i] = out[i] || new THREE.Group();
+    out[i].add(new THREE.Mesh(plainGeometry(o.geometry, o.matrixWorld), o.material));
+  });
+  return out;
+}
+
+// which engines this layout will show: its saved trains, or its starting trains
+function neededIds(theme, saveKey) {
+  const ids = new Set(theme.trains.map((t) => t.engine || t.id || t[0]));
+  try {
+    const d = JSON.parse(localStorage.getItem(saveKey) || 'null');
+    if (d && d.trains) for (const t of d.trains) ids.add(t.id);
+  } catch (e) {}
+  ids.add('x10-1076');
+  return [...ids].filter((id) => MODEL_FILES[id]);
+}
+
+export async function preloadHiFi(theme, saveKey) {
   HIFI.wanted = wantHiFi();
   if (!HIFI.wanted) return;
   const t0 = performance.now();
   try {
-    const res = await fetch('models/1076.glb?v=1.6');
-    if (!res.ok) throw new Error('model file ' + res.status);
-    const buf = await res.arrayBuffer();
-    HIFI.bytes = buf.byteLength;
-    const loader = new GLTFLoader();
-    loader.setMeshoptDecoder(MeshoptDecoder);
-    const gltf = await loader.parseAsync(buf, '');
-    const src = gltf.scene;
-    src.updateMatrixWorld(true);
-    // rebuild as: one static group (body, in metres) + moving wheel and rod groups
-    const root = new THREE.Group();
-    const moving = (o) => {
-      for (let p = o; p; p = p.parent) if (/^(Wheel\d|Rod[LR])$/.test(p.name)) return p;
-      return null;
-    };
-    const groups = new Map();
-    src.traverse((o) => {
-      if (!o.isMesh) return;
-      const mv = moving(o);
-      if (!mv) {
-        const m = new THREE.Mesh(plainGeometry(o.geometry, o.matrixWorld), o.material);
-        root.add(m);
-        return;
-      }
-      if (!groups.has(mv)) {
-        const g = new THREE.Group();
-        g.name = mv.name;
-        g.position.setFromMatrixPosition(mv.matrixWorld);
-        g.userData.dynamic = true;
-        root.add(g);
-        groups.set(mv, g);
-      }
-      const g = groups.get(mv);
-      const rel = new THREE.Matrix4().makeTranslation(-g.position.x, -g.position.y, -g.position.z).multiply(o.matrixWorld);
-      g.add(new THREE.Mesh(plainGeometry(o.geometry, rel), o.material));
-    });
-    HIFI.scene = root;
+    const ids = neededIds(theme, saveKey);
+    await Promise.all(ids.map(async (id) => {
+      const m = MODEL_FILES[id];
+      const src = await loadGLB(m.file);
+      if (m.kind === 'full') HIFI.scene = prepFull(src);
+      else HIFI.bodies[id] = prepBodies(src);
+      HIFI.count++;
+    }));
     HIFI.ms = Math.round(performance.now() - t0);
   } catch (e) {
     HIFI.error = String(e && e.message ? e.message : e);
-    console.warn('Blender 1076 not loaded:', e);
+    console.warn('Blender models not loaded:', e);
   }
+}
+
+// keep the game's moving parts (wheels, rods), swap the rest for the Blender body
+export function applyBodies(vs, id) {
+  const bodies = HIFI.bodies[id];
+  if (!bodies) return;
+  vs.forEach((v, i) => {
+    const b = bodies[i];
+    if (!b) return;
+    for (const c of [...v.inner.children]) if (!c.userData.dynamic) v.inner.remove(c);
+    for (const m of b.children) {
+      const mesh = new THREE.Mesh(m.geometry, m.material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      v.inner.add(mesh);
+    }
+    v.hifi = true;
+  });
 }
 
 // swap a code-built 1076 for the Blender one (same size, couplings and pivot)

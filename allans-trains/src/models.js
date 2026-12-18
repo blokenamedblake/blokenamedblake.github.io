@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { LIVERY } from './roster.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { HIFI, applyHiFi } from './hifi.js';
+import { HIFI, applyHiFi, applyBodies } from './hifi.js';
 import { weatherVehicle, steamDetail, dieselDetail, chimney, dome, detailedWheelset, couplingRod, detail1076 } from './detail.js';
 
 export const S = 100 / 87; // cm of model per real metre
@@ -1116,7 +1116,9 @@ export function optimise(v) {
 
 // ---------- public ----------
 export function buildEngine(e) {
-  return buildEngineRaw(e).map(optimise);
+  const vs = buildEngineRaw(e);
+  if (HIFI.bodies[e.id]) applyBodies(vs, e.id);
+  return vs.map(optimise);
 }
 export function buildCar(kind, e) {
   return optimise(buildCarRaw(kind, e));

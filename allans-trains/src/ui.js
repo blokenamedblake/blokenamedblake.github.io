@@ -40,7 +40,7 @@ export class UI {
       } catch (e) {}
       if (!app.helpSeen) setTimeout(() => this.showHelp(), 900);
     });
-    $('#version').textContent = 'v1.7';
+    $('#version').textContent = 'v1.8';
     if (app.resumed) {
       $('#start').innerHTML = '▶&nbsp; Carry on';
       document.querySelector('#splash .sub').textContent = 'Welcome back. Your trains are just where you left them.';
@@ -205,8 +205,8 @@ export class UI {
     $('#btn-model-std').classList.toggle('on', !on);
     $('#btn-model-hifi').classList.toggle('on', !!on);
     info.textContent = on
-      ? `Blender: ${Math.round(HIFI.bytes / 1024)} KB, loaded in ${(HIFI.ms / 1000).toFixed(1)} s`
-      : HIFI.error ? 'Blender model failed to load' : 'Standard: built in code, 0 KB to download';
+      ? `Blender: ${HIFI.count} model${HIFI.count === 1 ? '' : 's'}, ${Math.round(HIFI.bytes / 1024)} KB, loaded in ${(HIFI.ms / 1000).toFixed(1)} s`
+      : HIFI.error ? 'Blender models failed to load' : 'Standard: built in code, 0 KB to download';
     const pick = (hifi) => {
       if (hifi === !!on) return;
       setHiFi(hifi);

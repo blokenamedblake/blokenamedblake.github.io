@@ -377,8 +377,6 @@ export function buildLayout(scene, T) {
   } else LM[T.id](ctx);
 
   // tunnel through a hill on the back straight
-  layout.add(buildHill(hill, loops));
-  const tunnelMat = new THREE.MeshStandardMaterial({ color: 0x1b1a18, roughness: 1, side: THREE.DoubleSide });
   const tunnelBounds = [];
   for (const L of [loops.outer, loops.inner]) {
     let s0 = null, s1 = null;
@@ -391,27 +389,23 @@ export function buildLayout(scene, T) {
     }
     tunnelBounds.push([L, s0, s1]);
   }
+  layout.add(buildHill(hill, loops, tunnelBounds[0]));
+  const tunnelMat = new THREE.MeshStandardMaterial({ color: 0x1b1a18, roughness: 1, side: THREE.DoubleSide });
   // one double-track tunnel tube using the outer loop path offset to the middle
   {
     const [L, s0, s1] = tunnelBounds[0];
-    const geo = archTube(L, s0 - 2, s1 + 2, -4.5, 9.5, 11);
-    layout.add(new THREE.Mesh(geo, tunnelMat));
-    for (const s of [s0 - 2, s1 + 2]) {
+    const geo = archTube(L, s0 - 4, s1 + 4, -4.5, 9.5, 11);
+    const tube = new THREE.Mesh(geo, tunnelMat);
+    tube.castShadow = true; // keeps the tunnel floor in shade
+    layout.add(tube);
+    const stoneCol = T.portal ?? T.stationWall ?? 0x9a9284;
+    for (const [s, out] of [[s0 - 4, -1], [s1 + 4, 1]]) {
       const p = L.pos(s), t = L.tangent(s);
-      const portal = new THREE.Group();
-      const stone = mat(0x8d8578, { rough: 0.95 });
-      const w = 30, ph = 16;
-      portal.add(meshAt(new THREE.BoxGeometry(2, ph, 3), stone, 0, ph / 2, -4.5 - 13));
-      portal.add(meshAt(new THREE.BoxGeometry(2, ph, 3), stone, 0, ph / 2, -4.5 + 13));
-      portal.add(meshAt(new THREE.BoxGeometry(2, ph - 11, 12), stone, 0, 11 + (ph - 11) / 2, -4.5 - 6));
-      portal.add(meshAt(new THREE.BoxGeometry(2, ph - 11, 12), stone, 0, 11 + (ph - 11) / 2, -4.5 + 6));
-      portal.add(meshAt(new THREE.BoxGeometry(2, 4, w), stone, 0, ph - 1, -4.5));
-      const arch = new THREE.Mesh(new THREE.RingGeometry(9.6, 11.5, 24, 1, 0, Math.PI), stone);
-      arch.position.set(1.1, 0, -4.5);
-      arch.rotation.y = Math.PI / 2;
-      portal.add(arch);
+      const portal = buildPortal(stoneCol);
       portal.position.set(p.x, 0, p.z);
-      portal.rotation.y = Math.atan2(-t.z, t.x);
+      // local +x points out of the tunnel; local z is the lateral offset from the outer track
+      portal.rotation.y = Math.atan2(-t.z, t.x) + (out > 0 ? 0 : Math.PI);
+      portal.children.forEach((c) => (c.position.z += out > 0 ? -4.5 : 4.5));
       layout.add(portal);
     }
   }
@@ -821,16 +815,30 @@ export function hillHeight(h, x, z) {
   return h.h * Math.min(1, t * t * (3 - 2 * t) * 1.6);
 }
 
-function buildHill(h, loops) {
-  const near = (x, z) => Math.min(loops.outer.nearest(x, z).d, loops.inner.nearest(x, z).d);
-  const g = new THREE.PlaneGeometry(h.rx * 2, h.rz * 2, 60, 30);
+function buildHill(h, loops, tb) {
+  const [TL, ts0, ts1] = tb || [loops.outer, -1, -1];
+  const g = new THREE.PlaneGeometry(h.rx * 2, h.rz * 2, 120, 60);
   g.rotateX(-Math.PI / 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) + h.x, z = p.getZ(i) + h.z;
     const n = Math.sin(x * 0.11) * Math.cos(z * 0.13) * 1.6;
     let y = hillHeight(h, x, z);
-    if (y > 0 && y < 15 && near(x, z) < 8.5) y = 0;
+    if (y > 0) {
+      const o = loops.outer.nearest(x, z);
+      const d = Math.min(o.d, loops.inner.nearest(x, z).d);
+      const on = TL === loops.outer;
+      const deep = on && o.s > ts0 + 4 && o.s < ts1 - 4;
+      const band = on && ((o.s >= ts0 - 4 && o.s <= ts0 + 4) || (o.s >= ts1 - 4 && o.s <= ts1 + 4));
+      const di = loops.inner.nearest(x, z).d;
+      const footprint = o.d < 14.5 && di < 14.5;
+      const behindFace = o.d < 20 && di < 20;
+      if (deep) y = Math.max(y, Math.min(16.5, 16.5 - Math.max(0, d - 12) * 0.6));
+      else if (band && footprint) y = 0;
+      else if (band && behindFace) y = Math.max(y, 16.5);
+      // outside the tunnel: a cutting with sloped, grassy banks leading up to the portals
+      else y = Math.min(y, Math.max(0, (d - 6.5) * 1.15));
+    }
     p.setXYZ(i, x, y > 0 ? y + n * Math.min(1, y / 6) : -0.5, z);
   }
   g.computeVertexNormals();
@@ -845,6 +853,118 @@ function buildHill(h, loops) {
   m.receiveShadow = true;
   m.castShadow = true;
   return m;
+}
+
+// stone tunnel portal like a hobbyist's cast plaster one: arched face with voussoirs and
+// keystone, pilasters, coping and wing walls that hold back the cutting banks
+const portalTex = new Map();
+function stoneTexture(colour) {
+  if (portalTex.has(colour)) return portalTex.get(colour);
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const base = new THREE.Color(colour);
+  g.fillStyle = '#5c564d';
+  g.fillRect(0, 0, 256, 256);
+  for (let row = 0, y = 0; y < 256; row++, y += 32) {
+    let x = row % 2 ? -24 : 0;
+    while (x < 256) {
+      const w = 40 + Math.floor(R() * 30);
+      const k = 0.8 + R() * 0.35;
+      g.fillStyle = `rgb(${Math.min(255, base.r * 255 * k) | 0},${Math.min(255, base.g * 255 * k) | 0},${Math.min(255, base.b * 255 * k) | 0})`;
+      g.fillRect(x + 2, y + 2, w - 3, 29);
+      g.fillStyle = 'rgba(255,255,255,.08)';
+      g.fillRect(x + 2, y + 2, w - 3, 3);
+      g.fillStyle = 'rgba(0,0,0,.12)';
+      g.fillRect(x + 2, y + 27, w - 3, 4);
+      x += w;
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1 / 16, 1 / 16);
+  t.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.92, color: 0xffffff });
+  portalTex.set(colour, m);
+  return m;
+}
+function buildPortal(colour) {
+  const stone = stoneTexture(colour);
+  const dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(colour).multiplyScalar(0.8), roughness: 0.9 });
+  const group = new THREE.Group();
+  const W = 16, H = 17, AW = 10, AH = 11.6; // half-width, height, arch half-width and height
+  const arch = (sh, aw, ah, cw) => {
+    sh.moveTo(-aw, 0);
+    for (let i = 0; i <= 24; i++) {
+      const a = Math.PI - (i / 24) * Math.PI;
+      sh.lineTo(Math.cos(a) * aw, Math.sin(a) * ah);
+    }
+    sh.lineTo(aw, 0);
+    if (cw) sh.closePath();
+  };
+  const add = (geo, m, x, y, z) => {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  };
+  // face wall with the arched opening; shape x = lateral, extruded back into the hill
+  const face = new THREE.Shape();
+  face.moveTo(-W, 0);
+  face.lineTo(W, 0);
+  face.lineTo(W, H);
+  face.lineTo(-W, H);
+  face.closePath();
+  const hole = new THREE.Path();
+  arch(hole, AW, AH, true);
+  face.holes.push(hole);
+  const fg = new THREE.ExtrudeGeometry(face, { depth: 3, bevelEnabled: false, curveSegments: 24 });
+  fg.rotateY(-Math.PI / 2); // extrusion now runs along -x (into the hill), shape x along +z
+  add(fg, stone, 0, 0, 0);
+  // voussoir ring standing proud of the face
+  const ring = new THREE.Shape();
+  arch(ring, AW + 2.2, AH + 2.2, false);
+  ring.lineTo(AW, 0);
+  for (let i = 0; i <= 24; i++) {
+    const a = (i / 24) * Math.PI;
+    ring.lineTo(Math.cos(a) * AW, Math.sin(a) * AH);
+  }
+  ring.closePath();
+  const rg = new THREE.ExtrudeGeometry(ring, { depth: 0.6, bevelEnabled: false, curveSegments: 24 });
+  rg.rotateY(-Math.PI / 2);
+  add(rg, dark, 0.6, 0, 0);
+  // voussoir joints
+  for (let i = 1; i < 14; i++) {
+    const a = (i / 14) * Math.PI;
+    const j = add(new THREE.BoxGeometry(0.7, 2.2, 0.15), new THREE.MeshStandardMaterial({ color: 0x4a453e, roughness: 1 }), 0.35, Math.sin(a) * (AH + 1.1), Math.cos(a) * (AW + 1.1));
+    j.rotation.x = Math.PI / 2 - a;
+  }
+  add(new THREE.BoxGeometry(1.2, 3, 2.4), dark, 0.6, AH + 1.4, 0); // keystone
+  // darkness a little way in: trains vanish into it, and the hill behind stays hidden
+  const plug = new THREE.Shape();
+  arch(plug, AW, AH, true);
+  const pg = new THREE.ShapeGeometry(plug, 24);
+  pg.rotateY(-Math.PI / 2);
+  add(pg, new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.DoubleSide }), -3.6, 0, 0).castShadow = false;
+  // pilasters, string course and coping
+  for (const z of [-W + 1.4, W - 1.4]) add(new THREE.BoxGeometry(1.0, H, 2.8), dark, 0.5, H / 2, z);
+  add(new THREE.BoxGeometry(1.0, 0.8, W * 2), dark, 0.5, AH + 3.6, 0);
+  add(new THREE.BoxGeometry(2.0, 1.2, W * 2 + 1.6), dark, 0.2, H + 0.6, 0);
+  // wing walls splaying out along the cutting
+  for (const s of [1, -1]) {
+    const wing = new THREE.Shape();
+    wing.moveTo(0, 0);
+    wing.lineTo(14, 0);
+    wing.lineTo(14, 4);
+    wing.lineTo(0, H - 1);
+    wing.closePath();
+    const wg = new THREE.ExtrudeGeometry(wing, { depth: 1.6, bevelEnabled: false });
+    const m = add(wg, stone, 0, 0, s * (W - 0.4) + (s < 0 ? -1.6 : 0));
+    m.rotation.y = -s * 0.45;
+  }
+  return group;
 }
 
 function buildSignal() {
