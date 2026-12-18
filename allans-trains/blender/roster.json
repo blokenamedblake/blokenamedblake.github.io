@@ -1,0 +1,437 @@
+[
+ {
+  "id": "x10-1076",
+  "number": "1076",
+  "type": "tank",
+  "wheels": "0-6-0T",
+  "dims": {
+   "length": 8.4,
+   "driver": 1.22,
+   "drivers": 3,
+   "boilerR": 0.62
+  },
+  "colours": {
+   "body": 1513498,
+   "lining": 11740702,
+   "dome": 1513498,
+   "wheels": 1513498,
+   "number": "cream"
+  }
+ },
+ {
+  "id": "z12-1210",
+  "number": "1210",
+  "type": "tender",
+  "wheels": "4-4-0",
+  "dims": {
+   "length": 15.5,
+   "driver": 1.52,
+   "drivers": 2,
+   "boilerR": 0.6,
+   "leading": 2,
+   "trailing": 0,
+   "tenderLen": 6.2
+  },
+  "colours": {
+   "body": 1513498,
+   "lining": 11740702,
+   "smokebox": 1513498,
+   "wheels": 1513498,
+   "dome": 1513498
+  }
+ },
+ {
+  "id": "c38-3801",
+  "number": "3801",
+  "type": "streamliner",
+  "wheels": "4-6-2 Pacific",
+  "dims": {
+   "length": 23,
+   "driver": 1.75,
+   "drivers": 3,
+   "boilerR": 0.85,
+   "tenderLen": 9.5
+  },
+  "colours": {
+   "body": 1989178,
+   "stripe": 15909424,
+   "smokebox": 1513498,
+   "wheels": 1513498
+  }
+ },
+ {
+  "id": "c38-3813",
+  "number": "3813",
+  "type": "tender",
+  "wheels": "4-6-2 Pacific",
+  "dims": {
+   "length": 23,
+   "driver": 1.75,
+   "drivers": 3,
+   "boilerR": 0.85,
+   "leading": 2,
+   "trailing": 1,
+   "tenderLen": 9.5
+  },
+  "colours": {
+   "body": 3042111,
+   "smokebox": 1513498,
+   "lining": 15909424,
+   "wheels": 1513498,
+   "dome": 3042111
+  }
+ },
+ {
+  "id": "ad60-6029",
+  "number": "6029",
+  "type": "garratt",
+  "wheels": "4-8-4+4-8-4",
+  "dims": {
+   "length": 33.2,
+   "driver": 1.397,
+   "drivers": 4,
+   "boilerR": 1
+  },
+  "colours": {
+   "body": 1513498,
+   "lining": 11740702,
+   "smokebox": 1513498,
+   "wheels": 11020832
+  }
+ },
+ {
+  "id": "c36-3642",
+  "number": "3642",
+  "type": "tender",
+  "wheels": "4-6-0",
+  "dims": {
+   "length": 20.3,
+   "driver": 1.524,
+   "drivers": 3,
+   "boilerR": 0.82,
+   "leading": 2,
+   "trailing": 0,
+   "tenderLen": 8.5
+  },
+  "colours": {
+   "body": 1513498,
+   "lining": 11740702,
+   "smokebox": 1513498,
+   "wheels": 1513498,
+   "dome": 1513498
+  }
+ },
+ {
+  "id": "d59-5910",
+  "number": "5910",
+  "type": "tender",
+  "wheels": "2-8-2",
+  "dims": {
+   "length": 22,
+   "driver": 1.295,
+   "drivers": 4,
+   "boilerR": 0.85,
+   "leading": 1,
+   "trailing": 1,
+   "tenderLen": 9
+  },
+  "colours": {
+   "body": 1513498,
+   "smokebox": 2763306,
+   "wheels": 1513498,
+   "dome": 1513498
+  }
+ },
+ {
+  "id": "d50-5221",
+  "number": "5221",
+  "type": "tender",
+  "wheels": "2-8-0",
+  "dims": {
+   "length": 18.5,
+   "driver": 1.295,
+   "drivers": 4,
+   "boilerR": 0.75,
+   "leading": 1,
+   "trailing": 0,
+   "tenderLen": 7
+  },
+  "colours": {
+   "body": 1513498,
+   "smokebox": 2763306,
+   "wheels": 1513498,
+   "dome": 1513498
+  }
+ },
+ {
+  "id": "cph-1",
+  "number": "CPH 1",
+  "type": "railmotor",
+  "wheels": "1A-A",
+  "dims": {
+   "length": 13
+  },
+  "colours": {
+   "body": 5906711,
+   "upper": 14207395,
+   "roof": 6052956
+  }
+ },
+ {
+  "id": "c40-4004",
+  "number": "4004",
+  "type": "hood",
+  "wheels": "A1A-A1A",
+  "dims": {
+   "length": 17,
+   "shortHood": 3
+  },
+  "colours": {
+   "body": 3103290,
+   "stripe": 15909424,
+   "roof": 3815994
+  }
+ },
+ {
+  "id": "c44-4488",
+  "number": "4488",
+  "type": "cab44",
+  "wheels": "Co-Co",
+  "dims": {
+   "length": 17.3
+  },
+  "colours": {
+   "body": 7217689,
+   "stripe": 15909424,
+   "roof": 4868682,
+   "logo": 10470584
+  }
+ },
+ {
+  "id": "c45-4532",
+  "number": "4532",
+  "type": "hood",
+  "wheels": "Co-Co",
+  "dims": {
+   "length": 17,
+   "shortHood": 2.5
+  },
+  "colours": {
+   "body": 7217689,
+   "stripe": 15909424,
+   "roof": 4868682
+  }
+ },
+ {
+  "id": "c421-42106",
+  "number": "42106",
+  "type": "hood2",
+  "wheels": "Co-Co",
+  "dims": {
+   "length": 17.7
+  },
+  "colours": {
+   "body": 7217689,
+   "stripe": 11020832,
+   "roof": 4868682,
+   "logo": 10470584
+  }
+ },
+ {
+  "id": "c81-8124",
+  "number": "8124",
+  "type": "cab81",
+  "wheels": "Co-Co",
+  "dims": {
+   "length": 19.6
+  },
+  "colours": {
+   "body": 9080724,
+   "stripe": 14708778,
+   "roof": 5921370
+  }
+ },
+ {
+  "id": "c82-8218",
+  "number": "8218",
+  "type": "cab81",
+  "wheels": "Co-Co",
+  "dims": {
+   "length": 19.6
+  },
+  "colours": {
+   "body": 1916300,
+   "stripe": 15909424,
+   "roof": 5921370
+  }
+ },
+ {
+  "id": "c86-8650",
+  "number": "8650",
+  "type": "electric",
+  "wheels": "Co-Co",
+  "dims": {
+   "length": 19
+  },
+  "colours": {
+   "body": 1323115,
+   "stripe": 15909424,
+   "roof": 6974058
+  }
+ },
+ {
+  "id": "xpt-xp2000",
+  "number": "XP 2000",
+  "type": "xpt",
+  "wheels": "Bo-Bo",
+  "dims": {
+   "length": 17.3
+  },
+  "colours": {
+   "body": 13225683,
+   "stripe": 1785743,
+   "roof": 9080724
+  }
+ },
+ {
+  "id": "vr-s300",
+  "number": "S300",
+  "type": "streamliner",
+  "wheels": "4-6-2 Pacific (3 cylinders)",
+  "railway": "V R",
+  "dims": {
+   "length": 25,
+   "driver": 1.85,
+   "drivers": 3,
+   "boilerR": 0.88,
+   "tenderLen": 10
+  },
+  "colours": {
+   "body": 1915530,
+   "stripe": 14266944,
+   "smokebox": 1915530,
+   "wheels": 1513498
+  }
+ },
+ {
+  "id": "vr-r707",
+  "number": "R707",
+  "type": "tender",
+  "wheels": "4-6-4 Hudson",
+  "railway": "V R",
+  "dims": {
+   "length": 24,
+   "driver": 1.85,
+   "drivers": 3,
+   "boilerR": 0.88,
+   "leading": 2,
+   "trailing": 2,
+   "tenderLen": 9.5
+  },
+  "colours": {
+   "body": 1513498,
+   "lining": 11740702,
+   "smokebox": 1513498,
+   "wheels": 1513498,
+   "dome": 1513498
+  }
+ },
+ {
+  "id": "vr-na6a",
+  "number": "6A",
+  "type": "tank",
+  "wheels": "2-6-2T",
+  "railway": "V R",
+  "dims": {
+   "length": 9,
+   "driver": 0.91,
+   "drivers": 3,
+   "boilerR": 0.5,
+   "leading": 1,
+   "trailing": 1
+  },
+  "colours": {
+   "body": 2377006,
+   "lining": 6986334,
+   "smokebox": 1513498,
+   "wheels": 1513498,
+   "dome": 2377006
+  }
+ },
+ {
+  "id": "cr-nm25",
+  "number": "NM25",
+  "type": "tender",
+  "wheels": "4-8-0",
+  "railway": "C R",
+  "dims": {
+   "length": 17.5,
+   "driver": 1.14,
+   "drivers": 4,
+   "boilerR": 0.72,
+   "leading": 2,
+   "trailing": 0,
+   "tenderLen": 7.5
+  },
+  "colours": {
+   "body": 1513498,
+   "smokebox": 1513498,
+   "wheels": 1513498,
+   "dome": 1513498
+  }
+ },
+ {
+  "id": "sar-520",
+  "number": "520",
+  "type": "streamliner",
+  "wheels": "4-8-4",
+  "railway": "S A R",
+  "dims": {
+   "length": 26.5,
+   "driver": 1.68,
+   "drivers": 4,
+   "boilerR": 0.9,
+   "leading": 2,
+   "trailing": 2,
+   "tenderLen": 10
+  },
+  "colours": {
+   "body": 2902586,
+   "stripe": 13214282,
+   "smokebox": 2902586,
+   "wheels": 1513498
+  }
+ },
+ {
+  "id": "tgr-x1",
+  "number": "X1",
+  "type": "hood",
+  "wheels": "Bo-Bo",
+  "railway": "TGR",
+  "dims": {
+   "length": 13.5,
+   "shortHood": 2.4
+  },
+  "colours": {
+   "body": 2051374,
+   "stripe": 15260848,
+   "roof": 3815994
+  }
+ },
+ {
+  "id": "tgr-x3",
+  "number": "X3",
+  "type": "hood",
+  "wheels": "Bo-Bo",
+  "railway": "TGR",
+  "dims": {
+   "length": 13.5,
+   "shortHood": 2.4
+  },
+  "colours": {
+   "body": 9054752,
+   "stripe": 15260848,
+   "roof": 3815994
+  }
+ }
+]

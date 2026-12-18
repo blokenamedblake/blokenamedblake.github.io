@@ -1,4 +1,4 @@
-# Allan's Railway – v1.8
+# Allan's Railway – v1.9
 
 A model railway you can run from an armchair. Runs in Safari on an iPad. No app, no account, no internet needed after the first load.
 
@@ -66,3 +66,4 @@ A model railway you can run from an armchair. Runs in Safari on an iPad. No app,
 | v1.6 | 18 Dec 2026 | Whistle twice as loud; engine noise dips while it blows. Test switch (Help screen): 1076 as Standard (code) or Blender model (models/1076.glb, 334 KB, built by blender/build_1076.py). Both 1076 models now have inside cylinders, as on the real engine. |
 | v1.7 | 18 Dec 2026 | Fix: Change layout on the start screen opened the picker behind it. 6029 Garratt: boiler cradle now runs over both engine units on pivots, so it reads as one engine. |
 | v1.8 | 18 Dec 2026 | Tunnels: stone portals with arch, keystone, pilasters and wing walls; hill blends into sloped cuttings. Blender models are now the default (Help screen can switch back). New Blender models for 3801, 4488 and 6029 (blender/build_engines.py). |
+| v1.9 | 18 Dec 2026 | Blender models for every engine (blender/build_roster.py, sizes from blender/roster.json via dump_roster.mjs). Each layout downloads only its own engines; an engine added from the shed fetches its model first. |

@@ -1,4 +1,4 @@
-import { HIFI, setHiFi } from './hifi.js';
+import { HIFI, setHiFi, ensureHiFi } from './hifi.js';
 // Big, simple touch controls. Plain DOM over the 3D canvas.
 import * as THREE from 'three';
 import { ENGINES, TRAIN_TYPES, engineById } from './roster.js';
@@ -40,7 +40,7 @@ export class UI {
       } catch (e) {}
       if (!app.helpSeen) setTimeout(() => this.showHelp(), 900);
     });
-    $('#version').textContent = 'v1.8';
+    $('#version').textContent = 'v1.9';
     if (app.resumed) {
       $('#start').innerHTML = '▶&nbsp; Carry on';
       document.querySelector('#splash .sub').textContent = 'Welcome back. Your trains are just where you left them.';
@@ -199,9 +199,9 @@ export class UI {
         this.hide('#help');
       }),
     );
-    // 1076 model test: Standard (code) or Blender (file); switching reloads, the save keeps the trains
+    // engine models: Standard (code) or Blender (files); switching reloads, the save keeps the trains
     const info = $('#model-info');
-    const on = HIFI.wanted && HIFI.scene;
+    const on = HIFI.wanted && !HIFI.error;
     $('#btn-model-std').classList.toggle('on', !on);
     $('#btn-model-hifi').classList.toggle('on', !!on);
     info.textContent = on
@@ -461,7 +461,8 @@ export class UI {
       box.append(
         h('div', { class: 'd-label' }, 'Which train should it pull?'),
         h('div', { class: 'choices' }, typeBtns),
-        h('button', { class: 'big-btn go', onclick: () => {
+        h('button', { class: 'big-btn go', onclick: async () => {
+          await ensureHiFi(e.id);
           const t = app.addTrain(e.id, chosenType);
           if (!t) {
             this.toast('No room on the tracks. Take a train off first.');
