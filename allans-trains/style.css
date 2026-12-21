@@ -125,6 +125,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
 .choice { min-height: 54px; border-radius: 12px; background: #e9dfc7; font-size: 17px; font-weight: 600; border: 3px solid transparent; }
 .choice.on { border-color: var(--green); background: #fff; }
+.choice:disabled { opacity: 0.45; }
 .big-btn { display: block; width: 100%; min-height: 64px; border-radius: 16px; font-size: 22px; font-weight: 800; margin-top: 14px; }
 .big-btn.go { background: linear-gradient(#3f7a4f, #245234); color: #fff; box-shadow: 0 4px 0 #163322; }
 .big-btn.ghost { background: #e9dfc7; color: var(--ink); }

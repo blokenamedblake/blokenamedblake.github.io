@@ -1,7 +1,7 @@
 [
   { "id": "chuffs-tank", "file": "chuffs-tank.m4a", "slots": 16, "slot": 0.4 },
-  { "id": "whistle-p8", "file": "whistle-p8.m4a", "baseF": 830, "loopStart": 2.2, "loopEnd": 3.4, "gain": 1.1 },
-  { "id": "whistle-hooter", "file": "whistle-hooter.m4a", "baseF": 480, "loopStart": 1.0, "loopEnd": 2.0, "gain": 0.75 },
-  { "id": "horn-leslie", "file": "horn-leslie.m4a", "loopStart": 1.0, "loopEnd": 2.8, "gain": 0.8 },
-  { "id": "horn-railcar", "file": "horn-railcar.m4a", "gain": 0.9 }
+  { "id": "whistle-p8", "file": "whistle-p8.m4a", "baseF": 830, "loopStart": 2.2, "loopEnd": 3.4, "gain": 2.66 },
+  { "id": "whistle-hooter", "file": "whistle-hooter.m4a", "baseF": 480, "loopStart": 1.0, "loopEnd": 2.0, "gain": 1.17 },
+  { "id": "horn-leslie", "file": "horn-leslie.m4a", "loopStart": 1.0, "loopEnd": 2.8, "gain": 0.96 },
+  { "id": "horn-railcar", "file": "horn-railcar.m4a", "gain": 1.6 }
 ]

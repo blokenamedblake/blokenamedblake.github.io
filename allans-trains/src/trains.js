@@ -116,7 +116,7 @@ export class Railway {
   }
 
   add(engine, typeKey, loopName) {
-    const order = loopName ? [this.loops[loopName]] : this.preferredLoops(engine);
+    const order = loopName === 'main' ? this.preferredLoops(engine).filter((l) => l !== this.loops.branch) : loopName ? [this.loops[loopName]] : this.preferredLoops(engine);
     for (const L of order) {
       const len = this.estimateLength(engine, typeKey);
       const s = this.findSpace(L, len);
