@@ -140,7 +140,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 
 /* splash */
 #splash { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3vh;
-  background: linear-gradient(rgba(14,22,16,0) 45%, rgba(14,22,16,.6)), url('title-1076.jpg?v=1.10') center 30% / cover no-repeat, #1f3326; transition: opacity .6s; }
+  background: linear-gradient(rgba(14,22,16,0) 45%, rgba(14,22,16,.6)), url('title-1076.jpg?v=2.0') center 30% / cover no-repeat, #1f3326; transition: opacity .6s; }
 #splash .splash-badge { display: none; }
 #splash .splash-card h1 { margin-top: 0; }
 #splash.gone { opacity: 0; pointer-events: none; }
@@ -219,7 +219,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 #rotate { display: none; }
 @media (orientation: portrait) {
   #rotate { display: flex; position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center;
-    background: linear-gradient(rgba(14,22,16,.55), rgba(14,22,16,.9)), url('title-1076.jpg?v=1.10') 30% 30% / cover, #1f3326; color: #efe6cc; text-align: center; }
+    background: linear-gradient(rgba(14,22,16,.55), rgba(14,22,16,.9)), url('title-1076.jpg?v=2.0') 30% 30% / cover, #1f3326; color: #efe6cc; text-align: center; }
   #rotate .rot-icon { font-size: 120px; line-height: 1; animation: rot 2.4s ease-in-out infinite; }
   #rotate p { font: 700 44px Georgia, serif; color: var(--brass2, #e2c05a); margin: 24px 20px 0; }
 }

@@ -64,7 +64,7 @@ function plainGeometry(g, m) {
 }
 
 async function loadGLB(file) {
-  const res = await fetch('models/' + file + '?v=1.10');
+  const res = await fetch('models/' + file + '?v=2.0');
   if (!res.ok) throw new Error(file + ' ' + res.status);
   const buf = await res.arrayBuffer();
   HIFI.bytes += buf.byteLength;
