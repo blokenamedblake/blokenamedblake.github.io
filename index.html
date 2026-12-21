@@ -1,527 +1,606 @@
-<!doctype html>
-<html lang="en-AU" data-b7-time="dawn">
+<!DOCTYPE html>
+<html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0F">
 <title>b.seven</title>
-<meta name="description" content="b.seven">
+<meta name="description" content="b.seven: apps, automation and other useful mischief. Press play.">
+<link rel="icon" href="/card/brand/b7-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Quicksand:wght@500;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <!-- All colours come from the brand tokens. Change them there, not here. -->
 <link rel="stylesheet" href="/card/brand/b7-tokens.css?v=2612151900">
-<link rel="stylesheet" href="/card/brand/b7-base.css?v=2612151900">
 <script src="/js/site.js?v=2612151900"></script>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; background: var(--b7-ink, #0B0B0F); overflow: hidden; }
-  body { font-family: var(--b7-font-body, "VT323", monospace); color: var(--b7-ui, #2FB4D6); -webkit-tap-highlight-color: transparent; }
+  :root {
+    --vcr: var(--b7-vcr, #1f2fa8);           /* VCR "blue screen". Fallback only: add --b7-vcr to tokens to change it. */
+    --osd: var(--b7-white, #fff);
+    --shelf: var(--b7-surface, #101018);
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--b7-ink, #0B0B0F); scroll-behavior: smooth; }
+  body { margin: 0; color: var(--b7-text-soft, #C0C4CC); font: var(--b7-text-md, 1.25rem)/1.35 var(--b7-font-body, monospace);
+         overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--b7-gold, #FFD23F); outline-offset: 3px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-  /* ---- The cabinet: bezel around a CRT screen ---- */
-  .cab { position: fixed; inset: 0; padding: clamp(8px, 2.4vmin, 26px);
-    padding-top: max(clamp(8px, 2.4vmin, 26px), env(safe-area-inset-top));
-    padding-bottom: max(clamp(8px, 2.4vmin, 26px), env(safe-area-inset-bottom));
-    background: var(--b7-bezel, linear-gradient(145deg, #2A2A2A, #0D0D0D)); }
-  .screen { position: relative; width: 100%; height: 100%; overflow: hidden; cursor: pointer;
-    border-radius: clamp(12px, 3vmin, 30px) / clamp(16px, 4vmin, 40px);
-    background: var(--b7-crt, #02080C);
-    box-shadow: 0 0 0 2px var(--b7-bezel-ring, #333), 0 0 40px -6px rgba(47,180,214,.35); }
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
-  #scene { filter: saturate(1.08) contrast(1.05); }
-  #glow { filter: blur(clamp(6px, 1.4vmin, 14px)); mix-blend-mode: screen; opacity: .8; image-rendering: auto; }
+  /* ================= VHS LAYER (over everything, never catches clicks) ================= */
+  .vhs { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+  .vhs .scan { position: absolute; inset: 0; opacity: var(--b7-scanlines, .22);
+               background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / .55) 2px 3px); }
+  .vhs canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .07; mix-blend-mode: screen; image-rendering: pixelated; }
+  .vhs .vig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / .55) 100%); }
+  .vhs .track { position: absolute; left: 0; right: 0; height: 9vh; top: -12vh; opacity: .0;
+                background: linear-gradient(to bottom, transparent, rgb(255 255 255 / .06) 30%, rgb(255 255 255 / .14) 48%, rgb(0 0 0 / .25) 52%, transparent);
+                backdrop-filter: blur(1.2px) saturate(1.6); animation: track 11s linear infinite 3s; }
+  @keyframes track { 0% { top: -12vh; opacity: 0 } 4% { opacity: 1 } 30% { top: 105vh; opacity: 1 } 31%, 100% { top: 105vh; opacity: 0 } }
 
-  /* ---- CRT: scanlines, vignette, faint flicker ---- */
-  .crt { position: absolute; inset: 0; pointer-events: none; z-index: 5;
-    background: repeating-linear-gradient(to bottom, rgba(0,0,0,var(--b7-scanlines, .22)) 0 2px, transparent 2px 4px),
-                radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.65));
-    box-shadow: inset 0 0 50px rgba(0,0,0,.85), inset 0 0 6px rgba(47,180,214,.4);
-    animation: fl .12s steps(2) infinite; }
-  @keyframes fl { 50% { opacity: .94 } }
-
-  /* ---- Text on the glass ---- */
-  .ui { position: absolute; inset: 0; z-index: 4; pointer-events: none; display: flex; flex-direction: column; align-items: center;
-    font-family: var(--b7-font-pixel, "Press Start 2P", monospace); text-transform: uppercase; }
-  .hud { width: 100%; display: flex; justify-content: space-between; padding: clamp(12px, 3vmin, 26px) clamp(14px, 4vmin, 34px) 0;
-    font-size: clamp(8px, 1.3vmin, 12px); line-height: 1.8; color: var(--b7-hud, #F0508C); text-shadow: var(--b7-glow-pink, 0 0 6px rgba(240,80,140,.6)); }
-  .hud div { text-align: center; } .hud div:first-child { text-align: left; } .hud div:last-child { text-align: right; }
-  .hud b { display: block; font-weight: 400; color: var(--b7-white, #fff); text-shadow: var(--b7-glow-blue, 0 0 6px rgba(47,180,214,.6)); }
-  .blink { animation: blink 1s steps(1) infinite; }
+  /* the on-screen display of a 1980s VCR */
+  .osd { position: fixed; z-index: 51; pointer-events: none; font: clamp(1.3rem, 3.2vw, 2.1rem)/1 var(--b7-font-mono, monospace); color: var(--osd);
+         text-shadow: 2px 2px 0 rgb(0 0 0 / .8), var(--b7-chroma, -2px 0 0 #F0508C, 2px 0 0 #2FB4D6); letter-spacing: .06em; }
+  .osd.tl { top: max(14px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); }
+  .osd.tr { top: max(14px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); text-align: right; }
+  .osd.bl { bottom: max(14px, env(safe-area-inset-bottom)); left: max(18px, env(safe-area-inset-left)); font-size: clamp(1.05rem, 2.4vw, 1.5rem); }
+  .osd.bl { transition: opacity .4s; } .osd.bl.off { opacity: 0; }
+  .osd .blink { animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0 } }
-  #p2 { pointer-events: auto; color: inherit; text-decoration: none; display: block; padding: 4px 0 4px 10px; }
-  #p2 b { color: var(--b7-hud, #F0508C); text-shadow: var(--b7-glow-pink); }
-  #p2:hover b { color: var(--b7-white, #fff); animation: none; }
-  #flash { position: absolute; left: 0; right: 0; top: 46%; text-align: center; font-size: clamp(9px, 1.6vmin, 14px); color: var(--b7-white, #fff);
-    text-shadow: var(--b7-name); opacity: 0; transition: opacity .6s; }
-  #flash.on { opacity: 1; }
-  canvas.fly { transform-origin: 50% 60%; will-change: transform; }
 
-  h1 { font-family: var(--b7-font-display, "Press Start 2P", monospace); margin-top: clamp(28px, 13vh, 150px); font-weight: 400; font-size: clamp(22px, 7.4vmin, 76px); letter-spacing: .06em;
-    color: var(--b7-white, #fff); text-shadow: var(--b7-name, 0 0 10px #2FB4D6, 3px 3px 0 #F0508C); }
-  h1 span { display: inline-block; animation: bob 4s ease-in-out infinite; }
-  h1 span:nth-child(2) { animation-delay: -.5s } h1 span:nth-child(3) { animation-delay: -1s } h1 span:nth-child(4) { animation-delay: -1.5s }
-  h1 span:nth-child(5) { animation-delay: -2s } h1 span:nth-child(6) { animation-delay: -2.5s } h1 span:nth-child(7) { animation-delay: -3s }
-  @keyframes bob { 50% { transform: translateY(-.08em) } }
+  /* first second: the tape loads */
+  .boot { position: fixed; inset: 0; z-index: 60; background: var(--vcr); display: grid; place-items: center; pointer-events: none;
+          font: clamp(1.6rem, 5vw, 3rem) var(--b7-font-mono, monospace); color: var(--osd); text-shadow: 2px 2px 0 rgb(0 0 0 / .5);
+          animation: boot 1.5s steps(1) forwards; }
+  .boot::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgb(255 255 255 / .05) 0 1px, transparent 1px 3px); }
+  @keyframes boot { 0% { opacity: 1 } 70% { opacity: 1; filter: none } 78% { opacity: 1; filter: contrast(3) hue-rotate(90deg); transform: skewX(14deg) } 86% { opacity: .6; transform: translateY(-6vh) } 100% { opacity: 0; visibility: hidden } }
 
-  .bottom { margin-top: auto; padding-bottom: clamp(14px, 4vmin, 34px); display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2vmin, 16px); }
-  .btn { pointer-events: auto; cursor: pointer; min-height: 48px; padding: 0 clamp(16px, 3vmin, 26px); border-radius: 6px;
-    font: clamp(9px, 1.5vmin, 13px) var(--b7-font-pixel, "Press Start 2P", monospace); letter-spacing: .05em; text-transform: uppercase;
-    background: var(--b7-ink, #000); color: var(--b7-ui, #2FB4D6); border: 3px solid var(--b7-ui, #2FB4D6);
-    box-shadow: var(--b7-ui-glow), inset 0 0 14px rgba(47,180,214,.3); text-shadow: var(--b7-glow-blue); }
-  .btn:hover { color: var(--b7-white, #fff); }
-  .btn:active { transform: translateY(2px); }
-  .btn:focus-visible, #p2:focus-visible, #hi:focus-visible, .menu a:focus-visible { outline: 2px dashed var(--b7-hud, #F0508C); outline-offset: 4px; }
-  #coin.on { color: var(--b7-hud, #F0508C); border-color: var(--b7-hud, #F0508C); text-shadow: var(--b7-glow-pink); }
-  #games { min-height: 0; border: 0; box-shadow: none; background: none; padding: 6px; font-size: clamp(7px, 1.1vmin, 10px); opacity: .85; }
-  .ic { display: inline-block; }
-  #coin:not(.on) .ic { animation: blink 1s steps(1) infinite; }
-  /* the contact link hides in the HI-SCORE */
-  #hi { pointer-events: auto; color: inherit; text-decoration: none; display: block; }
-  #hi .alt { display: none; }
-  #hi:hover .lbl, #hi:focus-visible .lbl, #hi.tease .lbl { display: none; }
-  #hi:hover .alt, #hi:focus-visible .alt, #hi.tease .alt { display: inline; }
-  #hi .cur { animation: blink .6s steps(1) infinite; }
-  /* the SELECT GAME menu */
-  .menu { position: absolute; inset: 0; z-index: 6; display: none; place-items: center; background: rgba(2,8,12,.78); }
-  .menu.open { display: grid; }
-  .menu > div { width: min(92%, 560px); max-height: 80%; overflow: auto; padding: clamp(14px, 3vmin, 26px); border: 3px solid var(--b7-ui, #2FB4D6); border-radius: 8px;
-    background: var(--b7-crt, #02080C); box-shadow: var(--b7-ui-glow); font-family: var(--b7-font-pixel, "Press Start 2P", monospace); text-transform: uppercase; }
-  .menu h2 { font-weight: 400; font-size: clamp(10px, 1.6vmin, 14px); color: var(--b7-hud, #F0508C); text-shadow: var(--b7-glow-pink); margin-bottom: 14px; }
-  .menu ol { list-style: none; display: grid; gap: 10px; margin-bottom: 16px; }
-  .menu a { display: block; color: var(--b7-ui, #2FB4D6); text-decoration: none; font-size: clamp(9px, 1.4vmin, 12px); line-height: 1.7; padding: 6px 8px; border-radius: 4px; text-shadow: var(--b7-glow-blue); }
-  .menu a small { display: block; font-family: var(--b7-font-body, "VT323", monospace); text-transform: none; font-size: 1.5em; color: var(--b7-white, #fff); opacity: .8; }
-  .menu a:hover, .menu a:focus-visible { background: rgba(47,180,214,.12); }
-  .menu a:hover::before, .menu a:focus-visible::before { content: "▶ "; color: var(--b7-hud, #F0508C); }
-  .foot { font-size: clamp(7px, 1.1vmin, 10px); color: var(--b7-ui, #2FB4D6); opacity: .75; text-shadow: var(--b7-glow-blue); }
+  /* ================= HERO: 3D logo over a synthwave horizon ================= */
+  .hero { position: relative; height: 100svh; min-height: 560px; overflow: hidden; isolation: isolate; }
+  #hero3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: -1; }
+  .hero-fallback { position: absolute; inset: 0; z-index: -2;
+                   background: linear-gradient(to bottom, var(--b7-sky-1, #2E2466), var(--b7-sky-3, #B64E86) 55%, var(--b7-sky-5, #FFC9A0) 62%, var(--b7-ink, #0B0B0F) 62%); }
+  .brand { position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%); text-align: center; width: min(1100px, 94vw); }
+  .wordmark { margin: 0; font: clamp(2.3rem, 10.5vw, 8.6rem)/1 var(--b7-font-display, monospace); letter-spacing: .02em; position: relative; display: inline-block;
+              background: linear-gradient(180deg, var(--b7-white, #fff) 0%, var(--b7-cream, #F6E9D2) 22%, var(--b7-sky-2, #4A2C6E) 47%, var(--b7-night, #1B1435) 50%,
+                          var(--b7-amber, #FFB45C) 53%, var(--b7-sun, #FFE6B8) 70%, var(--b7-white, #fff) 100%);
+              -webkit-background-clip: text; background-clip: text; color: transparent;
+              -webkit-text-stroke: 1.5px color-mix(in srgb, var(--b7-white, #fff) 70%, transparent);
+              filter: drop-shadow(0 4px 0 var(--b7-pink-dark, #9C2F5A)) drop-shadow(0 8px 0 var(--b7-night, #1B1435)) drop-shadow(0 0 28px color-mix(in srgb, var(--b7-pink, #F0508C) 70%, transparent)); }
+  .wordmark .flare { position: absolute; width: .5em; height: .5em; right: -.1em; top: -.14em; pointer-events: none;
+                     background: radial-gradient(circle, var(--b7-white, #fff) 0 6%, transparent 9%),
+                                 linear-gradient(90deg, transparent 47%, var(--b7-white, #fff) 50%, transparent 53%),
+                                 linear-gradient(0deg, transparent 47%, var(--b7-white, #fff) 50%, transparent 53%);
+                     mask: radial-gradient(circle, #000 20%, transparent 70%); animation: flare 3.2s ease-in-out infinite; }
+  @keyframes flare { 0%, 100% { transform: scale(.2) rotate(0); opacity: 0 } 45% { transform: scale(1) rotate(45deg); opacity: 1 } 60% { transform: scale(.3) rotate(60deg); opacity: 0 } }
+  .tagline { margin: clamp(10px, 2vh, 22px) auto 0; font: clamp(1.5rem, 3.6vw, 2.6rem)/1.1 var(--b7-font-mono, monospace); color: var(--b7-white, #fff);
+             text-shadow: 0 0 4px var(--b7-mint, #5EFFC4), 0 0 14px var(--b7-mint, #5EFFC4), 0 0 30px var(--b7-blue, #2FB4D6), 3px 3px 0 var(--b7-night, #1B1435); letter-spacing: .04em; }
+  .tagline span { animation: neon 6s infinite; }
+  @keyframes neon { 0%, 18%, 22%, 62%, 64%, 100% { opacity: 1 } 20%, 63% { opacity: .35 } }
+  .spiel { position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(820px, 92vw); text-align: center;
+           padding: 16px 20px 14px; border-radius: var(--b7-radius, 14px); background: color-mix(in srgb, var(--b7-ink, #0B0B0F) 66%, transparent);
+           border: 1px solid color-mix(in srgb, var(--b7-blue, #2FB4D6) 55%, transparent); box-shadow: 0 0 30px -10px var(--b7-blue, #2FB4D6); backdrop-filter: blur(6px); }
+  .spiel p { margin: 0 0 10px; color: var(--b7-white, #fff); font-size: clamp(1.2rem, 2.6vw, 1.5rem); }
+  .spiel p b { color: var(--b7-gold, #FFD23F); font-weight: normal; }
+  .ticker { overflow: hidden; white-space: nowrap; border-top: 1px dashed var(--b7-line, #124A5A); border-bottom: 1px dashed var(--b7-line, #124A5A); padding: 4px 0; margin: 0 0 12px;
+            mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .ticker div { display: inline-block; padding-left: 100%; animation: tick 48s linear infinite; color: var(--b7-blue, #2FB4D6); text-shadow: var(--b7-glow-blue, none); }
+  .ticker i { font-style: normal; color: var(--b7-pink, #F0508C); margin: 0 .8em; }
+  @keyframes tick { to { transform: translateX(-100%) } }
+  .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn { font: .62rem/1 var(--b7-font-display, monospace); text-transform: uppercase; text-decoration: none; color: var(--b7-ink, #0B0B0F); background: var(--b7-blue, #2FB4D6);
+         padding: 12px 14px; border-radius: var(--b7-radius-sm, 6px); box-shadow: var(--b7-shadow-cel, 4px 4px 0 #000); border: 0; cursor: pointer; transition: transform .15s var(--b7-ease-pop, ease); }
+  .btn:hover { transform: translate(-1px, -2px); }
+  .btn.pink { background: var(--b7-pink, #F0508C); color: var(--b7-white, #fff); }
+  .btn.gold { background: var(--b7-gold, #FFD23F); }
 
+  /* ================= SECTIONS ================= */
+  section { position: relative; padding: clamp(56px, 9vh, 110px) clamp(14px, 4vw, 48px); }
+  .chapter { text-align: center; margin: 0 auto clamp(24px, 4vh, 44px); }
+  .chapter small { display: block; font: clamp(1.1rem, 2.4vw, 1.4rem) var(--b7-font-mono, monospace); color: var(--b7-blue, #2FB4D6); letter-spacing: .3em; margin-bottom: 10px; }
+  .chapter h2 { margin: 0; font: clamp(1.3rem, 4.6vw, 2.8rem)/1.2 var(--b7-font-display, monospace); color: var(--b7-white, #fff); text-transform: uppercase;
+                text-shadow: var(--b7-chroma, -2px 0 0 #F0508C, 2px 0 0 #2FB4D6), 0 0 22px color-mix(in srgb, var(--b7-pink, #F0508C) 50%, transparent); }
+  .chapter p { margin: 12px auto 0; max-width: 60ch; }
+  .chapter.glitch h2 { animation: glitch .5s steps(2) 1; }
+  @keyframes glitch { 0% { transform: translateX(-12px) skewX(20deg); filter: hue-rotate(90deg) } 50% { transform: translateX(8px) skewX(-10deg) } 100% { transform: none; filter: none } }
+
+  /* Showroom on a CRT telly */
+  #showroom { background: linear-gradient(to bottom, var(--b7-ink, #0B0B0F), var(--b7-night, #1B1435) 60%, var(--b7-ink, #0B0B0F)); }
+  .tv { width: min(1180px, 100%); margin: 0 auto; padding: clamp(10px, 2vw, 26px); border-radius: clamp(18px, 3vw, 38px);
+        background: var(--b7-bezel, linear-gradient(145deg, #2A2A2A, #0D0D0D)); box-shadow: 0 0 0 2px var(--b7-bezel-ring, #333), var(--b7-shadow-soft, none), 0 0 70px -20px var(--b7-blue, #2FB4D6); }
+  .tv .glass { position: relative; border-radius: clamp(12px, 2.4vw, 30px) / clamp(16px, 3vw, 40px); overflow: hidden; background: var(--b7-crt, #02080C); }
+  .tv iframe { display: block; width: 100%; height: min(78svh, 760px); min-height: 520px; border: 0; }
+  .tv .glass::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+                      box-shadow: inset 0 0 60px rgb(0 0 0 / .8); background: radial-gradient(ellipse at 30% 10%, rgb(255 255 255 / .07), transparent 40%); }
+  .tv .knobs { display: flex; justify-content: space-between; align-items: center; padding: 10px 6px 0; font: .55rem var(--b7-font-display, monospace); color: var(--b7-silver, #C0C4CC); }
+  .tv .knobs i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-left: 10px; background: var(--b7-bezel-ring, #333); box-shadow: inset 0 0 0 3px var(--b7-bezel-2, #0D0D0D); vertical-align: middle; }
+  .tv .knobs i.on { background: var(--b7-coral, #FF7A6B); box-shadow: 0 0 8px var(--b7-coral, #FF7A6B); }
+
+  /* ================= THE TAPE SHELF ================= */
+  #shelf { background:
+      radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--b7-pink, #F0508C) 16%, transparent), transparent 60%),
+      linear-gradient(to bottom, var(--b7-ink, #0B0B0F), var(--b7-night, #1B1435)); }
+  .neon-sign { display: inline-block; padding: 10px 22px 12px; border: 3px solid var(--b7-pink, #F0508C); border-radius: 14px; color: var(--b7-pink-light, #FFC0D8);
+               font: clamp(1.1rem, 4vw, 2.4rem)/1.1 var(--b7-font-display, monospace);
+               box-shadow: 0 0 12px var(--b7-pink, #F0508C), inset 0 0 12px var(--b7-pink, #F0508C);
+               text-shadow: 0 0 6px var(--b7-pink, #F0508C), 0 0 20px var(--b7-pink, #F0508C); animation: neon 7s infinite 1s; }
+  .shelf { list-style: none; margin: 0 auto; padding: 0; width: min(1240px, 100%); display: grid; gap: clamp(28px, 4vw, 44px) clamp(14px, 2.4vw, 28px);
+           grid-template-columns: repeat(auto-fill, minmax(min(46%, 210px), 1fr)); }
+  .shelf li { position: relative; perspective: 900px; padding-bottom: 18px; }
+  .shelf li::after { content: ""; position: absolute; left: -14px; right: -14px; bottom: 0; height: 12px; border-radius: 2px;     /* the shelf plank */
+                     background: linear-gradient(to bottom, var(--b7-dusk, #4A2C6E), var(--b7-night, #1B1435)); box-shadow: 0 10px 18px -6px rgb(0 0 0 / .8); }
+  .shelf li.feature { grid-column: span 2; }
+
+  .tape { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+          transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s var(--b7-ease, ease); }
+  .tape .cassette { position: absolute; left: 7%; right: 7%; top: 2%; height: 40%; border-radius: 6px; z-index: 0;
+                    background: linear-gradient(var(--b7-bezel-2, #0D0D0D), var(--b7-bezel-1, #2A2A2A)); box-shadow: inset 0 0 0 2px var(--b7-bezel-ring, #333);
+                    transition: transform .45s var(--b7-ease-pop, ease); }
+  .tape .cassette::before { content: attr(data-label); position: absolute; left: 10%; right: 10%; top: 10%; padding: 4px 6px; border-radius: 2px;
+                            background: var(--b7-cream, #F6E9D2); color: var(--b7-ink, #0B0B0F); font: .5rem/1.4 var(--b7-font-display, monospace); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tape:hover .cassette, .tape:focus-visible .cassette { transform: translateY(-34%); }
+  .cover { position: relative; z-index: 1; aspect-ratio: 13.5 / 19; border-radius: 4px 4px 3px 3px; overflow: hidden; display: flex; flex-direction: column;
+           background: var(--b7-ink, #0B0B0F); color: var(--b7-white, #fff);
+           box-shadow: 0 0 0 1px rgb(255 255 255 / .06), 8px 10px 0 -2px rgb(0 0 0 / .55), 0 18px 30px -12px rgb(0 0 0 / .9); }
+  .feature .cover { aspect-ratio: 27 / 19; }
+  .cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;                          /* plastic sleeve glare + wear */
+                  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .18) calc(30% + var(--gx, 0%)), transparent calc(42% + var(--gx, 0%))),
+                              repeating-linear-gradient(90deg, rgb(255 255 255 / .015) 0 1px, transparent 1px 3px); }
+  .cover .top { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: var(--acc); color: var(--b7-ink, #0B0B0F);
+                font: .48rem/1 var(--b7-font-display, monospace); letter-spacing: .06em; }
+  .cover .top img { width: 14px; height: 14px; }
+  .cover .art { position: relative; flex: 1; overflow: hidden;
+                background: linear-gradient(to bottom, var(--b7-night, #1B1435), color-mix(in srgb, var(--acc) 55%, var(--b7-night, #1B1435)) 70%, var(--b7-ink, #0B0B0F) 70.5%); }
+  .cover .art::before { content: ""; position: absolute; left: -50%; right: -50%; bottom: 0; height: 30%; transform: perspective(120px) rotateX(55deg); transform-origin: bottom;
+                        background: linear-gradient(transparent 0 92%, color-mix(in srgb, var(--acc) 80%, transparent) 92%) 0 0 / 100% 14%,
+                                    linear-gradient(90deg, transparent 0 94%, color-mix(in srgb, var(--acc) 80%, transparent) 94%) 0 0 / 7% 100%;
+                        animation: grid 2.4s linear infinite; opacity: .7; }
+  @keyframes grid { to { background-position: 0 100%, 0 0 } }
+  .cover .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cover .meta { padding: 8px 10px 10px; background: linear-gradient(to bottom, var(--b7-ink, #0B0B0F), color-mix(in srgb, var(--acc) 22%, var(--b7-ink, #0B0B0F))); }
+  .cover h3 { margin: 0 0 4px; font: clamp(.62rem, 1.4vw, .8rem)/1.3 var(--b7-font-display, monospace); text-transform: uppercase; color: var(--b7-white, #fff);
+              text-shadow: 2px 2px 0 color-mix(in srgb, var(--acc) 80%, transparent); }
+  .cover .line { margin: 0; font-size: 1.08rem; line-height: 1.1; color: var(--b7-silver, #C0C4CC); }
+  .cover .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font: .42rem var(--b7-font-display, monospace); color: var(--b7-text-faint, #8C86A3); }
+  .cover .rating { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; color: var(--b7-gold, #FFD23F); font-size: .5rem; }
+  .sticker { position: absolute; z-index: 2; right: -6px; top: 26px; padding: 6px 10px 5px; transform: rotate(8deg);
+             font: .48rem/1 var(--b7-font-display, monospace); color: var(--b7-ink, #0B0B0F); background: var(--b7-gold, #FFD23F);
+             box-shadow: 2px 2px 0 rgb(0 0 0 / .5); clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); }
+  .sticker.s-preview { background: var(--b7-mint, #5EFFC4); }
+  .sticker.s-soon { background: var(--b7-coral, #FF7A6B); }
+  .sticker.s-secret { background: var(--b7-silver, #C0C4CC); }
+  .price { position: absolute; z-index: 2; left: 8px; top: 34px; padding: 5px 7px; border-radius: 50%; aspect-ratio: 1; display: grid; place-items: center;
+           font: .4rem/1.2 var(--b7-font-display, monospace); text-align: center; color: var(--b7-white, #fff); background: var(--b7-pink, #F0508C); transform: rotate(-12deg); box-shadow: 2px 2px 0 rgb(0 0 0 / .5); }
+
+  /* the feature tape: MaudeOS + Maude herself */
+  .feature .art { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
+  .maude { position: relative; height: 100%; aspect-ratio: 1; justify-self: center; background: no-repeat 0 0 / 2400% 100%; filter: drop-shadow(0 10px 14px rgb(0 0 0 / .6)); animation: bob 3.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-3%) } }
+  .feature .pitch { align-self: center; padding: 0 12px 0 0; font: clamp(1rem, 1.8vw, 1.3rem)/1.15 var(--b7-font-mono, monospace); color: var(--b7-white, #fff); position: relative; z-index: 1; }
+  .feature .pitch b { display: block; font: clamp(.9rem, 2.2vw, 1.5rem)/1.2 var(--b7-font-display, monospace); margin-bottom: 8px; color: var(--b7-gold, #FFD23F); text-shadow: 3px 3px 0 var(--b7-pink-dark, #9C2F5A); }
+  .bubble { position: absolute; left: 50%; top: 4%; transform: translateX(-10%); padding: 6px 9px; border-radius: 10px; background: var(--b7-white, #fff); color: var(--b7-ink, #0B0B0F);
+            font: .5rem var(--b7-font-display, monospace); opacity: 0; transition: opacity .3s; white-space: nowrap; }
+  .bubble.on { opacity: 1; }
+
+  /* live flip clock on the Night Flip Clock cover */
+  .flip { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); display: flex; gap: 4%; width: 76%; }
+  .flip span { flex: 1; aspect-ratio: .7; display: grid; place-items: center; border-radius: 6px; position: relative; font: clamp(1.2rem, 4.5vw, 2.4rem) var(--b7-font-display, monospace);
+               color: var(--b7-coral, #FF7A6B); background: linear-gradient(var(--b7-surface-2, #171725) 49%, var(--b7-ink, #0B0B0F) 50%); box-shadow: 0 6px 12px rgb(0 0 0 / .6); text-shadow: 0 0 10px var(--b7-coral, #FF7A6B); }
+  .flip span::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: rgb(0 0 0 / .8); }
+  .flip span.go { animation: flipdown .45s var(--b7-ease, ease); }
+  @keyframes flipdown { 0% { transform: rotateX(0) } 50% { transform: rotateX(-90deg) } 100% { transform: rotateX(0) } }
+
+  /* SVG art colour classes (all from tokens) */
+  .art .pk { fill: var(--b7-pink) } .art .bl { fill: var(--b7-blue) } .art .gd { fill: var(--b7-gold) } .art .am { fill: var(--b7-amber) }
+  .art .mt { fill: var(--b7-mint) } .art .cr { fill: var(--b7-cream) } .art .nt { fill: var(--b7-night) } .art .dk { fill: var(--b7-dusk) }
+  .art .ik { fill: var(--b7-ink) } .art .wh { fill: var(--b7-white) } .art .sv { fill: var(--b7-silver) } .art .co { fill: var(--b7-coral) }
+  .art .tl { fill: var(--b7-teal) } .art .ms { fill: var(--b7-moss) } .art .s2 { fill: var(--b7-surface-2) }
+  .art .ln { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+  .art .lpk { stroke: var(--b7-pink) } .art .lbl { stroke: var(--b7-blue) } .art .lgd { stroke: var(--b7-gold) } .art .lmt { stroke: var(--b7-mint) }
+  .art .lwh { stroke: var(--b7-white) } .art .lcr { stroke: var(--b7-cream) } .art .lam { stroke: var(--b7-amber) } .art .lco { stroke: var(--b7-coral) }
+  .art text { font-family: var(--b7-font-display, monospace); }
+  .art .t-mono { font-family: var(--b7-font-mono, monospace); }
+  .a-float { animation: float 4s ease-in-out infinite } .a-float2 { animation: float 5s ease-in-out infinite reverse }
+  @keyframes float { 50% { transform: translateY(-6px) } }
+  .a-bar { transform-box: fill-box; transform-origin: left; animation: redact 3.6s var(--b7-ease, ease) infinite }
+  @keyframes redact { 0%, 10% { transform: scaleX(0) } 35%, 85% { transform: scaleX(1) } 100% { transform: scaleX(0) } }
+  .a-ball { animation: ball 2.6s cubic-bezier(.5, 0, .5, 1) infinite }
+  @keyframes ball { 0% { transform: translate(0, 0) } 25% { transform: translate(38px, -70px) } 50% { transform: translate(-30px, -110px) } 75% { transform: translate(-40px, -40px) } 100% { transform: translate(0, 0) } }
+  .a-spin { transform-box: fill-box; transform-origin: center; animation: spin 6s linear infinite } @keyframes spin { to { transform: rotate(360deg) } }
+  .a-pulse { animation: pulse 1.6s ease-in-out infinite } @keyframes pulse { 50% { opacity: .25 } }
+  .a-drop { animation: drop 3s var(--b7-ease, ease) infinite } @keyframes drop { 0% { transform: translateY(-40px); opacity: 0 } 25% { opacity: 1 } 70%, 100% { transform: translateY(46px); opacity: 0 } }
+  .a-rep { transform-box: fill-box; transform-origin: bottom; animation: rep 1.8s ease-in-out infinite } @keyframes rep { 50% { transform: translateY(-26px) } }
+
+  /* ================= THE PLAYER (detail view) ================= */
+  dialog.player { width: min(980px, 96vw); max-height: 92svh; padding: 0; border: 0; border-radius: clamp(14px, 2.4vw, 28px); color: inherit; overflow: hidden;
+                  background: var(--b7-bezel, linear-gradient(145deg, #2A2A2A, #0D0D0D)); box-shadow: 0 0 0 2px var(--b7-bezel-ring, #333), 0 30px 80px rgb(0 0 0 / .9), 0 0 90px -20px var(--acc, #2FB4D6); }
+  dialog.player::backdrop { background: rgb(0 0 0 / .78); backdrop-filter: blur(3px); }
+  .screen { position: relative; margin: clamp(8px, 1.6vw, 18px); border-radius: 18px / 24px; overflow: auto; max-height: calc(92svh - 36px);
+            background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--acc, #2FB4D6) 14%, var(--b7-crt, #02080C)), var(--b7-crt, #02080C) 75%); }
+  dialog[open] .screen { animation: tvon .55s var(--b7-ease, ease); }
+  @keyframes tvon { 0% { clip-path: inset(49.5% 0 49.5% 0); filter: brightness(4) } 45% { clip-path: inset(49.5% 0 49.5% 0); filter: brightness(3) } 100% { clip-path: inset(0); filter: none } }
+  .screen .bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 8px;
+                 font: clamp(1.3rem, 3vw, 1.8rem)/1 var(--b7-font-mono, monospace); color: var(--osd); text-shadow: var(--b7-chroma, none);
+                 background: linear-gradient(var(--b7-crt, #02080C) 60%, transparent); }
+  .eject { font: .6rem var(--b7-font-display, monospace); color: var(--b7-ink, #0B0B0F); background: var(--b7-silver, #C0C4CC); border: 0; border-radius: 6px; padding: 10px 12px; cursor: pointer; box-shadow: var(--b7-shadow-cel, none); }
+  .screen .body { display: grid; grid-template-columns: minmax(180px, 280px) 1fr; gap: clamp(16px, 3vw, 34px); padding: 6px clamp(16px, 3vw, 34px) clamp(20px, 3vw, 34px); }
+  .screen .body .cover { pointer-events: none; }
+  .screen h2 { margin: 0 0 6px; font: clamp(1rem, 3vw, 1.6rem)/1.25 var(--b7-font-display, monospace); color: var(--b7-white, #fff); text-transform: uppercase; text-shadow: 3px 3px 0 var(--acc); }
+  .screen .tag { margin: 0 0 12px; color: var(--acc); font-size: 1.5rem; }
+  .screen p { margin: 0 0 12px; color: var(--b7-silver, #C0C4CC); font-size: 1.3rem; line-height: 1.3; }
+  .screen dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0 0 12px; font-size: 1.2rem; }
+  .screen dt { color: var(--b7-text-faint, #8C86A3); text-transform: uppercase; }
+  .screen dd { margin: 0; color: var(--b7-white, #fff); }
+  .screen ul { margin: 0 0 14px; padding-left: 1.2em; columns: 2; column-gap: 26px; }
+  .screen li { color: var(--b7-white, #fff); font-size: 1.2rem; break-inside: avoid; }
+  .screen li::marker { content: "▸ "; color: var(--acc); }
+  .screen .credits { font-size: 1.05rem; color: var(--b7-text-faint, #8C86A3); border-top: 1px dashed var(--b7-line, #124A5A); padding-top: 10px; }
+
+  /* ================= FOOTER ================= */
+  footer { text-align: center; padding: clamp(40px, 8vh, 80px) 16px calc(70px + env(safe-area-inset-bottom)); background: var(--b7-ink, #0B0B0F); }
+  footer .rew { font: clamp(.7rem, 2vw, 1rem) var(--b7-font-display, monospace); padding: 16px 18px; }
+  footer p { margin: 18px 0 0; color: var(--b7-text-faint, #8C86A3); }
+  footer a { color: var(--b7-blue, #2FB4D6); }
+  body.rewinding main, body.rewinding .hero { animation: rewind .2s steps(2) infinite; }
+  @keyframes rewind { 0% { transform: skewX(4deg) translateX(-6px); filter: hue-rotate(40deg) contrast(1.3) } 100% { transform: skewX(-3deg) translateX(5px) } }
+
+  @media (max-width: 640px) {
+    .shelf li.feature .art { grid-template-columns: 1fr; }
+    .feature .pitch { display: none; }
+    .feature .cover { aspect-ratio: 13.5 / 12; }
+    .screen .body { grid-template-columns: 1fr; }
+    .screen .body > .cover-wrap { width: 58%; margin: 0 auto; }
+    .screen ul { columns: 1; }
+    .osd.bl { display: none; }
+    .shelf li:not(.feature) .cover .foot span:last-child { display: none; }
+    .spiel { padding: 12px 12px 10px; }
+  }
+  @media (max-height: 700px) { .ticker { display: none; } }
   @media (prefers-reduced-motion: reduce) {
-    .crt, .blink, h1 span, #coin .ic, #hi .cur { animation: none !important; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html { scroll-behavior: auto; }
+    .boot, .vhs .track, .vhs canvas { display: none; }
   }
 </style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
 </head>
 <body>
-<div class="cab">
-  <div class="screen" id="screen">
-    <canvas id="scene" class="fly" aria-hidden="true"></canvas>
-    <canvas id="glow" class="fly" aria-hidden="true"></canvas>
-    <div class="ui">
-      <div class="hud">
-        <div><span class="blink" id="hudL">1UP</span><b id="hudScore">0000007</b></div>
-        <div><a id="hi" href="/card/?public=1"><span class="lbl" id="hiLbl">HI-SCORE</span><span class="alt"><span id="hiAlt">ENTER INITIALS</span><span class="cur">_</span></span><b id="hiScore">999999</b></a></div>
-        <div><a id="p2" href="/card/?public=1" title="Say hi"><span id="p2Lbl">2UP</span><b class="blink" id="p2Txt">PRESS START</b></a></div>
-      </div>
-      <h1 id="title" aria-label="b.seven"></h1>
-      <div id="flash" aria-live="polite"></div>
-      <div class="bottom">
-        <button id="coin" class="btn" type="button"><span class="ic">▶</span> <span id="coinTxt">INSERT COIN</span></button>
-        <button id="games" class="btn" type="button" hidden>SELECT GAME</button>
-        <div class="foot" id="foot">GAME OVER? NEVER.</div>
-      </div>
-    </div>
-    <div class="menu" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuH"><div>
-      <h2 id="menuH">SELECT GAME</h2>
-      <ol id="menuList"></ol>
-      <button class="btn" type="button" id="menuBack">BACK</button>
-    </div></div>
-    <div class="crt"></div>
+<div class="boot" aria-hidden="true">▶ PLAY</div>
+
+<!-- VHS layer + VCR on-screen display -->
+<div class="vhs" aria-hidden="true"><canvas id="noise" width="160" height="100"></canvas><div class="scan"></div><div class="track"></div><div class="vig"></div></div>
+<div class="osd tl" aria-hidden="true"><span id="osdMode">PLAY ▶</span></div>
+<div class="osd tr" aria-hidden="true">SP <span id="osdCount">0:00:00</span></div>
+<div class="osd bl" aria-hidden="true"><span id="osdClock">AM 12:00</span><br><span id="osdDate">DEC.21 1987</span></div>
+
+<header class="hero" id="top">
+  <div class="hero-fallback"></div>
+  <canvas id="hero3d" aria-hidden="true"></canvas>
+  <div class="brand">
+    <h1 class="wordmark" id="wordmark">B.SEVEN<span class="flare"></span></h1>
+    <p class="tagline"><span>computers… and stuff</span></p>
   </div>
-</div>
+  <div class="spiel">
+    <p id="spielText">I do computers… and stuff. <b>Apps, automation and other useful mischief.</b> All for the betterment of mankind (I hope). Made in Canberra.</p>
+    <div class="ticker" aria-hidden="true"><div id="ticker"></div></div>
+    <div class="btns">
+      <a class="btn" href="#showroom">▶ Showroom</a>
+      <a class="btn gold" href="#shelf">▶ New releases</a>
+      <a class="btn pink" id="sayHi" href="/card/?public=1">2UP · Say hi</a>
+    </div>
+  </div>
+</header>
 
-<script>
-B7.load().then(site => {
-  'use strict';
-  const E = B7.esc, $ = id => document.getElementById(id);
+<main>
+  <section id="showroom" aria-labelledby="showroomH">
+    <div class="chapter"><small>CHAPTER 01</small><h2 id="showroomH">The Showroom</h2><p>On the floor, one at a time. Arrows or swipe to browse.</p></div>
+    <div class="tv">
+      <div class="glass"><iframe id="showroomFrame" title="b.seven Showroom: projects on turntables" src="/showroom.html" loading="lazy" allow="fullscreen"></iframe></div>
+      <div class="knobs" aria-hidden="true"><span>B.SEVEN TRINITRONIC</span><span>VOL<i></i> CH<i></i> PWR<i class="on"></i></span></div>
+    </div>
+  </section>
 
-  /* ---------- Words from site.json (edit them in admin.html) ---------- */
-  $('title').innerHTML = [...String(site.title)].map(c => `<span>${E(c)}</span>`).join('');
-  $('title').setAttribute('aria-label', site.title);
-  $('hudL').textContent = site.hud.left; $('hudScore').textContent = site.hud.score;
-  $('hiLbl').textContent = site.hud.hiLabel; $('hiScore').textContent = site.hud.hiScore;
-  $('p2').href = B7.safeUrl(site.contact.url); $('p2Lbl').textContent = site.contact.p2Label; $('p2Txt').textContent = site.contact.p2Text;
-  $('foot').textContent = site.footer; $('coinTxt').textContent = site.coin.label;
-  const hi = $('hi');
-  hi.href = B7.safeUrl(site.contact.url); $('hiAlt').textContent = site.contact.hover;
-  hi.title = 'Say hi';
-  if (+site.contact.teaseEvery > 0) setInterval(() => {      /* now and then the HI-SCORE asks for a challenger */
-    $('hiAlt').textContent = site.contact.tease; hi.classList.add('tease');
-    setTimeout(() => { hi.classList.remove('tease'); $('hiAlt').textContent = site.contact.hover; }, 2600);
-  }, site.contact.teaseEvery * 1000);
-  if (!site.music) $('coin').hidden = true;
-  const games = (site.projects || []).filter(p => p && p.show !== false && p.name);
-  if (games.length) {
-    const g = $('games'), menu = $('menu');
-    g.hidden = false; g.textContent = site.games.label; $('menuH').textContent = site.games.heading; $('menuBack').textContent = site.games.back;
-    $('menuList').innerHTML = games.map((p, i) => `<li><a href="/project.html?p=${encodeURIComponent(p.slug || i)}">${String(i + 1).padStart(2, '0')} ${E(p.name)}<small>${E(p.tagline || '')}</small></a></li>`).join('');
-    g.onclick = e => { e.stopPropagation(); menu.classList.add('open'); menu.querySelector('a').focus(); };
-    $('menuBack').onclick = e => { e.stopPropagation(); menu.classList.remove('open'); g.focus(); };
-    menu.onclick = e => { e.stopPropagation(); if (e.target === menu) menu.classList.remove('open'); };
-    addEventListener('keydown', e => { if (e.key === 'Escape') menu.classList.remove('open'); });
-  }
+  <section id="shelf" aria-labelledby="shelfH">
+    <div class="chapter"><small>CHAPTER 02</small><h2 id="shelfH" class="sr">New releases</h2><span class="neon-sign" aria-hidden="true">NEW RELEASES</span>
+      <p>Everything on the b.seven shelf. Pick a tape. Press play.</p></div>
+    <ul class="shelf" id="tapes"></ul>
+  </section>
+</main>
 
-  const root = document.documentElement;
-  const screenEl = document.getElementById('screen');
-  const cv = document.getElementById('scene'), gv = document.getElementById('glow');
-  const cx = cv.getContext('2d'), gx = gv.getContext('2d');
-  const flashEl = document.getElementById('flash'), coinBtn = document.getElementById('coin');
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+<footer>
+  <button class="btn gold rew" id="rewind">◀◀ Be kind, please rewind</button>
+  <p>© 1987–<span id="yr">2026</span> b.seven · Canberra ACT · <a href="/card/?public=1">say hi</a> · <a href="/flight.html">the old flight homepage</a></p>
+</footer>
 
-  /* ---------- Colours: read from b7-tokens.css for each time of day ---------- */
-  const TIMES = ['dawn', 'day', 'dusk', 'night'];
-  const KEYS = ['sky-1', 'sky-2', 'sky-3', 'sky-4', 'sky-5', 'grid', 'sun-top', 'sun-bottom', 'ridge', 'ridge-edge', 'ink', 'white', 'pink', 'blue'];
-  const FALLBACK = { 'sky-1': '#2E2466', 'sky-2': '#4A2C6E', 'sky-3': '#B64E86', 'sky-4': '#FF8A6B', 'sky-5': '#FFC9A0', grid: '#2FB4D6',
-    'sun-top': '#FFD23F', 'sun-bottom': '#F0508C', ridge: '#1B1435', 'ridge-edge': '#F0508C', ink: '#0B0B0F', white: '#FFFFFF', pink: '#F0508C', blue: '#2FB4D6' };
-  function parse(s) {
-    s = (s || '').trim();
-    let m = s.match(/^#([0-9a-f]{3,8})$/i);
-    if (m) { let h = m[1]; if (h.length === 3) h = h.replace(/./g, c => c + c); const n = parseInt(h.slice(0, 6), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-    m = s.match(/rgba?\(([^)]+)\)/i);
-    if (m) { const p = m[1].split(/[ ,/]+/).map(Number); return [p[0], p[1], p[2]]; }
-    return null;
-  }
-  const PAL = {};
-  const keep = root.getAttribute('data-b7-time');
-  for (const t of TIMES) {
-    root.setAttribute('data-b7-time', t);
-    const cs = getComputedStyle(root), p = {};
-    for (const k of KEYS) p[k] = parse(cs.getPropertyValue('--b7-' + k)) || parse(FALLBACK[k]);
-    const sh = parseFloat(cs.getPropertyValue('--b7-sun-height'));
-    const st = parseFloat(cs.getPropertyValue('--b7-stars'));
-    p.sunH = isNaN(sh) ? 0.3 : Math.min(0.72, sh / 300);   /* 0 = on the horizon; capped so the title stays clear */
-    p.stars = isNaN(st) ? (t === 'night' ? 1 : t === 'dawn' ? .6 : 0) : st;
-    p.sunR = t === 'night' ? 0.62 : 1;                     /* at night the sun is a small moon */
-    PAL[t] = p;
-  }
-  root.setAttribute('data-b7-time', keep);
+<dialog class="player" id="player" aria-labelledby="pTitle">
+  <div class="screen">
+    <div class="bar"><span>▶ PLAY <span class="blink" style="animation: blink 1s steps(1) infinite">●</span> CH 03</span><button class="eject" id="eject">⏏ EJECT</button></div>
+    <div class="body" id="pBody"></div>
+  </div>
+</dialog>
 
-  /* live colours ease toward the target palette */
-  const cur = {};
-  for (const k of KEYS) cur[k] = PAL.night[k].slice();
-  cur.sunH = -0.7; cur.stars = 1; cur.sunR = 1;            /* opening: night, the sun is still below the horizon */
-  let target = PAL.night, timeIdx = 0;
-  function setTime(i) {
-    timeIdx = (i + TIMES.length) % TIMES.length;
-    const t = TIMES[timeIdx];
-    target = PAL[t];
-    root.setAttribute('data-b7-time', t);
-    if (!setTime.n++) return;                              /* no flash for the opening night */
-    clearTimeout(setTime.f);
-    flashEl.textContent = `${site.hud.stage} ${timeIdx + 1} · ${t.toUpperCase()}`; flashEl.classList.add('on');
-    setTime.f = setTimeout(() => flashEl.classList.remove('on'), 1800);
-    if (still) snap();
-  }
-  setTime.n = 0;
-  function snap() { for (const k of KEYS) cur[k] = target[k].slice(); cur.sunH = target.sunH; cur.stars = target.stars; cur.sunR = target.sunR; }
-  function ease(k) {
-    for (const key of KEYS) for (let c = 0; c < 3; c++) cur[key][c] += (target[key][c] - cur[key][c]) * k;
-    cur.sunH += (target.sunH - cur.sunH) * k; cur.stars += (target.stars - cur.stars) * k; cur.sunR += (target.sunR - cur.sunR) * k;
-  }
-  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-  const lum = c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+<script type="module">
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const css = getComputedStyle(document.documentElement);
+const tok = n => css.getPropertyValue("--b7-" + n).trim() || "#2FB4D6";
 
-  /* ---------- Size: a low-res pixel screen, scaled up ---------- */
-  let W = 320, H = 180, HOR = 104, px = 4, sky, skyCtx, skyImg;
-  let ridgeFar = [], ridgeNear = [], stars = [], clouds = [];
-  function rnd(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
-  function resize() {
-    const r = screenEl.getBoundingClientRect();
-    px = Math.max(2, Math.min(6, Math.round(Math.sqrt(r.width * r.height) / 220)));
-    W = Math.ceil(r.width / px); H = Math.ceil(r.height / px);
-    HOR = Math.round(H * (W < H ? 0.62 : 0.6));
-    for (const c of [cv, gv]) { c.width = W; c.height = H; }
-    sky = document.createElement('canvas'); sky.width = W; sky.height = HOR;
-    skyCtx = sky.getContext('2d'); skyImg = skyCtx.createImageData(W, HOR); skyKey = '';
-    const R = rnd(7);
-    const extra = Math.ceil(W * 0.3), n = W + extra * 2;
-    const ph = [R() * 6, R() * 6, R() * 6, R() * 6];
-    ridgeFar = []; ridgeNear = [];
-    for (let i = 0; i < n; i++) {
-      const x = i / W;
-      ridgeFar.push(0.55 + 0.25 * Math.sin(x * 9 + ph[0]) + 0.15 * Math.sin(x * 23 + ph[1]) + 0.05 * Math.sin(x * 61));
-      ridgeNear.push(0.5 + 0.3 * Math.sin(x * 6 + ph[2]) + 0.15 * Math.sin(x * 17 + ph[3]) + 0.06 * Math.sin(x * 47 + 1));
-    }
-    stars = [];
-    const sn = Math.round(W * HOR / 260);
-    for (let i = 0; i < sn; i++) stars.push({ x: R() * W | 0, y: R() * HOR * 0.85 | 0, p: R() * 6.28, s: 0.6 + R() * 2.2, big: R() < 0.1 });
-    clouds = [];
-    for (let i = 0; i < 5; i++) clouds.push({ x: R() * W, y: HOR * (0.3 + R() * 0.45) | 0, w: 18 + R() * W * 0.25, v: 0.6 + R() * 1.4 });
-  }
+/* ---------- Blake's site.json: title + contact link (edit in admin.html) ---------- */
+try {
+  const site = await window.B7?.load?.();
+  if (site?.contact?.url) document.querySelectorAll('a[href="/card/?public=1"]').forEach(a => a.href = B7.safeUrl(site.contact.url));
+} catch (e) { /* defaults are fine */ }
 
-  /* ---------- Sky with ordered dither (cached while colours are still) ---------- */
-  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
-  let skyKey = '';
-  function paintSky() {
-    const key = KEYS.slice(0, 5).map(k => cur[k].map(v => v | 0).join(',')).join('|');
-    if (key === skyKey) return; skyKey = key;
-    const stops = [cur['sky-1'], cur['sky-2'], cur['sky-3'], cur['sky-4'], cur['sky-5']];
-    const pos = [0, 0.38, 0.66, 0.86, 1];
-    const d = skyImg.data, STEP = 14;
-    for (let y = 0; y < HOR; y++) {
-      const t = y / (HOR - 1);
-      let i = 0; while (i < 3 && t > pos[i + 1]) i++;
-      const c = mix(stops[i], stops[i + 1], (t - pos[i]) / (pos[i + 1] - pos[i]));
-      for (let x = 0; x < W; x++) {
-        const b = BAYER[(y & 3) * 4 + (x & 3)], o = (y * W + x) * 4;
-        d[o] = Math.min(255, Math.floor(c[0] / STEP + b) * STEP);
-        d[o + 1] = Math.min(255, Math.floor(c[1] / STEP + b) * STEP);
-        d[o + 2] = Math.min(255, Math.floor(c[2] / STEP + b) * STEP);
-        d[o + 3] = 255;
-      }
-    }
-    skyCtx.putImageData(skyImg, 0, 0);
-  }
+/* ---------- the tapes ---------- */
+// status: released | preview | soon | secret  -> sticker on the box
+const TAPES = [
+  { id: "maudeos", name: "MaudeOS", feature: true, colour: "blue", status: "released", genre: "AI OPS", rating: "PG", runtime: "24/7",
+    tagline: "A chief of staff that never sleeps.",
+    about: "Maude runs the whole b.seven workshop. She is a team of Claude agents with one rule book, one to-do list and a crew of house maids that keep every folder tidy. MaudeOS is the method underneath: every project gets a home, a manager, a PROGRESS file and a TODO file, so nothing gets lost and any agent can pick up where the last one stopped.",
+    features: ["One rule book for every agent", "A manager for each department", "House maids tidy and archive folders", "Morning briefing, every weekday", "Desk screen with voice and a waving Maude", "Restructure tool: folders sorted, nothing deleted"],
+    runs: "Windows PC + a tablet on the desk", made: "Python, Claude Code, a lot of Markdown" },
+  { id: "redactor", name: "Redactor", colour: "coral", status: "secret", genre: "PRIVACY", rating: "M", runtime: "CLASSIFIED",
+    tagline: "Black bars, on demand.",
+    about: "Finds the private bits in a document and blacks them out before anything leaves the building. It runs on your own machine, so the private bits never travel.",
+    features: ["Runs locally", "Check every redaction before release", "Keeps the original untouched"],
+    runs: "Windows PC", made: "Python" },
+  { id: "skydrift", name: "Skydrift", colour: "pink", status: "released", genre: "GAMES", rating: "G", runtime: "ENDLESS",
+    tagline: "No death. Just lights, breezes and music.",
+    about: "An endless, gentle, cel-shaded flight over floating islands. Fly a paper plane through four worlds. Glowing stars change the world, breezes carry you, and nothing can go wrong.",
+    features: ["Cel-shaded three.js world", "Four worlds, joined by stars", "Breezes that lift and carry", "Learns any controller layout", "Soft glow, moving cel water", "Bird flocks and fireflies"],
+    runs: "PC browser + any gamepad", made: "three.js, Web Audio, Gamepad API" },
+  { id: "pinball", name: "Virtual Pinball Tune-up", colour: "gold", status: "preview", genre: "GAMES", rating: "PG", runtime: "TILT!",
+    tagline: "A home pinball cabinet, tuned for speed.",
+    about: "A full-size virtual pinball cabinet, tuned up. Sharper 1080p playfield and backglass, faster table loads, a cleaner menu, and every fix is one click to apply and one click to undo.",
+    features: ["One-click apply and undo", "Run the cabinet's menus from the PC", "Load times tested one change at a time", "Start button mapped properly"],
+    runs: "Pinball cabinet PC", made: "Batch, PowerShell, patience" },
+  { id: "firestick", name: "Fire Stick Tune-up", colour: "amber", status: "released", genre: "HOME TECH", rating: "G", runtime: "10 MIN",
+    tagline: "Less tracking. Fewer ads. Faster stick.",
+    about: "A push-button kit that tunes a streaming stick over adb. It turns off tracking, trims the bloat, blocks ads with private DNS and keeps a log of every change, so all of it can be undone.",
+    features: ["One .bat, simple menus", "Full undo log", "Re-check after updates", "Custom home screen and wallpaper"],
+    runs: "Windows PC + Fire TV Stick", made: "Python, adb" },
+  { id: "mypc", name: "MyPC Tools", colour: "mint", status: "released", genre: "HOME TECH", rating: "G", runtime: "1 CLICK",
+    tagline: "Know your PC. Map your network.",
+    about: "Double-click tools that audit a Windows PC and map the home network. Health report, a picture of every device on the network and a safe debloat, all saved as plain reports you can read.",
+    features: ["PC health audit", "Network map", "Safe debloat", "Plain-English reports"],
+    runs: "Windows 11", made: "PowerShell, Python" },
+  { id: "fitcoach", name: "FitCoach", colour: "pink", status: "preview", genre: "ANDROID", rating: "PG", runtime: "45 MIN",
+    tagline: "A personal trainer in your pocket.",
+    about: "An Android app for training at home. The camera counts your reps, the rest timer runs itself and your weekly goal sits up front. Black, Miami blue and pink, as all things should be.",
+    features: ["Camera rep counter", "Auto rest timer", "Weekly goal up front", "Trainer-day log", "Import a plan", "Body check-ins"],
+    runs: "Android", made: "Kotlin, on-device pose detection" },
+  { id: "hoarder", name: "Hoarder Seller", colour: "gold", status: "preview", genre: "DESKTOP", rating: "G", runtime: "1 ZIP",
+    tagline: "Turn a pile of stuff into sale listings.",
+    about: "Drop in a zip of photos. The desktop app works out what each item is and writes the sale listing for you: title, description and a price guide. If the cloud model can't be reached, a free local model takes over.",
+    features: ["Photo zip in, listings out", "Reads each item from its photos", "Local fallback model", "Windows installer"],
+    runs: "Windows PC", made: "Python, Claude Haiku, Ollama" },
+  { id: "memodrop", name: "Memo Drop", colour: "blue", status: "soon", genre: "ANDROID", rating: "G", runtime: "5 SEC",
+    tagline: "Say it once. It lands in the right list.",
+    about: "Speak or type a memo on your phone. It syncs to the PC, where a local AI files it into the right project's to-do or ideas list. No cloud inbox, no reply needed. One log line comes back.",
+    features: ["Phone app has no internet permission", "Sorted by a local model", "Syncs with Syncthing", "Twice-daily tidy-up"],
+    runs: "Android + Windows PC", made: "Java, Python, Ollama" },
+  { id: "nightflip", name: "Night Flip Clock", colour: "coral", status: "preview", genre: "ANDROID", rating: "G", runtime: "ALL NIGHT",
+    tagline: "StandBy mode, for Android.",
+    about: "An ultra-dim bedside clock for an Android phone on a charging stand. Flip-clock faces, a red night look, weather and music controls, and the phone never has to leave portrait lock.",
+    features: ["Seven clock faces", "Red night look", "Weather + media", "Quick Settings tile", "Material You, Cupertino or Retro settings"],
+    runs: "Android 14+", made: "Kotlin, Jetpack Compose" },
+  { id: "emoji", name: "Insert Emoji", colour: "mint", status: "preview", genre: "ANDROID", rating: "G", runtime: "1 TAP",
+    tagline: "Emoji in. Words out.",
+    about: "An Android text action. Select text in any app, tap Emoji → Brackets, and every emoji turns into plain words like [Grinning Face Emoji]. Handy for screen readers, logs and systems that choke on emoji.",
+    features: ["Works in any app", "Custom tags too", "Read-only fields go to the clipboard", "Tiny and offline"],
+    runs: "Android", made: "Kotlin" }
+];
+const STICK = { released: ["NEW RELEASE", ""], preview: ["SNEAK PREVIEW", "s-preview"], soon: ["COMING SOON", "s-soon"], secret: ["TOP SECRET", "s-secret"] };
 
-  /* ---------- Pointer: shifts the vanishing point a little ---------- */
-  let aimX = 0, vx0 = 0, lastAim = -10;
-  addEventListener('pointermove', e => { aimX = (e.clientX / innerWidth - 0.5) * 2; lastAim = performance.now() / 1000; }, { passive: true });
-  addEventListener('deviceorientation', e => { if (e.gamma != null) { aimX = Math.max(-1, Math.min(1, e.gamma / 25)); lastAim = performance.now() / 1000; } });
+/* cover art, one small SVG scene each (colours are token classes) */
+const ART = {
+  redactor: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g class="a-float"><rect x="52" y="28" width="96" height="124" rx="4" class="cr"/>
+    ${[44, 58, 72, 86, 100, 114, 128].map((y, i) => `<rect x="62" y="${y}" width="${[70, 54, 76, 40, 66, 58, 48][i]}" height="5" rx="2" class="sv"/>${i % 2 ? "" : `<rect class="ik a-bar" style="animation-delay:${i * .25}s" x="60" y="${y - 3}" width="${[70, 54, 76, 40, 66, 58, 48][i] + 4}" height="11"/>`}`).join("")}</g>
+    <g transform="rotate(-14 100 140)"><rect x="54" y="126" width="92" height="26" rx="3" class="ln lco" style="stroke-width:4"/><text x="100" y="145" text-anchor="middle" font-size="11" class="co">CLASSIFIED</text></g></svg>`,
+  skydrift: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><circle cx="100" cy="128" r="46" class="gd" opacity=".9"/>
+    <g class="a-float2"><path d="M18 92q14-12 30 0z" class="cr" opacity=".8"/><path d="M140 70q16-14 34 0z" class="cr" opacity=".8"/></g>
+    <g class="a-float"><path d="M30 120h46l-8 14h-30z" class="ms"/><path d="M38 134l8 18 8-18z" class="dk"/><path d="M124 104h54l-10 16h-34z" class="ms"/><path d="M134 120l10 22 10-22z" class="dk"/>
+    <path d="M78 80l52-20-30 34-6-10z" class="wh"/><path d="M94 84l6 10 4-14z" class="sv"/></g>
+    <path d="M60 86q-24 6-46 0" class="ln lpk" stroke-dasharray="4 6" opacity=".8"/></svg>`,
+  pinball: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><path d="M40 20h120l12 170H28z" class="dk"/><path d="M40 20h120l12 170H28z" class="ln lgd"/>
+    <circle cx="80" cy="64" r="13" class="pk"/><circle cx="122" cy="58" r="13" class="bl"/><circle cx="102" cy="92" r="13" class="mt"/>
+    <circle cx="80" cy="64" r="6" class="wh"/><circle cx="122" cy="58" r="6" class="wh"/><circle cx="102" cy="92" r="6" class="wh"/>
+    <path d="M62 160l28 10" class="ln lwh" style="stroke-width:7"/><path d="M138 160l-28 10" class="ln lwh" style="stroke-width:7"/>
+    <g class="a-ball"><circle cx="100" cy="150" r="6" class="sv"/></g><text x="100" y="128" text-anchor="middle" font-size="10" class="gd a-pulse">TILT</text></svg>`,
+  firestick: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="30" y="40" width="140" height="88" rx="6" class="ik"/><rect x="36" y="46" width="128" height="76" rx="3" class="s2"/>
+    <rect x="46" y="58" width="30" height="20" rx="2" class="pk"/><rect x="84" y="58" width="30" height="20" rx="2" class="bl"/><rect x="122" y="58" width="30" height="20" rx="2" class="mt"/>
+    <g class="a-pulse"><rect x="58" y="88" width="84" height="22" rx="3" class="co"/><text x="100" y="103" text-anchor="middle" font-size="7" class="ik">NO ADS</text></g>
+    <rect x="90" y="128" width="20" height="10" class="ik"/><rect x="76" y="138" width="48" height="5" rx="2" class="ik"/>
+    <g transform="rotate(-24 150 160)" class="a-float"><rect x="138" y="132" width="24" height="56" rx="10" class="sv"/><circle cx="150" cy="146" r="7" class="ik"/><circle cx="150" cy="146" r="3" class="am"/></g></svg>`,
+  mypc: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g class="ln lmt" opacity=".9"><path d="M100 70L46 46M100 70L156 40M100 70L40 112M100 70L162 108M100 70L100 30"/></g>
+    ${[[46, 46], [156, 40], [40, 112], [162, 108], [100, 30]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="7" class="${["pk", "bl", "gd", "co", "am"][i]} a-pulse" style="animation-delay:${i * .3}s"/>`).join("")}
+    <rect x="66" y="56" width="68" height="50" rx="4" class="ik"/><rect x="71" y="61" width="58" height="40" rx="2" class="s2"/>
+    <path d="M76 90l10-10 8 6 12-14 10 8" class="ln lmt"/><rect x="92" y="106" width="16" height="10" class="ik"/><rect x="80" y="116" width="40" height="5" rx="2" class="ik"/>
+    <text x="100" y="150" text-anchor="middle" font-size="9" class="mt t-mono" style="font-size:14px">SCAN 100%</text></svg>`,
+  fitcoach: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="66" y="26" width="68" height="128" rx="10" class="ik"/><rect x="71" y="34" width="58" height="108" rx="4" class="s2"/>
+    <g class="a-rep"><rect x="80" y="104" width="40" height="7" rx="3" class="sv"/><rect x="74" y="96" width="9" height="23" rx="2" class="pk"/><rect x="117" y="96" width="9" height="23" rx="2" class="pk"/></g>
+    <text x="100" y="58" text-anchor="middle" font-size="8" class="bl">REPS</text><text x="100" y="82" text-anchor="middle" font-size="20" class="wh" id="repN">12</text>
+    <circle cx="100" cy="130" r="0" class="pk"/><path d="M86 132h28" class="ln lbl"/></svg>`,
+  hoarder: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="34" y="104" width="62" height="50" class="am"/><rect x="104" y="96" width="62" height="58" class="am"/><rect x="62" y="56" width="70" height="48" class="am"/>
+    <g class="ln" style="stroke:var(--b7-night);opacity:.4"><path d="M34 118h62M104 112h62M62 70h70"/></g>
+    <g class="a-float" transform="rotate(12 150 60)"><path d="M128 40h40v28h-40l-10-14z" class="gd"/><circle cx="129" cy="54" r="3" class="ik"/><text x="150" y="59" text-anchor="middle" font-size="10" class="ik">$$</text></g>
+    <text x="100" y="180" text-anchor="middle" font-size="8" class="cr">SOLD! SOLD! SOLD!</text></svg>`,
+  memodrop: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="32" y="30" width="54" height="96" rx="8" class="ik"/><rect x="36" y="38" width="46" height="80" rx="3" class="s2"/>
+    <circle cx="59" cy="78" r="12" class="pk"/><rect x="55" y="70" width="8" height="12" rx="4" class="wh"/>
+    <g class="a-drop"><g transform="translate(118 64)"><rect x="-14" y="-10" width="28" height="22" rx="2" class="cr"/><path d="M-9 -3h18M-9 3h12" class="ln" style="stroke:var(--b7-night);stroke-width:2"/></g></g>
+    <path d="M96 150h48l6 8h26v30H96z" class="bl"/><text x="138" y="178" text-anchor="middle" font-size="7" class="ik">TODO.md</text>
+    <path d="M88 60q20-30 28-6" class="ln lpk" stroke-dasharray="3 5"/></svg>`,
+  nightflip: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><circle cx="156" cy="36" r="16" class="cr"/><circle cx="164" cy="30" r="14" style="fill:var(--b7-night)"/>
+    ${[[30, 30], [60, 18], [96, 40], [40, 64], [130, 70]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="1.6" class="wh a-pulse" style="animation-delay:${i * .4}s"/>`).join("")}</svg>`,
+  emoji: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g class="a-float"><circle cx="100" cy="70" r="34" class="gd"/><circle cx="88" cy="62" r="5" class="ik"/><circle cx="112" cy="62" r="5" class="ik"/>
+    <path d="M82 80q18 18 36 0" class="ln" style="stroke:var(--b7-ink);stroke-width:5"/></g>
+    <path d="M100 112v14m-7-7l7 7 7-7" class="ln lwh"/>
+    <text x="100" y="146" text-anchor="middle" class="mt t-mono" style="font-size:15px">[Grinning Face</text><text x="100" y="162" text-anchor="middle" class="mt t-mono" style="font-size:15px">Emoji]</text></svg>`,
+  maudeos: ``
+};
 
-  /* ---------- Flight: pyramids on the grid ---------- */
-  const PYR = [];
-  const pr = rnd(77);
-  function spawn(p, zMin, zMax) {
-    p.s = 0.9 + pr() * 1.8;                               /* half the base width */
-    p.h = p.s * (1.15 + pr() * 0.5);
-    const side = pr() < 0.5 ? -1 : 1;
-    p.x = side * (p.s + 1.6 + pr() * 9) + camX;           /* keep a clear lane down the middle */
-    p.z = zMin + pr() * (zMax - zMin);
-    return p;
-  }
-  let camX = 0, dist = 0, lastT = 0, roll = 0;
-  for (let i = 0; i < 16; i++) PYR.push(spawn({}, 3, 46));
+function coverHTML(t) {
+  const [sTxt, sCls] = STICK[t.status];
+  const art = t.id === "maudeos"
+    ? `<div class="maude" role="img" aria-label="Maude, a fluffy blue creature, waving"><span class="bubble">HI! I'M MAUDE</span></div>
+       <div class="pitch"><b>MAUDE<br>OS</b>One chief of staff. A team of AI agents. Every folder in its place.</div>`
+    : t.id === "nightflip" ? ART.nightflip + `<div class="flip" aria-hidden="true"><span>0</span><span>0</span><span>0</span><span>0</span></div>` : ART[t.id];
+  return `<div class="cover" style="--acc:var(--b7-${t.colour})">
+      <div class="top"><span>B.SEVEN VIDEO</span><img src="/card/brand/b7-mark.svg" alt=""></div>
+      <div class="art">${art}</div>
+      <div class="meta"><h3>${esc(t.name)}</h3><p class="line">${esc(t.tagline)}</p>
+        <div class="foot"><span class="rating">${esc(t.rating)}</span><span>${esc(t.genre)}</span><span>HI-FI ⊙ STEREO</span></div></div>
+    </div><span class="sticker ${sCls}">${sTxt}</span>${t.status === "released" ? `<span class="price">$2<br>O/N</span>` : ""}`;
+}
+$("#tapes").innerHTML = TAPES.map(t => `<li class="${t.feature ? "feature" : ""}">
+  <button class="tape" data-id="${t.id}" aria-haspopup="dialog" aria-label="${esc(t.name)}: ${esc(t.tagline)}">
+    <span class="cassette" data-label="${esc(t.name.toUpperCase())}"></span>${coverHTML(t)}</button></li>`).join("");
 
-  /* ---------- Draw one frame ---------- */
-  let shoot = null, nextShoot = 4;
-  function frame(t) {
-    const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
-    if (!still && t - lastAim > 5) aimX = Math.sin(t * 0.13) * 0.6;   /* left alone, it drifts by itself */
-    const prevVx = vx0;
-    vx0 += (aimX - vx0) * Math.min(1, dt * 1.2);
-    const VX = W / 2;
-    const SPEED = still ? 0 : 2.4;
-    dist += SPEED * dt;
-    camX += vx0 * 3.2 * dt;                                /* steer left and right */
-    roll += (-(vx0 - prevVx) / Math.max(dt, 0.001) * 2.2 - vx0 * 3 - roll) * Math.min(1, dt * 2);
-    if (!still) { const tf = `rotate(${roll.toFixed(2)}deg) scale(1.08)`; cv.style.transform = gv.style.transform = tf; }
-    const ink = cur.ink, sunTop = cur['sun-top'], sunBot = cur['sun-bottom'];
-    paintSky();
-    cx.drawImage(sky, 0, 0);
-    gx.clearRect(0, 0, W, H);
-
-    /* stars */
-    if (cur.stars > 0.02) for (const s of stars) {
-      const a = cur.stars * (0.45 + 0.55 * Math.sin(t * s.s + s.p)) * (1 - s.y / HOR * 0.6);
-      if (a <= 0.05) continue;
-      cx.fillStyle = css(cur.white, a); cx.fillRect(s.x, s.y, 1, 1);
-      if (s.big && a > 0.5) { cx.fillStyle = css(cur.white, a * 0.4); cx.fillRect(s.x - 1, s.y, 3, 1); cx.fillRect(s.x, s.y - 1, 1, 3); }
-    }
-    /* a shooting star now and then */
-    if (!still && cur.stars > 0.3) {
-      if (!shoot && t > nextShoot) shoot = { x: W * (0.15 + Math.random() * 0.7), y: HOR * (0.05 + Math.random() * 0.3), t0: t };
-      if (shoot) {
-        const k = (t - shoot.t0) / 0.9;
-        if (k > 1) { shoot = null; nextShoot = t + 6 + Math.random() * 10; }
-        else for (let i = 0; i < 8; i++) {
-          cx.fillStyle = css(cur.white, (1 - i / 8) * (1 - k) * cur.stars);
-          cx.fillRect(shoot.x + k * 40 - i | 0, shoot.y + k * 14 - i * 0.35 | 0, 1, 1);
-        }
-      }
-    }
-
-    /* the striped sun */
-    const R = Math.round(Math.min(W * 0.3, H * 0.21) * cur.sunR);
-    const sunY = HOR + R * 0.25 - cur.sunH * (HOR - R * 1.4);
-    const scroll = still ? 0 : t * 3;
-    const stripeC = mix(cur['sky-2'], cur.ridge, 0.5);
-    for (let y = Math.floor(sunY - R); y < Math.min(sunY + R, HOR); y++) {
-      const dy = y + 0.5 - sunY, hw = Math.sqrt(Math.max(0, R * R - dy * dy));
-      if (hw < 0.5) continue;
-      const u = (y - (sunY - R)) / (Math.min(sunY + R, HOR) - (sunY - R));   /* 0 top .. 1 lowest visible row */
-      if (u > 0.35 && cur.sunR > 0.8) {                   /* stripes in the lower part (not on the moon) */
-        const gap = 1 + Math.floor((u - 0.35) / 0.65 * 3);
-        if (((Math.floor(y - sunY + scroll)) % 6 + 6) % 6 < gap) {
-          cx.fillStyle = css(stripeC, 0.85); cx.fillRect(Math.round(VX - hw), y, Math.round(hw * 2), 1);
-          continue;
-        }
-      }
-      cx.fillStyle = css(mix(sunTop, sunBot, u));
-      cx.fillRect(Math.round(VX - hw), y, Math.round(hw * 2), 1);
-      if (u < 0.42) { gx.fillStyle = css(mix(sunTop, sunBot, u), 0.35); gx.fillRect(Math.round(VX - hw), y, Math.round(hw * 2), 1); }
-    }
-
-    /* thin clouds drifting across the sun */
-    const cloudC = mix(cur['sky-2'], sunBot, 0.35);
-    for (const c of clouds) {
-      const x = ((c.x + (still ? 0 : t * c.v)) % (W + c.w * 2)) - c.w;
-      cx.fillStyle = css(cloudC, 0.85); cx.fillRect(x | 0, c.y, c.w | 0, 1);
-      cx.fillStyle = css(cloudC, 0.5); cx.fillRect(x + c.w * 0.2 | 0, c.y + 1, c.w * 0.6 | 0, 1);
-    }
-
-    /* mountains: far range, near range with a neon edge, a valley around the sun */
-    const off = ((Math.round(W * 0.3 + camX * 2) % (W * 0.6 | 0)) + (W * 0.6 | 0)) % (W * 0.6 | 0);
-    const farC = mix(cur.ridge, cur['sky-4'], 0.35), nearC = cur.ridge, edge = cur['ridge-edge'];
-    const valley = x => { const d = Math.abs(x - VX) / (W * 0.2); return 0.12 + 0.88 * Math.min(1, d * d); };
-    cx.fillStyle = css(farC);
-    for (let x = 0; x < W; x++) { const h = Math.round(ridgeFar[x + off] * H * 0.13 * valley(x)); cx.fillRect(x, HOR - h, 1, h); }
-    for (let x = 0; x < W; x++) {                          /* faint neon line along the far range */
-      const h = Math.round(ridgeFar[x + off] * H * 0.13 * valley(x));
-      cx.fillStyle = css(edge, 0.35); cx.fillRect(x, HOR - h, 1, 1);
-    }
-
-    /* the ground, a horizon glow, the sun's reflection */
-    const G = H - HOR;
-    const ground = cx.createLinearGradient(0, HOR, 0, H);
-    ground.addColorStop(0, css(mix(nearC, sunBot, 0.25)));
-    ground.addColorStop(0.25, css(mix(nearC, ink, 0.5)));
-    ground.addColorStop(1, css(ink));
-    cx.fillStyle = ground; cx.fillRect(0, HOR, W, G);
-    cx.fillStyle = css(sunBot, 0.9); cx.fillRect(0, HOR, W, 1);
-    gx.fillStyle = css(sunBot, 0.5); gx.fillRect(0, HOR, W, 1);
-    if (sunY - R < HOR) for (let i = 0; i < 9; i++) {
-      const y = HOR + 2 + i * Math.max(2, Math.round(G / 26)) ;
-      const w = R * (1.1 - i * 0.1) * (0.85 + 0.15 * Math.sin(t * 1.3 + i * 1.7)) * Math.min(1, Math.max(0, (HOR - (sunY - R)) / R));
-      if (w < 1) continue;
-      cx.fillStyle = css(mix(sunBot, sunTop, 0.2), 0.55 - i * 0.05);
-      cx.fillRect(Math.round(VX - w + Math.sin(t * 0.9 + i) * 1.5), y, Math.round(w * 2), 1);
-    }
-
-    /* the neon grid: one world unit per square, you fly over it */
-    const grid = cur.grid, camY = 0.8, F = G * 0.9 / camY;
-    const step = Math.max(0.25, Math.min(1, W * 0.22 * camY / G)), phase = (dist / step) % 1;   /* grid square size, smaller on tall phones */
-    let lastY = -1;
-    for (let i = Math.ceil(60 / step); i >= 0; i--) {      /* far to near, skip lines that would touch */
-      const z = (i + 1 - phase) * step; if (z < 0.3) continue;
-      const y = Math.round(HOR + camY * F / z);
-      if (y <= HOR + 1 || y >= H || y - lastY < 4) continue;
-      lastY = y;
-      const f = (y - HOR) / G, a = Math.min(1, f * 1.8);
-      cx.fillStyle = css(grid, 0.15 + 0.85 * a); cx.fillRect(0, y, W, 1);
-      if (f > 0.12) { gx.fillStyle = css(grid, 0.55 * a); gx.fillRect(0, y, W, 1); }
-    }
-    const k0 = Math.floor(camX / step) - 60, k1 = Math.floor(camX / step) + 60;
-    for (let k = k0; k <= k1; k++) {
-      const dx = k * step - camX;
-      if (Math.abs(dx) * (H - HOR) / camY > W * 4) continue;
-      for (let y = HOR + 1; y < H; y++) {
-        const xa = VX + dx * (y - HOR) / camY, xc = VX + dx * (y + 1 - HOR) / camY;
-        const x0 = Math.round(Math.min(xa, xc)), w = Math.max(1, Math.round(Math.abs(xc - xa)));
-        if (x0 >= W || x0 + w < 0) continue;
-        const f = (y - HOR) / G, a = Math.min(1, f * 1.8);
-        cx.fillStyle = css(grid, 0.15 + 0.85 * a); cx.fillRect(x0, y, w, 1);
-        if (f > 0.15) { gx.fillStyle = css(grid, 0.5 * a); gx.fillRect(x0, y, w, 1); }
-      }
-    }
-
-    /* pyramids: dark, back-lit by the sun, neon edges. Far ones fade into the haze */
-    for (const p of PYR) {
-      p.z -= SPEED * dt;
-      if (p.z + p.s < 0.4 || Math.abs(p.x - camX) > 22) spawn(p, 40, 48);
-    }
-    PYR.sort((a, b) => b.z - a.z);
-    const proj = (x, y, z) => [VX + (x - camX) * F / z, HOR + (camY - y) * F / z];
-    const haze = cur['sky-5'];
-    for (const p of PYR) {
-      const zn = p.z - p.s; if (zn < 0.25) continue;
-      const fog = Math.min(1, p.z / 46), fade = Math.min(1, (48 - p.z) / 6);
-      const NL = proj(p.x - p.s, 0, zn), NR = proj(p.x + p.s, 0, zn), A = proj(p.x, p.h, p.z);
-      const left = p.x > camX, FS = proj(p.x + (left ? -p.s : p.s), 0, p.z + p.s);
-      const front = mix(mix(cur.ridge, sunBot, 0.12), haze, fog * 0.75);
-      const sideC = mix(mix(cur.ridge, cur['sky-3'], 0.35), haze, fog * 0.75);
-      const edgeA = (1 - fog * 0.7) * fade;
-      cx.globalAlpha = fade;
-      cx.fillStyle = css(sideC); cx.beginPath(); cx.moveTo(...(left ? NL : NR)); cx.lineTo(...FS); cx.lineTo(...A); cx.closePath(); cx.fill();
-      cx.fillStyle = css(front); cx.beginPath(); cx.moveTo(...NL); cx.lineTo(...NR); cx.lineTo(...A); cx.closePath(); cx.fill();
-      cx.globalAlpha = 1;
-      cx.strokeStyle = css(edge, 0.9 * edgeA); cx.lineWidth = 1;
-      cx.beginPath(); cx.moveTo(...NL); cx.lineTo(...A); cx.lineTo(...NR); cx.moveTo(...A); cx.lineTo(...FS); cx.stroke();
-      gx.strokeStyle = css(edge, 0.8 * edgeA); gx.lineWidth = 1.5;
-      gx.beginPath(); gx.moveTo(...NL); gx.lineTo(...A); gx.lineTo(...NR); gx.stroke();
-    }
-  }
-
-  /* ---------- Loop ---------- */
-  let t0 = performance.now(), last = t0, running = true;
-  function loop(now) {
-    if (!running) return;
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (!still) ease(1 - Math.pow(0.4, dt));             /* about 2.5 s to settle */
-    frame((now - t0) / 1000);
-    requestAnimationFrame(loop);
-  }
-  document.addEventListener('visibilitychange', () => {
-    running = !document.hidden;
-    if (running) { last = performance.now(); requestAnimationFrame(loop); }
+/* tilt + glare under the pointer */
+document.querySelectorAll(".tape").forEach(el => {
+  el.addEventListener("pointermove", e => {
+    if (calm || e.pointerType !== "mouse") return;
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    el.style.setProperty("--ry", (x * 16).toFixed(1) + "deg"); el.style.setProperty("--rx", (-y * 12).toFixed(1) + "deg");
+    el.querySelector(".cover").style.setProperty("--gx", (x * 60).toFixed(0) + "%");
   });
-  addEventListener('resize', resize);
-  resize();
-  setTime(3);                                              /* open at night ... */
-  if (still) { setTime(0); snap(); frame(0); }
-  else { setTimeout(() => setTime(0), 900); requestAnimationFrame(loop); }   /* ... then the sun comes up */
-
-  /* tap the sky or the STAGE label to change the time of day; T key too */
-  screenEl.addEventListener('click', e => { if (e.target.closest('#coin, #hi, #p2, #games, #menu')) return; setTime(timeIdx + 1); if (still) frame(0); });
-  addEventListener('keydown', e => { if (e.key === 't' || e.key === 'T') { setTime(timeIdx + 1); if (still) frame(0); } });
-
-  /* ---------- Music: a coin blip, then a slow synth groove made live in the browser ---------- */
-  let ac = null, master = null, playing = false, timer = null, nextBeat = 0, beat = 0;
-  const BPM = 82, SPB = 60 / BPM;
-  const CHORDS = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 64]];   /* Am7 Fmaj7 Cmaj7 G6 */
-  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-  function voice(type, f, at, dur, gain, dest, attack = 0.02) {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.value = f;
-    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + attack);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-    o.connect(g).connect(dest); o.start(at); o.stop(at + dur + 0.05);
-    return o;
-  }
-  function setupAudio() {
-    ac = new (window.AudioContext || window.webkitAudioContext)();
-    master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = 2;
-    const lfo = ac.createOscillator(), lfoG = ac.createGain(); lfo.frequency.value = 0.07; lfoG.gain.value = 600;
-    lfo.connect(lfoG).connect(lp.frequency); lfo.start();
-    lp.connect(master);
-    const dly = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain();
-    dly.delayTime.value = SPB * 0.75; fb.gain.value = 0.38; wet.gain.value = 0.45;
-    dly.connect(fb).connect(dly); dly.connect(wet).connect(master);
-    setupAudio.pad = lp; setupAudio.echo = dly;
-  }
-  function schedule() {
-    while (nextBeat < ac.currentTime + 0.25) {
-      const bar = Math.floor(beat / 4), b = beat % 4, ch = CHORDS[Math.floor(bar / 2) % 4];
-      if (beat % 8 === 0) for (const m of ch) for (const d of [-6, 6])          /* pad: two detuned saws per note */
-        voice('sawtooth', hz(m) * Math.pow(2, d / 1200), nextBeat, SPB * 8.4, 0.022, setupAudio.pad, 1.6);
-      voice('sine', hz(ch[0] - 12), nextBeat, SPB * 0.9, b === 0 ? 0.16 : 0.09, master, 0.01);   /* soft bass pulse */
-      for (let h = 0; h < 2; h++) {                                                              /* gentle arpeggio */
-        const n = ch[(beat * 2 + h) % 4] + 12, at = nextBeat + h * SPB / 2;
-        if ((beat * 2 + h) % 3 !== 2) voice('triangle', hz(n), at, SPB * 0.6, 0.035, setupAudio.echo, 0.005), voice('triangle', hz(n), at, SPB * 0.6, 0.03, master, 0.005);
-      }
-      nextBeat += SPB; beat++;
-    }
-  }
-  function coinBlip() {
-    const at = ac.currentTime + 0.02;
-    voice('square', 988, at, 0.09, 0.06, ac.destination, 0.003);
-    voice('square', 1319, at + 0.08, 0.45, 0.06, ac.destination, 0.003);
-  }
-  coinBtn.addEventListener('click', e => {
-    e.stopPropagation();
-    if (!ac) setupAudio();
-    if (!playing) {
-      ac.resume(); coinBlip();
-      playing = true; coinBtn.classList.add('on'); coinBtn.innerHTML = '<span class="ic">❚❚</span> ' + E(site.coin.playing);
-      master.gain.cancelScheduledValues(ac.currentTime);
-      master.gain.setValueAtTime(master.gain.value, ac.currentTime); master.gain.linearRampToValueAtTime(0.7, ac.currentTime + 3);
-      nextBeat = ac.currentTime + 0.6; beat = 0;
-      schedule(); timer = setInterval(schedule, 100);
-    } else {
-      playing = false; coinBtn.classList.remove('on'); coinBtn.innerHTML = '<span class="ic">▶</span> ' + E(site.coin.paused);
-      clearInterval(timer);
-      master.gain.cancelScheduledValues(ac.currentTime);
-      master.gain.setValueAtTime(master.gain.value, ac.currentTime); master.gain.linearRampToValueAtTime(0, ac.currentTime + 0.8);
-    }
-  });
+  el.addEventListener("pointerleave", () => { el.style.setProperty("--ry", "0deg"); el.style.setProperty("--rx", "0deg"); });
+  el.addEventListener("click", () => openTape(el.dataset.id));
 });
+
+/* ---------- Maude waves (3D-rendered sprite sheet, 24 frames) ---------- */
+const maudeEls = [];
+function maudeInit(el) {
+  el.style.backgroundImage = "url(/img/maude-wave.webp)";
+  const st = { f: 0, waving: 0, el, bub: el.querySelector(".bubble") };
+  maudeEls.push(st); return st;
+}
+maudeInit($("#tapes .maude"));
+let maudeClock = 0, nextWave = 1.2;
+function maudeTick(dt) {
+  maudeClock += dt;
+  for (const m of maudeEls) {
+    if (!m.waving && maudeClock > nextWave) { m.waving = 2; m.f = 0; m.bub?.classList.add("on"); }
+    if (m.waving) {
+      m.f += dt * 20;
+      if (m.f >= 24) { m.f = 0; if (--m.waving === 0) { m.bub?.classList.remove("on"); nextWave = maudeClock + 4 + Math.random() * 3; } }
+    }
+    m.el.style.backgroundPosition = `${(Math.floor(m.f) / 23) * 100}% 0`;
+  }
+}
+document.querySelector(".feature .tape").addEventListener("pointerenter", () => { nextWave = 0; });
+
+/* ---------- live flip clock on its tape ---------- */
+const flips = [...document.querySelectorAll(".flip span")];
+let lastHM = "";
+function flipTick() {
+  const d = new Date(), hm = String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0");
+  if (hm === lastHM) return;
+  flips.forEach((s, i) => { if (s.textContent !== hm[i]) { s.textContent = hm[i]; if (!calm && lastHM) { s.classList.remove("go"); void s.offsetWidth; s.classList.add("go"); } } });
+  lastHM = hm;
+}
+
+/* FitCoach rep counter */
+let reps = 12, repT = 0;
+function repTick(dt) { repT += dt; if (repT > 1.8) { repT = 0; reps = reps >= 15 ? 8 : reps + 1; const n = document.getElementById("repN"); if (n) n.textContent = reps; } }
+
+/* ---------- the player ---------- */
+const player = $("#player");
+function openTape(id) {
+  const t = TAPES.find(x => x.id === id); if (!t) return;
+  player.style.setProperty("--acc", `var(--b7-${t.colour})`);
+  $("#pBody").innerHTML = `
+    <div class="cover-wrap" style="position:relative">${coverHTML({ ...t, feature: false })}</div>
+    <div><h2 id="pTitle">${esc(t.name)}</h2><p class="tag">${esc(t.tagline)}</p><p>${esc(t.about)}</p>
+      <dl><dt>Genre</dt><dd>${esc(t.genre)}</dd><dt>Runs on</dt><dd>${esc(t.runs)}</dd><dt>Running time</dt><dd>${esc(t.runtime)}</dd><dt>Status</dt><dd>${STICK[t.status][0]}</dd></dl>
+      <ul>${t.features.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
+      <p class="credits">Made with ${esc(t.made)}. Rated ${esc(t.rating)}. A b.seven production.</p></div>`;
+  const mini = $("#pBody .maude"); if (mini) maudeInit(mini).waving = 2;
+  player.showModal(); glitch();
+  history.replaceState(null, "", "#tape-" + id);
+}
+function closePlayer() { if (player.open) player.close(); }
+$("#eject").onclick = closePlayer;
+player.addEventListener("click", e => { if (e.target === player) closePlayer(); });
+player.addEventListener("close", () => { maudeEls.length = 1; history.replaceState(null, "", location.pathname); });
+if (/^#tape-/.test(location.hash)) openTape(location.hash.slice(6));
+
+/* ---------- VCR on-screen display ---------- */
+const osdBL = $(".osd.bl"), osdMode = $("#osdMode"), osdCount = $("#osdCount"), osdClock = $("#osdClock"), osdDate = $("#osdDate");
+const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+let tape = 0, lastY = scrollY, mode = "";
+$("#yr").textContent = new Date().getFullYear();
+function osdTick(dt) {
+  const y = scrollY, v = (y - lastY) / Math.max(dt, .001); lastY = y;
+  const m = rewinding ? "◀◀ REW" : v > 900 ? "▶▶ FF" : v < -900 ? "◀◀ REW" : player.open ? "▶ PLAY" : "PLAY ▶";
+  if (m !== mode) { osdMode.textContent = m; mode = m; }
+  tape = Math.max(0, tape + dt * (m.startsWith("◀") ? -8 : m.startsWith("▶▶") ? 8 : 1));
+  const s = Math.floor(tape);
+  osdCount.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  osdBL.classList.toggle("off", y > innerHeight * 0.5);
+  const d = new Date(), h = d.getHours();
+  osdClock.textContent = `${h < 12 ? "AM" : "PM"} ${(h % 12) || 12}:${String(d.getMinutes()).padStart(2, "0")}`;
+  osdDate.textContent = `${MON[d.getMonth()]}.${String(d.getDate()).padStart(2, "0")} 1987`;
+}
+
+/* ---------- tape noise ---------- */
+const nz = $("#noise"), nx = nz.getContext("2d"), nimg = nx.createImageData(nz.width, nz.height);
+function noiseTick() {
+  const a = nimg.data;
+  for (let i = 0; i < a.length; i += 4) { const v = Math.random() * 255; a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; }
+  nx.putImageData(nimg, 0, 0);
+}
+
+/* ---------- glitch on chapter titles as they roll in ---------- */
+let glitchUntil = 0;
+function glitch() { glitchUntil = performance.now() + 350; }
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove("glitch"); void e.target.offsetWidth; e.target.classList.add("glitch"); glitch(); } }), { threshold: .6 });
+document.querySelectorAll(".chapter").forEach(c => io.observe(c));
+
+/* ---------- rewind button ---------- */
+let rewinding = false;
+$("#rewind").onclick = () => {
+  if (calm) { scrollTo(0, 0); return; }
+  rewinding = true; document.body.classList.add("rewinding");
+  const start = scrollY, t0 = performance.now(), dur = Math.min(1800, 500 + start / 4);
+  document.documentElement.style.scrollBehavior = "auto";
+  (function step(now) {
+    const k = Math.min(1, (now - t0) / dur), e = k * k * (3 - 2 * k);
+    scrollTo(0, start * (1 - e));
+    if (k < 1) requestAnimationFrame(step);
+    else { rewinding = false; document.body.classList.remove("rewinding"); document.documentElement.style.scrollBehavior = ""; glitch(); }
+  })(t0);
+};
+
+/* ---------- ticker: things I do (from the card) ---------- */
+$("#ticker").innerHTML = ["BESPOKE APPS", "PYTHON AUTOMATION", "RETRO GAMING", "HOME LAB TINKERING", "ALTERNATIVE GARDENING", "UNIVERSE PONDERING", "PRO BASKETBALL WATCHING", "A LISTENING EAR"]
+  .map(s => `${s}<i>★</i>`).join("");
+
+/* ---------- showroom: only animate while it can be seen ---------- */
+const frame = $("#showroomFrame");
+new IntersectionObserver(([e]) => frame.contentWindow?.postMessage({ b7showroom: e.isIntersecting ? "play" : "pause" }, location.origin), { threshold: .05 }).observe(frame);
+
+/* ---------- one loop for all the little things ---------- */
+let last = performance.now(), nAcc = 0;
+function loop(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  osdTick(dt);
+  if (!calm) { nAcc += dt; if (nAcc > 1 / 24) { nAcc = 0; noiseTick(); } maudeTick(dt); repTick(dt); }
+  flipTick();
+  hero?.tick(dt, now);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- the 3D hero (falls back to the CSS sky if WebGL fails) ---------- */
+let hero = null;
+try { hero = (await import("./js/hero3d.js")).start($("#hero3d"), tok, { calm, glitchUntil: () => glitchUntil }); }
+catch (e) { console.warn("3D hero off:", e.message); }
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
