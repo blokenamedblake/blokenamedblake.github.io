@@ -80,9 +80,9 @@ class App {
   }
 
   addLights() {
-    const hemi = new THREE.HemisphereLight(0xfff6e6, 0x4d4030, 0.6);
+    const hemi = new THREE.HemisphereLight(0xdfe9ff, 0x5a4a30, 0.7);
     this.scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff0d8, 2.3);
+    const sun = new THREE.DirectionalLight(0xffe4bf, 2.5);
     sun.position.set(-380, 700, 320);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);

@@ -21,6 +21,19 @@ const h = (tag, attrs = {}, ...kids) => {
 const money = (p) => (p == null ? '' : '$' + p.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
+// v1.10: full screen in any browser tab (the Start tap counts as the user's go-ahead);
+// skipped when it already runs from the Home Screen icon
+function goFullscreen() {
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  const d = document.documentElement;
+  if (standalone || document.fullscreenElement || document.webkitFullscreenElement) return;
+  try {
+    const req = d.requestFullscreen || d.webkitRequestFullscreen;
+    const p = req && req.call(d, { navigationUI: 'hide' });
+    if (p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
+  } catch (e) {}
+}
+
 export class UI {
   constructor(app) {
     this.app = app;
@@ -33,6 +46,7 @@ export class UI {
     const app = this.app;
     // splash
     $('#start').addEventListener('click', async () => {
+      goFullscreen();
       $('#splash').classList.add('gone');
       try {
         await app.audio.start();
