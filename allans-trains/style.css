@@ -215,3 +215,12 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 @media (orientation: portrait) {
   #splash { background-position: center, 30% 30%, center; }
 }
+/* v1.10: the railway is landscape only */
+#rotate { display: none; }
+@media (orientation: portrait) {
+  #rotate { display: flex; position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(rgba(14,22,16,.55), rgba(14,22,16,.9)), url('title-1076.jpg?v=1.10') 30% 30% / cover, #1f3326; color: #efe6cc; text-align: center; }
+  #rotate .rot-icon { font-size: 120px; line-height: 1; animation: rot 2.4s ease-in-out infinite; }
+  #rotate p { font: 700 44px Georgia, serif; color: var(--brass2, #e2c05a); margin: 24px 20px 0; }
+}
+@keyframes rot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }

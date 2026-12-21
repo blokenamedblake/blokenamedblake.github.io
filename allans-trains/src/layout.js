@@ -583,27 +583,27 @@ export function buildLayout(scene, T) {
     pa.setXYZ(i, x * k, y * k, z * k);
   }
   canopyGeo.computeVertexNormals();
-  const CL = 6;
-  const canopies = new THREE.InstancedMesh(canopyGeo, new THREE.MeshStandardMaterial({ roughness: 1, map: foliageTex() }), trees.length * CL);
+  const CL = 10;
+  const canopies = new THREE.InstancedMesh(canopyGeo, new THREE.MeshStandardMaterial({ roughness: 1, map: foliageTex(), alphaTest: 0.45, side: THREE.DoubleSide }), trees.length * CL);
   const greens = TT.greens.map((c) => new THREE.Color(c));
   trees.forEach(([x, z, k, y0], i) => {
     const h = TT.height * k;
-    trunks.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, y0, z), new THREE.Quaternion(), new THREE.Vector3(k, h, k)));
+    trunks.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, y0, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.16, 0, (R() - 0.5) * 0.16)), new THREE.Vector3(k, h, k)));
     // gums carry their foliage in loose clumps, with sky showing through
     const base = greens[Math.floor(R() * greens.length)];
     for (let j = 0; j < CL; j++) {
-      const a = R() * 6.28, rr = (1.5 + R() * 4.5) * k * TT.spread;
+      const a = R() * 6.28, rr = (1.2 + R() * 5.0) * k * TT.spread;
       const ox = Math.cos(a) * rr, oz = Math.sin(a) * rr, oy = h * (0.62 + R() * 0.45);
-      const sc3 = (1.7 + R() * 1.6) * k;
-      canopies.setMatrixAt(i * CL + j, new THREE.Matrix4().compose(new THREE.Vector3(x + ox, y0 + oy, z + oz), new THREE.Quaternion().setFromEuler(new THREE.Euler(R(), R() * 6, R())), new THREE.Vector3(sc3, sc3 * 0.6, sc3)));
+      const sc3 = (1.5 + R() * 1.4) * k;
+      canopies.setMatrixAt(i * CL + j, new THREE.Matrix4().compose(new THREE.Vector3(x + ox, y0 + oy, z + oz), new THREE.Quaternion().setFromEuler(new THREE.Euler(R(), R() * 6, R())), new THREE.Vector3(sc3, sc3 * 0.5, sc3)));
       canopies.setColorAt(i * CL + j, base.clone().offsetHSL((R() - 0.5) * 0.03, 0, (R() - 0.5) * 0.08).multiplyScalar(1.5));
     }
   });
-  const branches = new THREE.InstancedMesh(trunkGeo, trunks.material, trees.length * 2);
+  const branches = new THREE.InstancedMesh(trunkGeo, trunks.material, trees.length * 3);
   trees.forEach(([x, z, k, y0], i) => {
-    for (let j = 0; j < 2; j++) {
+    for (let j = 0; j < 3; j++) {
       const a = R() * 6.28;
-      branches.setMatrixAt(i * 2 + j, new THREE.Matrix4().compose(new THREE.Vector3(x, y0 + TT.height * k * 0.45, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6)), new THREE.Vector3(k * 0.5, TT.height * k * 0.5, k * 0.5)));
+      branches.setMatrixAt(i * 3 + j, new THREE.Matrix4().compose(new THREE.Vector3(x, y0 + TT.height * k * 0.45, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6)), new THREE.Vector3(k * 0.5, TT.height * k * 0.5, k * 0.5)));
     }
   });
   branches.castShadow = true;
@@ -658,7 +658,7 @@ export function buildLayout(scene, T) {
 
   // grass tufts: scattered over the paddocks and along the ballast shoulders
   const tuftSpots = [];
-  for (let i = 0, n = 0; i < 9000 && n < 2200; i++) {
+  for (let i = 0, n = 0; i < 14000 && n < 3600; i++) {
     const x = (R() * 2 - 1) * (BOARD.hx - 4), z = (R() * 2 - 1) * (BOARD.hz - 4);
     if (!free(x, z, 6)) continue;
     tuftSpots.push([x, hillHeight(hill, x, z), z, 0.8 + R() * 0.9]);

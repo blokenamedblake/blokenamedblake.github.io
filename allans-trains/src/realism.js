@@ -183,7 +183,7 @@ export function grassTufts(spots) {
   g.computeVertexNormals();
   const im = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), spots.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-  const tints = [0xffffff, 0xe8f0d0, 0xfff0c8, 0xd8e0c0].map((c) => new THREE.Color(c));
+  const tints = [0xffffff, 0xe8f0d0, 0xfff0c8, 0xd8e0c0, 0xf4e0a8, 0xc8d8a8].map((c) => new THREE.Color(c));
   spots.forEach(([x, y, z, k], i) => {
     q.setFromAxisAngle(up, R() * 6.28);
     m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(k, k * (0.8 + R() * 0.5), k));
@@ -198,14 +198,15 @@ export function grassTufts(spots) {
 let foliage = null;
 export function foliageTex() {
   if (foliage) return foliage;
+  // v1.10: lacy leaf dabs on a clear background, so sky shows through the clumps
   foliage = tex(256, 256, (c, w, h) => {
-    c.fillStyle = '#7f8a66';
-    c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 3500; i++) {
+    c.clearRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) {
       const v = R();
-      c.fillStyle = v < 0.35 ? 'rgba(40,48,28,.55)' : v < 0.7 ? 'rgba(160,170,120,.45)' : 'rgba(95,108,70,.6)';
+      c.fillStyle = v < 0.3 ? 'rgba(52,62,36,1)' : v < 0.65 ? 'rgba(128,138,96,1)' : 'rgba(92,104,66,1)';
       c.beginPath();
-      c.arc(R() * w, R() * h, 0.8 + R() * 3.2, 0, Math.PI * 2);
+      // gum leaves: narrow, hanging ellipses
+      c.ellipse(R() * w, R() * h, 0.8 + R() * 1.4, 2.2 + R() * 3.2, (R() - 0.5) * 0.9, 0, Math.PI * 2);
       c.fill();
     }
   }, [2, 2]);
