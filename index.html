@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0F">
 <title>b.seven</title>
-<meta name="description" content="b.seven: apps, automation and other useful mischief. Press play.">
+<meta name="description" content="b.seven: apps, automation and other useful mischief.">
 <link rel="icon" href="/card/brand/b7-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
@@ -13,11 +13,6 @@
 <link rel="stylesheet" href="/card/brand/b7-tokens.css?v=2612151900">
 <script src="/js/site.js?v=2612151900"></script>
 <style>
-  :root {
-    --vcr: var(--b7-vcr, #1f2fa8);           /* VCR "blue screen". Fallback only: add --b7-vcr to tokens to change it. */
-    --osd: var(--b7-white, #fff);
-    --shelf: var(--b7-surface, #101018);
-  }
   * { box-sizing: border-box; }
   html { background: var(--b7-ink, #0B0B0F); scroll-behavior: smooth; }
   body { margin: 0; color: var(--b7-text-soft, #C0C4CC); font: var(--b7-text-md, 1.25rem)/1.35 var(--b7-font-body, monospace);
@@ -25,34 +20,6 @@
   a { color: inherit; }
   :focus-visible { outline: 3px solid var(--b7-gold, #FFD23F); outline-offset: 3px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-
-  /* ================= VHS LAYER (over everything, never catches clicks) ================= */
-  .vhs { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
-  .vhs .scan { position: absolute; inset: 0; opacity: var(--b7-scanlines, .22);
-               background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / .55) 2px 3px); }
-  .vhs canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .07; mix-blend-mode: screen; image-rendering: pixelated; }
-  .vhs .vig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / .55) 100%); }
-  .vhs .track { position: absolute; left: 0; right: 0; height: 9vh; top: -12vh; opacity: .0;
-                background: linear-gradient(to bottom, transparent, rgb(255 255 255 / .06) 30%, rgb(255 255 255 / .14) 48%, rgb(0 0 0 / .25) 52%, transparent);
-                backdrop-filter: blur(1.2px) saturate(1.6); animation: track 11s linear infinite 3s; }
-  @keyframes track { 0% { top: -12vh; opacity: 0 } 4% { opacity: 1 } 30% { top: 105vh; opacity: 1 } 31%, 100% { top: 105vh; opacity: 0 } }
-
-  /* the on-screen display of a 1980s VCR */
-  .osd { position: fixed; z-index: 51; pointer-events: none; font: clamp(1.3rem, 3.2vw, 2.1rem)/1 var(--b7-font-mono, monospace); color: var(--osd);
-         text-shadow: 2px 2px 0 rgb(0 0 0 / .8), var(--b7-chroma, -2px 0 0 #F0508C, 2px 0 0 #2FB4D6); letter-spacing: .06em; }
-  .osd.tl { top: max(14px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); }
-  .osd.tr { top: max(14px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); text-align: right; }
-  .osd.bl { bottom: max(14px, env(safe-area-inset-bottom)); left: max(18px, env(safe-area-inset-left)); font-size: clamp(1.05rem, 2.4vw, 1.5rem); }
-  .osd.bl { transition: opacity .4s; } .osd.bl.off { opacity: 0; }
-  .osd .blink { animation: blink 1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: 0 } }
-
-  /* first second: the tape loads */
-  .boot { position: fixed; inset: 0; z-index: 60; background: var(--vcr); display: grid; place-items: center; pointer-events: none;
-          font: clamp(1.6rem, 5vw, 3rem) var(--b7-font-mono, monospace); color: var(--osd); text-shadow: 2px 2px 0 rgb(0 0 0 / .5);
-          animation: boot 1.5s steps(1) forwards; }
-  .boot::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgb(255 255 255 / .05) 0 1px, transparent 1px 3px); }
-  @keyframes boot { 0% { opacity: 1 } 70% { opacity: 1; filter: none } 78% { opacity: 1; filter: contrast(3) hue-rotate(90deg); transform: skewX(14deg) } 86% { opacity: .6; transform: translateY(-6vh) } 100% { opacity: 0; visibility: hidden } }
 
   /* ================= HERO: 3D logo over a synthwave horizon ================= */
   .hero { position: relative; height: 100svh; min-height: 560px; overflow: hidden; isolation: isolate; }
@@ -93,30 +60,12 @@
   .btn.pink { background: var(--b7-pink, #F0508C); color: var(--b7-white, #fff); }
   .btn.gold { background: var(--b7-gold, #FFD23F); }
 
-  /* ================= SECTIONS ================= */
+  /* ================= PROJECTS ================= */
   section { position: relative; padding: clamp(56px, 9vh, 110px) clamp(14px, 4vw, 48px); }
   .chapter { text-align: center; margin: 0 auto clamp(24px, 4vh, 44px); }
   .chapter small { display: block; font: clamp(1.1rem, 2.4vw, 1.4rem) var(--b7-font-mono, monospace); color: var(--b7-blue, #2FB4D6); letter-spacing: .3em; margin-bottom: 10px; }
-  .chapter h2 { margin: 0; font: clamp(1.3rem, 4.6vw, 2.8rem)/1.2 var(--b7-font-display, monospace); color: var(--b7-white, #fff); text-transform: uppercase;
-                text-shadow: var(--b7-chroma, -2px 0 0 #F0508C, 2px 0 0 #2FB4D6), 0 0 22px color-mix(in srgb, var(--b7-pink, #F0508C) 50%, transparent); }
   .chapter p { margin: 12px auto 0; max-width: 60ch; }
-  .chapter.glitch h2 { animation: glitch .5s steps(2) 1; }
-  @keyframes glitch { 0% { transform: translateX(-12px) skewX(20deg); filter: hue-rotate(90deg) } 50% { transform: translateX(8px) skewX(-10deg) } 100% { transform: none; filter: none } }
-
-  /* Showroom on a CRT telly */
-  #showroom { background: linear-gradient(to bottom, var(--b7-ink, #0B0B0F), var(--b7-night, #1B1435) 60%, var(--b7-ink, #0B0B0F)); }
-  .tv { width: min(1180px, 100%); margin: 0 auto; padding: clamp(10px, 2vw, 26px); border-radius: clamp(18px, 3vw, 38px);
-        background: var(--b7-bezel, linear-gradient(145deg, #2A2A2A, #0D0D0D)); box-shadow: 0 0 0 2px var(--b7-bezel-ring, #333), var(--b7-shadow-soft, none), 0 0 70px -20px var(--b7-blue, #2FB4D6); }
-  .tv .glass { position: relative; border-radius: clamp(12px, 2.4vw, 30px) / clamp(16px, 3vw, 40px); overflow: hidden; background: var(--b7-crt, #02080C); }
-  .tv iframe { display: block; width: 100%; height: min(78svh, 760px); min-height: 520px; border: 0; }
-  .tv .glass::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-                      box-shadow: inset 0 0 60px rgb(0 0 0 / .8); background: radial-gradient(ellipse at 30% 10%, rgb(255 255 255 / .07), transparent 40%); }
-  .tv .knobs { display: flex; justify-content: space-between; align-items: center; padding: 10px 6px 0; font: .55rem var(--b7-font-display, monospace); color: var(--b7-silver, #C0C4CC); }
-  .tv .knobs i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-left: 10px; background: var(--b7-bezel-ring, #333); box-shadow: inset 0 0 0 3px var(--b7-bezel-2, #0D0D0D); vertical-align: middle; }
-  .tv .knobs i.on { background: var(--b7-coral, #FF7A6B); box-shadow: 0 0 8px var(--b7-coral, #FF7A6B); }
-
-  /* ================= THE TAPE SHELF ================= */
-  #shelf { background:
+  #projects { background:
       radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--b7-pink, #F0508C) 16%, transparent), transparent 60%),
       linear-gradient(to bottom, var(--b7-ink, #0B0B0F), var(--b7-night, #1B1435)); }
   .neon-sign { display: inline-block; padding: 10px 22px 12px; border: 3px solid var(--b7-pink, #F0508C); border-radius: 14px; color: var(--b7-pink-light, #FFC0D8);
@@ -130,21 +79,15 @@
                      background: linear-gradient(to bottom, var(--b7-dusk, #4A2C6E), var(--b7-night, #1B1435)); box-shadow: 0 10px 18px -6px rgb(0 0 0 / .8); }
   .shelf li.feature { grid-column: span 2; }
 
-  .tape { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  .tile { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
           transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s var(--b7-ease, ease); }
-  .tape .cassette { position: absolute; left: 7%; right: 7%; top: 2%; height: 40%; border-radius: 6px; z-index: 0;
-                    background: linear-gradient(var(--b7-bezel-2, #0D0D0D), var(--b7-bezel-1, #2A2A2A)); box-shadow: inset 0 0 0 2px var(--b7-bezel-ring, #333);
-                    transition: transform .45s var(--b7-ease-pop, ease); }
-  .tape .cassette::before { content: attr(data-label); position: absolute; left: 10%; right: 10%; top: 10%; padding: 4px 6px; border-radius: 2px;
-                            background: var(--b7-cream, #F6E9D2); color: var(--b7-ink, #0B0B0F); font: .5rem/1.4 var(--b7-font-display, monospace); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tape:hover .cassette, .tape:focus-visible .cassette { transform: translateY(-34%); }
   .cover { position: relative; z-index: 1; aspect-ratio: 13.5 / 19; border-radius: 4px 4px 3px 3px; overflow: hidden; display: flex; flex-direction: column;
-           background: var(--b7-ink, #0B0B0F); color: var(--b7-white, #fff);
+           background: var(--b7-ink, #0B0B0F); color: var(--b7-white, #fff); transition: transform .3s var(--b7-ease-pop, ease);
            box-shadow: 0 0 0 1px rgb(255 255 255 / .06), 8px 10px 0 -2px rgb(0 0 0 / .55), 0 18px 30px -12px rgb(0 0 0 / .9); }
+  .tile:hover .cover, .tile:focus-visible .cover { transform: translateY(-6px); }
   .feature .cover { aspect-ratio: 27 / 19; }
-  .cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;                          /* plastic sleeve glare + wear */
-                  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .18) calc(30% + var(--gx, 0%)), transparent calc(42% + var(--gx, 0%))),
-                              repeating-linear-gradient(90deg, rgb(255 255 255 / .015) 0 1px, transparent 1px 3px); }
+  .cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;   /* glossy glare */
+                  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .16) calc(30% + var(--gx, 0%)), transparent calc(42% + var(--gx, 0%))); }
   .cover .top { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: var(--acc); color: var(--b7-ink, #0B0B0F);
                 font: .48rem/1 var(--b7-font-display, monospace); letter-spacing: .06em; }
   .cover .top img { width: 14px; height: 14px; }
@@ -160,18 +103,15 @@
   .cover h3 { margin: 0 0 4px; font: clamp(.62rem, 1.4vw, .8rem)/1.3 var(--b7-font-display, monospace); text-transform: uppercase; color: var(--b7-white, #fff);
               text-shadow: 2px 2px 0 color-mix(in srgb, var(--acc) 80%, transparent); }
   .cover .line { margin: 0; font-size: 1.08rem; line-height: 1.1; color: var(--b7-silver, #C0C4CC); }
-  .cover .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font: .42rem var(--b7-font-display, monospace); color: var(--b7-text-faint, #8C86A3); }
-  .cover .rating { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; color: var(--b7-gold, #FFD23F); font-size: .5rem; }
+  .cover .foot { margin-top: 8px; font: .42rem var(--b7-font-display, monospace); color: var(--b7-text-faint, #8C86A3); letter-spacing: .08em; }
   .sticker { position: absolute; z-index: 2; right: -6px; top: 26px; padding: 6px 10px 5px; transform: rotate(8deg);
              font: .48rem/1 var(--b7-font-display, monospace); color: var(--b7-ink, #0B0B0F); background: var(--b7-gold, #FFD23F);
              box-shadow: 2px 2px 0 rgb(0 0 0 / .5); clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); }
-  .sticker.s-preview { background: var(--b7-mint, #5EFFC4); }
-  .sticker.s-soon { background: var(--b7-coral, #FF7A6B); }
+  .sticker.s-testing { background: var(--b7-mint, #5EFFC4); }
+  .sticker.s-building { background: var(--b7-coral, #FF7A6B); }
   .sticker.s-secret { background: var(--b7-silver, #C0C4CC); }
-  .price { position: absolute; z-index: 2; left: 8px; top: 34px; padding: 5px 7px; border-radius: 50%; aspect-ratio: 1; display: grid; place-items: center;
-           font: .4rem/1.2 var(--b7-font-display, monospace); text-align: center; color: var(--b7-white, #fff); background: var(--b7-pink, #F0508C); transform: rotate(-12deg); box-shadow: 2px 2px 0 rgb(0 0 0 / .5); }
 
-  /* the feature tape: MaudeOS + Maude herself */
+  /* the feature tile: MaudeOS + Maude herself */
   .feature .art { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
   .maude { position: relative; height: 100%; aspect-ratio: 1; justify-self: center; background: no-repeat 0 0 / 2400% 100%; filter: drop-shadow(0 10px 14px rgb(0 0 0 / .6)); animation: bob 3.4s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(-3%) } }
@@ -181,7 +121,7 @@
             font: .5rem var(--b7-font-display, monospace); opacity: 0; transition: opacity .3s; white-space: nowrap; }
   .bubble.on { opacity: 1; }
 
-  /* live flip clock on the Night Flip Clock cover */
+  /* live flip clock on the Night Flip Clock tile */
   .flip { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); display: flex; gap: 4%; width: 76%; }
   .flip span { flex: 1; aspect-ratio: .7; display: grid; place-items: center; border-radius: 6px; position: relative; font: clamp(1.2rem, 4.5vw, 2.4rem) var(--b7-font-display, monospace);
                color: var(--b7-coral, #FF7A6B); background: linear-gradient(var(--b7-surface-2, #171725) 49%, var(--b7-ink, #0B0B0F) 50%); box-shadow: 0 6px 12px rgb(0 0 0 / .6); text-shadow: 0 0 10px var(--b7-coral, #FF7A6B); }
@@ -205,23 +145,24 @@
   @keyframes redact { 0%, 10% { transform: scaleX(0) } 35%, 85% { transform: scaleX(1) } 100% { transform: scaleX(0) } }
   .a-ball { animation: ball 2.6s cubic-bezier(.5, 0, .5, 1) infinite }
   @keyframes ball { 0% { transform: translate(0, 0) } 25% { transform: translate(38px, -70px) } 50% { transform: translate(-30px, -110px) } 75% { transform: translate(-40px, -40px) } 100% { transform: translate(0, 0) } }
-  .a-spin { transform-box: fill-box; transform-origin: center; animation: spin 6s linear infinite } @keyframes spin { to { transform: rotate(360deg) } }
   .a-pulse { animation: pulse 1.6s ease-in-out infinite } @keyframes pulse { 50% { opacity: .25 } }
   .a-drop { animation: drop 3s var(--b7-ease, ease) infinite } @keyframes drop { 0% { transform: translateY(-40px); opacity: 0 } 25% { opacity: 1 } 70%, 100% { transform: translateY(46px); opacity: 0 } }
   .a-rep { transform-box: fill-box; transform-origin: bottom; animation: rep 1.8s ease-in-out infinite } @keyframes rep { 50% { transform: translateY(-26px) } }
+  .a-jump { animation: jump 2.4s ease-in-out infinite } @keyframes jump { 0%, 100% { transform: translate(0, 0) rotate(0) } 50% { transform: translate(10px, -26px) rotate(-8deg) } }
+  .a-chug { animation: chug 2.8s linear infinite } @keyframes chug { 0% { transform: translate(0, 0); opacity: .8 } 100% { transform: translate(-30px, -40px); opacity: 0 } }
 
-  /* ================= THE PLAYER (detail view) ================= */
+  /* ================= DETAIL VIEW ================= */
   dialog.player { width: min(980px, 96vw); max-height: 92svh; padding: 0; border: 0; border-radius: clamp(14px, 2.4vw, 28px); color: inherit; overflow: hidden;
                   background: var(--b7-bezel, linear-gradient(145deg, #2A2A2A, #0D0D0D)); box-shadow: 0 0 0 2px var(--b7-bezel-ring, #333), 0 30px 80px rgb(0 0 0 / .9), 0 0 90px -20px var(--acc, #2FB4D6); }
   dialog.player::backdrop { background: rgb(0 0 0 / .78); backdrop-filter: blur(3px); }
   .screen { position: relative; margin: clamp(8px, 1.6vw, 18px); border-radius: 18px / 24px; overflow: auto; max-height: calc(92svh - 36px);
             background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--acc, #2FB4D6) 14%, var(--b7-crt, #02080C)), var(--b7-crt, #02080C) 75%); }
-  dialog[open] .screen { animation: tvon .55s var(--b7-ease, ease); }
-  @keyframes tvon { 0% { clip-path: inset(49.5% 0 49.5% 0); filter: brightness(4) } 45% { clip-path: inset(49.5% 0 49.5% 0); filter: brightness(3) } 100% { clip-path: inset(0); filter: none } }
+  dialog[open] .screen { animation: tvon .45s var(--b7-ease, ease); }
+  @keyframes tvon { 0% { clip-path: inset(49.5% 0 49.5% 0); filter: brightness(3) } 40% { clip-path: inset(49.5% 0 49.5% 0) } 100% { clip-path: inset(0); filter: none } }
   .screen .bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 8px;
-                 font: clamp(1.3rem, 3vw, 1.8rem)/1 var(--b7-font-mono, monospace); color: var(--osd); text-shadow: var(--b7-chroma, none);
+                 font: .6rem/1 var(--b7-font-display, monospace); color: var(--acc); letter-spacing: .08em;
                  background: linear-gradient(var(--b7-crt, #02080C) 60%, transparent); }
-  .eject { font: .6rem var(--b7-font-display, monospace); color: var(--b7-ink, #0B0B0F); background: var(--b7-silver, #C0C4CC); border: 0; border-radius: 6px; padding: 10px 12px; cursor: pointer; box-shadow: var(--b7-shadow-cel, none); }
+  .close { font: .6rem var(--b7-font-display, monospace); color: var(--b7-ink, #0B0B0F); background: var(--b7-silver, #C0C4CC); border: 0; border-radius: 6px; padding: 10px 12px; cursor: pointer; box-shadow: var(--b7-shadow-cel, none); }
   .screen .body { display: grid; grid-template-columns: minmax(180px, 280px) 1fr; gap: clamp(16px, 3vw, 34px); padding: 6px clamp(16px, 3vw, 34px) clamp(20px, 3vw, 34px); }
   .screen .body .cover { pointer-events: none; }
   .screen h2 { margin: 0 0 6px; font: clamp(1rem, 3vw, 1.6rem)/1.25 var(--b7-font-display, monospace); color: var(--b7-white, #fff); text-transform: uppercase; text-shadow: 3px 3px 0 var(--acc); }
@@ -234,14 +175,12 @@
   .screen li { color: var(--b7-white, #fff); font-size: 1.2rem; break-inside: avoid; }
   .screen li::marker { content: "▸ "; color: var(--acc); }
   .screen .credits { font-size: 1.05rem; color: var(--b7-text-faint, #8C86A3); border-top: 1px dashed var(--b7-line, #124A5A); padding-top: 10px; }
+  .screen .open { display: inline-block; margin: 0 0 14px; background: var(--acc); color: var(--b7-ink, #0B0B0F); }
 
   /* ================= FOOTER ================= */
-  footer { text-align: center; padding: clamp(40px, 8vh, 80px) 16px calc(70px + env(safe-area-inset-bottom)); background: var(--b7-ink, #0B0B0F); }
-  footer .rew { font: clamp(.7rem, 2vw, 1rem) var(--b7-font-display, monospace); padding: 16px 18px; }
-  footer p { margin: 18px 0 0; color: var(--b7-text-faint, #8C86A3); }
+  footer { text-align: center; padding: clamp(40px, 8vh, 80px) 16px calc(40px + env(safe-area-inset-bottom)); background: var(--b7-ink, #0B0B0F); }
+  footer p { margin: 0; color: var(--b7-text-faint, #8C86A3); }
   footer a { color: var(--b7-blue, #2FB4D6); }
-  body.rewinding main, body.rewinding .hero { animation: rewind .2s steps(2) infinite; }
-  @keyframes rewind { 0% { transform: skewX(4deg) translateX(-6px); filter: hue-rotate(40deg) contrast(1.3) } 100% { transform: skewX(-3deg) translateX(5px) } }
 
   @media (max-width: 640px) {
     .shelf li.feature .art { grid-template-columns: 1fr; }
@@ -250,15 +189,12 @@
     .screen .body { grid-template-columns: 1fr; }
     .screen .body > .cover-wrap { width: 58%; margin: 0 auto; }
     .screen ul { columns: 1; }
-    .osd.bl { display: none; }
-    .shelf li:not(.feature) .cover .foot span:last-child { display: none; }
     .spiel { padding: 12px 12px 10px; }
   }
   @media (max-height: 700px) { .ticker { display: none; } }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
     html { scroll-behavior: auto; }
-    .boot, .vhs .track, .vhs canvas { display: none; }
   }
 </style>
 <script type="importmap">
@@ -269,14 +205,6 @@
 </script>
 </head>
 <body>
-<div class="boot" aria-hidden="true">▶ PLAY</div>
-
-<!-- VHS layer + VCR on-screen display -->
-<div class="vhs" aria-hidden="true"><canvas id="noise" width="160" height="100"></canvas><div class="scan"></div><div class="track"></div><div class="vig"></div></div>
-<div class="osd tl" aria-hidden="true"><span id="osdMode">PLAY ▶</span></div>
-<div class="osd tr" aria-hidden="true">SP <span id="osdCount">0:00:00</span></div>
-<div class="osd bl" aria-hidden="true"><span id="osdClock">AM 12:00</span><br><span id="osdDate">DEC.21 1987</span></div>
-
 <header class="hero" id="top">
   <div class="hero-fallback"></div>
   <canvas id="hero3d" aria-hidden="true"></canvas>
@@ -285,40 +213,30 @@
     <p class="tagline"><span>computers… and stuff</span></p>
   </div>
   <div class="spiel">
-    <p id="spielText">I do computers… and stuff. <b>Apps, automation and other useful mischief.</b> All for the betterment of mankind (I hope). Made in Canberra.</p>
+    <p>I do computers… and stuff. <b>Apps, automation and other useful mischief.</b> All for the betterment of mankind (I hope). Made in Canberra.</p>
     <div class="ticker" aria-hidden="true"><div id="ticker"></div></div>
     <div class="btns">
-      <a class="btn" href="#showroom">▶ Showroom</a>
-      <a class="btn gold" href="#shelf">▶ New releases</a>
-      <a class="btn pink" id="sayHi" href="/card/?public=1">2UP · Say hi</a>
+      <a class="btn gold" href="#projects">▼ See the projects</a>
+      <a class="btn pink" href="/card/?public=1">Say hi</a>
     </div>
   </div>
 </header>
 
 <main>
-  <section id="showroom" aria-labelledby="showroomH">
-    <div class="chapter"><small>CHAPTER 01</small><h2 id="showroomH">The Showroom</h2><p>On the floor, one at a time. Arrows or swipe to browse.</p></div>
-    <div class="tv">
-      <div class="glass"><iframe id="showroomFrame" title="b.seven Showroom: projects on turntables" src="/showroom.html" loading="lazy" allow="fullscreen"></iframe></div>
-      <div class="knobs" aria-hidden="true"><span>B.SEVEN TRINITRONIC</span><span>VOL<i></i> CH<i></i> PWR<i class="on"></i></span></div>
-    </div>
-  </section>
-
-  <section id="shelf" aria-labelledby="shelfH">
-    <div class="chapter"><small>CHAPTER 02</small><h2 id="shelfH" class="sr">New releases</h2><span class="neon-sign" aria-hidden="true">NEW RELEASES</span>
-      <p>Everything on the b.seven shelf. Pick a tape. Press play.</p></div>
-    <ul class="shelf" id="tapes"></ul>
+  <section id="projects" aria-labelledby="projectsH">
+    <div class="chapter"><small>PROJECTS</small><h2 id="projectsH" class="sr">The Workshop</h2><span class="neon-sign" aria-hidden="true">THE WORKSHOP</span>
+      <p>Everything b.seven has built, is building, or is keeping under a sheet. Tap one for the details.</p></div>
+    <ul class="shelf" id="tiles"></ul>
   </section>
 </main>
 
 <footer>
-  <button class="btn gold rew" id="rewind">◀◀ Be kind, please rewind</button>
-  <p>© 1987–<span id="yr">2026</span> b.seven · Canberra ACT · <a href="/card/?public=1">say hi</a> · <a href="/flight.html">the old flight homepage</a></p>
+  <p>© <span id="yr">2026</span> b.seven · Canberra ACT · <a href="/card/?public=1">say hi</a> · <a href="/flight.html">the old flight homepage</a></p>
 </footer>
 
 <dialog class="player" id="player" aria-labelledby="pTitle">
   <div class="screen">
-    <div class="bar"><span>▶ PLAY <span class="blink" style="animation: blink 1s steps(1) infinite">●</span> CH 03</span><button class="eject" id="eject">⏏ EJECT</button></div>
+    <div class="bar"><span id="pBar"></span><button class="close" id="close">✕ CLOSE</button></div>
     <div class="body" id="pBody"></div>
   </div>
 </dialog>
@@ -329,76 +247,107 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const css = getComputedStyle(document.documentElement);
 const tok = n => css.getPropertyValue("--b7-" + n).trim() || "#2FB4D6";
+const safeUrl = u => /^(https:\/\/|\/(?!\/))/i.test(String(u || "").trim()) ? u.trim() : "";
 
-/* ---------- Blake's site.json: title + contact link (edit in admin.html) ---------- */
+/* ---------- Blake's site.json: contact link (edit in admin.html) ---------- */
+let contact = "/card/?public=1";
 try {
   const site = await window.B7?.load?.();
-  if (site?.contact?.url) document.querySelectorAll('a[href="/card/?public=1"]').forEach(a => a.href = B7.safeUrl(site.contact.url));
+  if (site?.contact?.url) { contact = B7.safeUrl(site.contact.url); document.querySelectorAll('a[href="/card/?public=1"]').forEach(a => a.href = contact); }
 } catch (e) { /* defaults are fine */ }
 
-/* ---------- the tapes ---------- */
-// status: released | preview | soon | secret  -> sticker on the box
-const TAPES = [
-  { id: "maudeos", name: "MaudeOS", feature: true, colour: "blue", status: "released", genre: "AI OPS", rating: "PG", runtime: "24/7",
+/* ---------- the projects ---------- */
+// status: ready | testing | building | secret  -> sticker on the tile
+const PROJECTS = [
+  { id: "maudeos", name: "MaudeOS", feature: true, colour: "blue", status: "ready", genre: "AI OPS",
     tagline: "A chief of staff that never sleeps.",
     about: "Maude runs the whole b.seven workshop. She is a team of Claude agents with one rule book, one to-do list and a crew of house maids that keep every folder tidy. MaudeOS is the method underneath: every project gets a home, a manager, a PROGRESS file and a TODO file, so nothing gets lost and any agent can pick up where the last one stopped.",
     features: ["One rule book for every agent", "A manager for each department", "House maids tidy and archive folders", "Morning briefing, every weekday", "Desk screen with voice and a waving Maude", "Restructure tool: folders sorted, nothing deleted"],
     runs: "Windows PC + a tablet on the desk", made: "Python, Claude Code, a lot of Markdown" },
-  { id: "redactor", name: "Redactor", colour: "coral", status: "secret", genre: "PRIVACY", rating: "M", runtime: "CLASSIFIED",
+  { id: "dirthell", name: "Dirt Hell", colour: "amber", status: "testing", genre: "GAMES",
+    tagline: "Old-school top-down BMX racing with a PS1 look.",
+    about: "A lite BMX racer in the classic top-down style. Race AI riders, pull tricks off jumps, then build your own tracks.",
+    features: ["Real bike physics: berms, grip, lean flips", "3 laps against AI riders", "Built-in track editor", "PS1 renderer, synth sound"],
+    runs: "PC browser", made: "JavaScript, a PS1-style renderer", link: "/dirthell/" },
+  { id: "allans", name: "Allan's Railway", colour: "coral", status: "ready", genre: "GAMES",
+    tagline: "A model railway you can run from an armchair.",
+    about: "A big HO-style layout on an iPad: double-track main line, a branch line, a tunnel, a truss bridge, a roundhouse and Goulburn station. Sixteen real NSW engines, steam to XPT, up to nine trains at once, and they never collide.",
+    features: ["16 real NSW engines", "Up to 9 trains at once", "Auto driver or drive by hand", "Live train sounds", "No app, no account"],
+    runs: "iPad (Safari) or any browser", made: "three.js, Web Audio", link: "/allans-trains/" },
+  { id: "tapcard", name: "Hologram Tap Card", colour: "mint", status: "ready", genre: "B.SEVEN",
+    tagline: "Tap a phone. Meet b.seven.",
+    about: "An NFC business card that opens an arcade-style page. Edit it from your phone with no code.",
+    features: ["Five designs", "Edit from your phone", "Music and voice clips"],
+    runs: "Any phone with NFC", made: "HTML, CSS, JavaScript", link: "contact" },
+  { id: "redactor", name: "Redactor", colour: "coral", status: "secret", genre: "PRIVACY",
     tagline: "Black bars, on demand.",
     about: "Finds the private bits in a document and blacks them out before anything leaves the building. It runs on your own machine, so the private bits never travel.",
     features: ["Runs locally", "Check every redaction before release", "Keeps the original untouched"],
     runs: "Windows PC", made: "Python" },
-  { id: "skydrift", name: "Skydrift", colour: "pink", status: "released", genre: "GAMES", rating: "G", runtime: "ENDLESS",
+  { id: "skydrift", name: "Skydrift", colour: "pink", status: "ready", genre: "GAMES",
     tagline: "No death. Just lights, breezes and music.",
     about: "An endless, gentle, cel-shaded flight over floating islands. Fly a paper plane through four worlds. Glowing stars change the world, breezes carry you, and nothing can go wrong.",
     features: ["Cel-shaded three.js world", "Four worlds, joined by stars", "Breezes that lift and carry", "Learns any controller layout", "Soft glow, moving cel water", "Bird flocks and fireflies"],
     runs: "PC browser + any gamepad", made: "three.js, Web Audio, Gamepad API" },
-  { id: "pinball", name: "Virtual Pinball Tune-up", colour: "gold", status: "preview", genre: "GAMES", rating: "PG", runtime: "TILT!",
+  { id: "pinball", name: "Virtual Pinball Tune-up", colour: "gold", status: "testing", genre: "GAMES",
     tagline: "A home pinball cabinet, tuned for speed.",
     about: "A full-size virtual pinball cabinet, tuned up. Sharper 1080p playfield and backglass, faster table loads, a cleaner menu, and every fix is one click to apply and one click to undo.",
     features: ["One-click apply and undo", "Run the cabinet's menus from the PC", "Load times tested one change at a time", "Start button mapped properly"],
     runs: "Pinball cabinet PC", made: "Batch, PowerShell, patience" },
-  { id: "firestick", name: "Fire Stick Tune-up", colour: "amber", status: "released", genre: "HOME TECH", rating: "G", runtime: "10 MIN",
+  { id: "firestick", name: "Fire Stick Tune-up", colour: "amber", status: "ready", genre: "HOME TECH",
     tagline: "Less tracking. Fewer ads. Faster stick.",
     about: "A push-button kit that tunes a streaming stick over adb. It turns off tracking, trims the bloat, blocks ads with private DNS and keeps a log of every change, so all of it can be undone.",
     features: ["One .bat, simple menus", "Full undo log", "Re-check after updates", "Custom home screen and wallpaper"],
     runs: "Windows PC + Fire TV Stick", made: "Python, adb" },
-  { id: "mypc", name: "MyPC Tools", colour: "mint", status: "released", genre: "HOME TECH", rating: "G", runtime: "1 CLICK",
+  { id: "mypc", name: "MyPC Tools", colour: "mint", status: "ready", genre: "HOME TECH",
     tagline: "Know your PC. Map your network.",
     about: "Double-click tools that audit a Windows PC and map the home network. Health report, a picture of every device on the network and a safe debloat, all saved as plain reports you can read.",
     features: ["PC health audit", "Network map", "Safe debloat", "Plain-English reports"],
     runs: "Windows 11", made: "PowerShell, Python" },
-  { id: "fitcoach", name: "FitCoach", colour: "pink", status: "preview", genre: "ANDROID", rating: "PG", runtime: "45 MIN",
+  { id: "fitcoach", name: "FitCoach", colour: "pink", status: "testing", genre: "ANDROID",
     tagline: "A personal trainer in your pocket.",
     about: "An Android app for training at home. The camera counts your reps, the rest timer runs itself and your weekly goal sits up front. Black, Miami blue and pink, as all things should be.",
     features: ["Camera rep counter", "Auto rest timer", "Weekly goal up front", "Trainer-day log", "Import a plan", "Body check-ins"],
     runs: "Android", made: "Kotlin, on-device pose detection" },
-  { id: "hoarder", name: "Hoarder Seller", colour: "gold", status: "preview", genre: "DESKTOP", rating: "G", runtime: "1 ZIP",
+  { id: "hoarder", name: "Hoarder Seller", colour: "gold", status: "testing", genre: "DESKTOP",
     tagline: "Turn a pile of stuff into sale listings.",
     about: "Drop in a zip of photos. The desktop app works out what each item is and writes the sale listing for you: title, description and a price guide. If the cloud model can't be reached, a free local model takes over.",
     features: ["Photo zip in, listings out", "Reads each item from its photos", "Local fallback model", "Windows installer"],
     runs: "Windows PC", made: "Python, Claude Haiku, Ollama" },
-  { id: "memodrop", name: "Memo Drop", colour: "blue", status: "soon", genre: "ANDROID", rating: "G", runtime: "5 SEC",
+  { id: "memodrop", name: "Memo Drop", colour: "blue", status: "building", genre: "ANDROID",
     tagline: "Say it once. It lands in the right list.",
     about: "Speak or type a memo on your phone. It syncs to the PC, where a local AI files it into the right project's to-do or ideas list. No cloud inbox, no reply needed. One log line comes back.",
     features: ["Phone app has no internet permission", "Sorted by a local model", "Syncs with Syncthing", "Twice-daily tidy-up"],
     runs: "Android + Windows PC", made: "Java, Python, Ollama" },
-  { id: "nightflip", name: "Night Flip Clock", colour: "coral", status: "preview", genre: "ANDROID", rating: "G", runtime: "ALL NIGHT",
+  { id: "nightflip", name: "Night Flip Clock", colour: "coral", status: "testing", genre: "ANDROID",
     tagline: "StandBy mode, for Android.",
     about: "An ultra-dim bedside clock for an Android phone on a charging stand. Flip-clock faces, a red night look, weather and music controls, and the phone never has to leave portrait lock.",
     features: ["Seven clock faces", "Red night look", "Weather + media", "Quick Settings tile", "Material You, Cupertino or Retro settings"],
     runs: "Android 14+", made: "Kotlin, Jetpack Compose" },
-  { id: "emoji", name: "Insert Emoji", colour: "mint", status: "preview", genre: "ANDROID", rating: "G", runtime: "1 TAP",
+  { id: "emoji", name: "Insert Emoji", colour: "mint", status: "testing", genre: "ANDROID",
     tagline: "Emoji in. Words out.",
     about: "An Android text action. Select text in any app, tap Emoji → Brackets, and every emoji turns into plain words like [Grinning Face Emoji]. Handy for screen readers, logs and systems that choke on emoji.",
     features: ["Works in any app", "Custom tags too", "Read-only fields go to the clipboard", "Tiny and offline"],
     runs: "Android", made: "Kotlin" }
 ];
-const STICK = { released: ["NEW RELEASE", ""], preview: ["SNEAK PREVIEW", "s-preview"], soon: ["COMING SOON", "s-soon"], secret: ["TOP SECRET", "s-secret"] };
+const STICK = { ready: ["READY", ""], testing: ["TESTING", "s-testing"], building: ["IN THE WORKS", "s-building"], secret: ["UNDER WRAPS", "s-secret"] };
+const linkOf = p => p.link === "contact" ? contact : safeUrl(p.link);
 
-/* cover art, one small SVG scene each (colours are token classes) */
+/* tile art, one small SVG scene each (colours are token classes) */
 const ART = {
+  dirthell: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><path d="M0 170 Q50 96 112 170 Z" class="am"/><path d="M120 170 Q160 140 200 170 Z" class="am" opacity=".7"/>
+    <g class="a-jump"><circle cx="72" cy="92" r="19" class="ln lwh" style="stroke-width:5"/><circle cx="128" cy="92" r="19" class="ln lwh" style="stroke-width:5"/>
+    <path d="M72 92l26-2 16-20 14 22M98 90l-8-18h-8M114 70l-2-10h12" class="ln lpk" style="stroke-width:5"/><circle cx="104" cy="44" r="8" class="gd"/><path d="M104 52l-6 18m6-12l14 8" class="ln lgd" style="stroke-width:4"/></g>
+    <text x="40" y="40" font-size="12" class="gd a-pulse">AIR!</text></svg>`,
+  allans: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g class="a-chug"><circle cx="58" cy="52" r="10" class="sv" opacity=".7"/><circle cx="48" cy="36" r="13" class="sv" opacity=".5"/></g>
+    <rect x="52" y="64" width="12" height="28" class="ik"/><rect x="86" y="80" width="16" height="12" rx="6" class="gd"/>
+    <rect x="40" y="90" width="84" height="36" rx="4" class="ik"/><rect x="120" y="68" width="42" height="58" class="ik"/><rect x="128" y="76" width="18" height="16" class="am"/>
+    <rect x="44" y="96" width="76" height="2" class="co"/><text x="82" y="116" text-anchor="middle" font-size="9" class="gd">1076</text>
+    <rect x="34" y="126" width="134" height="8" class="co"/>${[60, 96, 132].map(x => `<circle cx="${x}" cy="142" r="12" class="co"/><circle cx="${x}" cy="142" r="4" class="ik"/>`).join("")}
+    <rect x="10" y="156" width="180" height="5" class="sv"/></svg>`,
+  tapcard: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g class="a-float"><g transform="rotate(-10 100 100)"><rect x="40" y="62" width="120" height="76" rx="8" class="dk"/>
+    <rect x="40" y="62" width="120" height="76" rx="8" class="ln lmt"/><rect x="52" y="74" width="16" height="12" rx="2" class="gd"/><text x="100" y="108" text-anchor="middle" font-size="11" class="mt">B.SEVEN</text></g></g>
+    <g class="ln lpk a-pulse" style="stroke-width:3"><path d="M150 36q10 10 0 20"/><path d="M160 28q18 18 0 36"/><path d="M170 20q26 26 0 52"/></g></svg>`,
   redactor: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g class="a-float"><rect x="52" y="28" width="96" height="124" rx="4" class="cr"/>
     ${[44, 58, 72, 86, 100, 114, 128].map((y, i) => `<rect x="62" y="${y}" width="${[70, 54, 76, 40, 66, 58, 48][i]}" height="5" rx="2" class="sv"/>${i % 2 ? "" : `<rect class="ik a-bar" style="animation-delay:${i * .25}s" x="60" y="${y - 3}" width="${[70, 54, 76, 40, 66, 58, 48][i] + 4}" height="11"/>`}`).join("")}</g>
     <g transform="rotate(-14 100 140)"><rect x="54" y="126" width="92" height="26" rx="3" class="ln lco" style="stroke-width:4"/><text x="100" y="145" text-anchor="middle" font-size="11" class="co">CLASSIFIED</text></g></svg>`,
@@ -421,11 +370,11 @@ const ART = {
     ${[[46, 46], [156, 40], [40, 112], [162, 108], [100, 30]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="7" class="${["pk", "bl", "gd", "co", "am"][i]} a-pulse" style="animation-delay:${i * .3}s"/>`).join("")}
     <rect x="66" y="56" width="68" height="50" rx="4" class="ik"/><rect x="71" y="61" width="58" height="40" rx="2" class="s2"/>
     <path d="M76 90l10-10 8 6 12-14 10 8" class="ln lmt"/><rect x="92" y="106" width="16" height="10" class="ik"/><rect x="80" y="116" width="40" height="5" rx="2" class="ik"/>
-    <text x="100" y="150" text-anchor="middle" font-size="9" class="mt t-mono" style="font-size:14px">SCAN 100%</text></svg>`,
+    <text x="100" y="150" text-anchor="middle" class="mt t-mono" style="font-size:14px">SCAN 100%</text></svg>`,
   fitcoach: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="66" y="26" width="68" height="128" rx="10" class="ik"/><rect x="71" y="34" width="58" height="108" rx="4" class="s2"/>
     <g class="a-rep"><rect x="80" y="104" width="40" height="7" rx="3" class="sv"/><rect x="74" y="96" width="9" height="23" rx="2" class="pk"/><rect x="117" y="96" width="9" height="23" rx="2" class="pk"/></g>
-    <text x="100" y="58" text-anchor="middle" font-size="8" class="bl">REPS</text><text x="100" y="82" text-anchor="middle" font-size="20" class="wh" id="repN">12</text>
-    <circle cx="100" cy="130" r="0" class="pk"/><path d="M86 132h28" class="ln lbl"/></svg>`,
+    <text x="100" y="58" text-anchor="middle" font-size="8" class="bl">REPS</text><text x="100" y="82" text-anchor="middle" font-size="20" class="wh rep-n">12</text>
+    <path d="M86 132h28" class="ln lbl"/></svg>`,
   hoarder: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="34" y="104" width="62" height="50" class="am"/><rect x="104" y="96" width="62" height="58" class="am"/><rect x="62" y="56" width="70" height="48" class="am"/>
     <g class="ln" style="stroke:var(--b7-night);opacity:.4"><path d="M34 118h62M104 112h62M62 70h70"/></g>
     <g class="a-float" transform="rotate(12 150 60)"><path d="M128 40h40v28h-40l-10-14z" class="gd"/><circle cx="129" cy="54" r="3" class="ik"/><text x="150" y="59" text-anchor="middle" font-size="10" class="ik">$$</text></g>
@@ -436,33 +385,29 @@ const ART = {
     <path d="M96 150h48l6 8h26v30H96z" class="bl"/><text x="138" y="178" text-anchor="middle" font-size="7" class="ik">TODO.md</text>
     <path d="M88 60q20-30 28-6" class="ln lpk" stroke-dasharray="3 5"/></svg>`,
   nightflip: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><circle cx="156" cy="36" r="16" class="cr"/><circle cx="164" cy="30" r="14" style="fill:var(--b7-night)"/>
-    ${[[30, 30], [60, 18], [96, 40], [40, 64], [130, 70]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="1.6" class="wh a-pulse" style="animation-delay:${i * .4}s"/>`).join("")}</svg>`,
+    ${[[30, 30], [60, 18], [96, 40], [40, 64], [130, 70]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="1.6" class="wh a-pulse" style="animation-delay:${i * .4}s"/>`).join("")}</svg>
+    <div class="flip" aria-hidden="true"><span>0</span><span>0</span><span>0</span><span>0</span></div>`,
   emoji: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g class="a-float"><circle cx="100" cy="70" r="34" class="gd"/><circle cx="88" cy="62" r="5" class="ik"/><circle cx="112" cy="62" r="5" class="ik"/>
     <path d="M82 80q18 18 36 0" class="ln" style="stroke:var(--b7-ink);stroke-width:5"/></g>
     <path d="M100 112v14m-7-7l7 7 7-7" class="ln lwh"/>
     <text x="100" y="146" text-anchor="middle" class="mt t-mono" style="font-size:15px">[Grinning Face</text><text x="100" y="162" text-anchor="middle" class="mt t-mono" style="font-size:15px">Emoji]</text></svg>`,
-  maudeos: ``
+  maudeos: `<div class="maude" role="img" aria-label="Maude, a fluffy blue creature, waving"><span class="bubble">HI! I'M MAUDE</span></div>
+    <div class="pitch"><b>MAUDE<br>OS</b>One chief of staff. A team of AI agents. Every folder in its place.</div>`
 };
 
-function coverHTML(t) {
-  const [sTxt, sCls] = STICK[t.status];
-  const art = t.id === "maudeos"
-    ? `<div class="maude" role="img" aria-label="Maude, a fluffy blue creature, waving"><span class="bubble">HI! I'M MAUDE</span></div>
-       <div class="pitch"><b>MAUDE<br>OS</b>One chief of staff. A team of AI agents. Every folder in its place.</div>`
-    : t.id === "nightflip" ? ART.nightflip + `<div class="flip" aria-hidden="true"><span>0</span><span>0</span><span>0</span><span>0</span></div>` : ART[t.id];
-  return `<div class="cover" style="--acc:var(--b7-${t.colour})">
-      <div class="top"><span>B.SEVEN VIDEO</span><img src="/card/brand/b7-mark.svg" alt=""></div>
-      <div class="art">${art}</div>
-      <div class="meta"><h3>${esc(t.name)}</h3><p class="line">${esc(t.tagline)}</p>
-        <div class="foot"><span class="rating">${esc(t.rating)}</span><span>${esc(t.genre)}</span><span>HI-FI ⊙ STEREO</span></div></div>
-    </div><span class="sticker ${sCls}">${sTxt}</span>${t.status === "released" ? `<span class="price">$2<br>O/N</span>` : ""}`;
+function coverHTML(p) {
+  const [sTxt, sCls] = STICK[p.status];
+  return `<div class="cover" style="--acc:var(--b7-${p.colour})">
+      <div class="top"><span>B.SEVEN</span><img src="/card/brand/b7-mark.svg" alt=""></div>
+      <div class="art">${ART[p.id]}</div>
+      <div class="meta"><h3>${esc(p.name)}</h3><p class="line">${esc(p.tagline)}</p><div class="foot">${esc(p.genre)}</div></div>
+    </div><span class="sticker ${sCls}">${sTxt}</span>`;
 }
-$("#tapes").innerHTML = TAPES.map(t => `<li class="${t.feature ? "feature" : ""}">
-  <button class="tape" data-id="${t.id}" aria-haspopup="dialog" aria-label="${esc(t.name)}: ${esc(t.tagline)}">
-    <span class="cassette" data-label="${esc(t.name.toUpperCase())}"></span>${coverHTML(t)}</button></li>`).join("");
+$("#tiles").innerHTML = PROJECTS.map(p => `<li class="${p.feature ? "feature" : ""}">
+  <button class="tile" data-id="${p.id}" aria-haspopup="dialog" aria-label="${esc(p.name)}: ${esc(p.tagline)}">${coverHTML(p)}</button></li>`).join("");
 
 /* tilt + glare under the pointer */
-document.querySelectorAll(".tape").forEach(el => {
+document.querySelectorAll(".tile").forEach(el => {
   el.addEventListener("pointermove", e => {
     if (calm || e.pointerType !== "mouse") return;
     const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
@@ -470,21 +415,17 @@ document.querySelectorAll(".tape").forEach(el => {
     el.querySelector(".cover").style.setProperty("--gx", (x * 60).toFixed(0) + "%");
   });
   el.addEventListener("pointerleave", () => { el.style.setProperty("--ry", "0deg"); el.style.setProperty("--rx", "0deg"); });
-  el.addEventListener("click", () => openTape(el.dataset.id));
+  el.addEventListener("click", () => openProject(el.dataset.id));
 });
 
 /* ---------- Maude waves (3D-rendered sprite sheet, 24 frames) ---------- */
-const maudeEls = [];
-function maudeInit(el) {
-  el.style.backgroundImage = "url(/img/maude-wave.webp)";
-  const st = { f: 0, waving: 0, el, bub: el.querySelector(".bubble") };
-  maudeEls.push(st); return st;
-}
-maudeInit($("#tapes .maude"));
+const maudes = [];
+function maudeInit(el) { el.style.backgroundImage = "url(/img/maude-wave.webp)"; const m = { f: 0, waving: 0, el, bub: el.querySelector(".bubble") }; maudes.push(m); return m; }
+maudeInit($("#tiles .maude"));
 let maudeClock = 0, nextWave = 1.2;
 function maudeTick(dt) {
   maudeClock += dt;
-  for (const m of maudeEls) {
+  for (const m of maudes) {
     if (!m.waving && maudeClock > nextWave) { m.waving = 2; m.f = 0; m.bub?.classList.add("on"); }
     if (m.waving) {
       m.f += dt * 20;
@@ -493,112 +434,64 @@ function maudeTick(dt) {
     m.el.style.backgroundPosition = `${(Math.floor(m.f) / 23) * 100}% 0`;
   }
 }
-document.querySelector(".feature .tape").addEventListener("pointerenter", () => { nextWave = 0; });
+document.querySelector('.tile[data-id="maudeos"]').addEventListener("pointerenter", () => { nextWave = 0; });
 
-/* ---------- live flip clock on its tape ---------- */
-const flips = [...document.querySelectorAll(".flip span")];
+/* ---------- live flip clock + FitCoach rep counter ---------- */
 let lastHM = "";
 function flipTick() {
   const d = new Date(), hm = String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0");
   if (hm === lastHM) return;
-  flips.forEach((s, i) => { if (s.textContent !== hm[i]) { s.textContent = hm[i]; if (!calm && lastHM) { s.classList.remove("go"); void s.offsetWidth; s.classList.add("go"); } } });
+  document.querySelectorAll(".flip").forEach(f => [...f.children].forEach((s, i) => {
+    if (s.textContent !== hm[i]) { s.textContent = hm[i]; if (!calm && lastHM) { s.classList.remove("go"); void s.offsetWidth; s.classList.add("go"); } }
+  }));
   lastHM = hm;
 }
-
-/* FitCoach rep counter */
 let reps = 12, repT = 0;
-function repTick(dt) { repT += dt; if (repT > 1.8) { repT = 0; reps = reps >= 15 ? 8 : reps + 1; const n = document.getElementById("repN"); if (n) n.textContent = reps; } }
+function repTick(dt) { repT += dt; if (repT > 1.8) { repT = 0; reps = reps >= 15 ? 8 : reps + 1; document.querySelectorAll(".rep-n").forEach(n => n.textContent = reps); } }
 
-/* ---------- the player ---------- */
+/* ---------- detail view ---------- */
 const player = $("#player");
-function openTape(id) {
-  const t = TAPES.find(x => x.id === id); if (!t) return;
-  player.style.setProperty("--acc", `var(--b7-${t.colour})`);
+function openProject(id) {
+  const p = PROJECTS.find(x => x.id === id); if (!p) return;
+  player.style.setProperty("--acc", `var(--b7-${p.colour})`);
+  $("#pBar").textContent = `${p.genre} · ${STICK[p.status][0]}`;
+  const url = linkOf(p);
   $("#pBody").innerHTML = `
-    <div class="cover-wrap" style="position:relative">${coverHTML({ ...t, feature: false })}</div>
-    <div><h2 id="pTitle">${esc(t.name)}</h2><p class="tag">${esc(t.tagline)}</p><p>${esc(t.about)}</p>
-      <dl><dt>Genre</dt><dd>${esc(t.genre)}</dd><dt>Runs on</dt><dd>${esc(t.runs)}</dd><dt>Running time</dt><dd>${esc(t.runtime)}</dd><dt>Status</dt><dd>${STICK[t.status][0]}</dd></dl>
-      <ul>${t.features.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
-      <p class="credits">Made with ${esc(t.made)}. Rated ${esc(t.rating)}. A b.seven production.</p></div>`;
+    <div class="cover-wrap" style="position:relative">${coverHTML({ ...p, feature: false })}</div>
+    <div><h2 id="pTitle">${esc(p.name)}</h2><p class="tag">${esc(p.tagline)}</p><p>${esc(p.about)}</p>
+      ${url ? `<a class="btn open" href="${esc(url)}">Open ${esc(p.name)} ▶</a>` : ""}
+      <dl><dt>Type</dt><dd>${esc(p.genre)}</dd><dt>Runs on</dt><dd>${esc(p.runs)}</dd><dt>Status</dt><dd>${STICK[p.status][0]}</dd></dl>
+      <ul>${p.features.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
+      <p class="credits">Made with ${esc(p.made)}.</p></div>`;
   const mini = $("#pBody .maude"); if (mini) maudeInit(mini).waving = 2;
-  player.showModal(); glitch();
-  history.replaceState(null, "", "#tape-" + id);
+  lastHM = ""; flipTick();
+  player.showModal();
+  history.replaceState(null, "", "#" + id);
 }
 function closePlayer() { if (player.open) player.close(); }
-$("#eject").onclick = closePlayer;
+$("#close").onclick = closePlayer;
 player.addEventListener("click", e => { if (e.target === player) closePlayer(); });
-player.addEventListener("close", () => { maudeEls.length = 1; history.replaceState(null, "", location.pathname); });
-if (/^#tape-/.test(location.hash)) openTape(location.hash.slice(6));
-
-/* ---------- VCR on-screen display ---------- */
-const osdBL = $(".osd.bl"), osdMode = $("#osdMode"), osdCount = $("#osdCount"), osdClock = $("#osdClock"), osdDate = $("#osdDate");
-const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-let tape = 0, lastY = scrollY, mode = "";
-$("#yr").textContent = new Date().getFullYear();
-function osdTick(dt) {
-  const y = scrollY, v = (y - lastY) / Math.max(dt, .001); lastY = y;
-  const m = rewinding ? "◀◀ REW" : v > 900 ? "▶▶ FF" : v < -900 ? "◀◀ REW" : player.open ? "▶ PLAY" : "PLAY ▶";
-  if (m !== mode) { osdMode.textContent = m; mode = m; }
-  tape = Math.max(0, tape + dt * (m.startsWith("◀") ? -8 : m.startsWith("▶▶") ? 8 : 1));
-  const s = Math.floor(tape);
-  osdCount.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-  osdBL.classList.toggle("off", y > innerHeight * 0.5);
-  const d = new Date(), h = d.getHours();
-  osdClock.textContent = `${h < 12 ? "AM" : "PM"} ${(h % 12) || 12}:${String(d.getMinutes()).padStart(2, "0")}`;
-  osdDate.textContent = `${MON[d.getMonth()]}.${String(d.getDate()).padStart(2, "0")} 1987`;
-}
-
-/* ---------- tape noise ---------- */
-const nz = $("#noise"), nx = nz.getContext("2d"), nimg = nx.createImageData(nz.width, nz.height);
-function noiseTick() {
-  const a = nimg.data;
-  for (let i = 0; i < a.length; i += 4) { const v = Math.random() * 255; a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; }
-  nx.putImageData(nimg, 0, 0);
-}
-
-/* ---------- glitch on chapter titles as they roll in ---------- */
-let glitchUntil = 0;
-function glitch() { glitchUntil = performance.now() + 350; }
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove("glitch"); void e.target.offsetWidth; e.target.classList.add("glitch"); glitch(); } }), { threshold: .6 });
-document.querySelectorAll(".chapter").forEach(c => io.observe(c));
-
-/* ---------- rewind button ---------- */
-let rewinding = false;
-$("#rewind").onclick = () => {
-  if (calm) { scrollTo(0, 0); return; }
-  rewinding = true; document.body.classList.add("rewinding");
-  const start = scrollY, t0 = performance.now(), dur = Math.min(1800, 500 + start / 4);
-  document.documentElement.style.scrollBehavior = "auto";
-  (function step(now) {
-    const k = Math.min(1, (now - t0) / dur), e = k * k * (3 - 2 * k);
-    scrollTo(0, start * (1 - e));
-    if (k < 1) requestAnimationFrame(step);
-    else { rewinding = false; document.body.classList.remove("rewinding"); document.documentElement.style.scrollBehavior = ""; glitch(); }
-  })(t0);
-};
+player.addEventListener("close", () => { maudes.length = 1; history.replaceState(null, "", location.pathname); });
+if (location.hash.length > 1) openProject(location.hash.slice(1));
 
 /* ---------- ticker: things I do (from the card) ---------- */
 $("#ticker").innerHTML = ["BESPOKE APPS", "PYTHON AUTOMATION", "RETRO GAMING", "HOME LAB TINKERING", "ALTERNATIVE GARDENING", "UNIVERSE PONDERING", "PRO BASKETBALL WATCHING", "A LISTENING EAR"]
   .map(s => `${s}<i>★</i>`).join("");
-
-/* ---------- showroom: only animate while it can be seen ---------- */
-const frame = $("#showroomFrame");
-new IntersectionObserver(([e]) => frame.contentWindow?.postMessage({ b7showroom: e.isIntersecting ? "play" : "pause" }, location.origin), { threshold: .05 }).observe(frame);
+$("#yr").textContent = new Date().getFullYear();
 
 /* ---------- one loop for all the little things ---------- */
-let last = performance.now(), nAcc = 0;
+let last = performance.now();
 function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  osdTick(dt);
-  if (!calm) { nAcc += dt; if (nAcc > 1 / 24) { nAcc = 0; noiseTick(); } maudeTick(dt); repTick(dt); }
+  if (!calm) { maudeTick(dt); repTick(dt); }
   flipTick();
-  hero?.tick(dt, now);
+  hero?.tick(dt);
   requestAnimationFrame(loop);
 }
 
 /* ---------- the 3D hero (falls back to the CSS sky if WebGL fails) ---------- */
 let hero = null;
-try { hero = (await import("./js/hero3d.js")).start($("#hero3d"), tok, { calm, glitchUntil: () => glitchUntil }); }
+try { hero = (await import("./js/hero3d.js")).start($("#hero3d"), tok, { calm }); }
 catch (e) { console.warn("3D hero off:", e.message); }
 requestAnimationFrame(loop);
 </script>

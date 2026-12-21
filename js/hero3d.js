@@ -1,14 +1,13 @@
 /* b.seven homepage hero: the b7 mark in 3D (chrome-edged sun, seven rays, horizon bar)
-   rising over a synthwave grid, then run through a VHS tape shader.
+   rising over a synthwave grid, with a soft bloom.
    All colours come from b7-tokens.css through tok(). */
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
-export function start(canvas, tok, { calm, glitchUntil }) {
+export function start(canvas, tok, { calm }) {
   const C = n => new THREE.Color(tok(n));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -146,34 +145,11 @@ export function start(canvas, tok, { calm, glitchUntil }) {
   const key = new THREE.DirectionalLight(C("sun"), 1.4); key.position.set(-3, 4, 6); scene.add(key);
   const rim = new THREE.PointLight(C("pink"), 40, 20); rim.position.set(3, 3, -3); scene.add(rim);
 
-  /* ---- post: bloom + VHS tape ---- */
+  /* ---- post: bloom ---- */
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.4, 0.92);
   composer.addPass(bloom);
-  const vhs = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, t: { value: 0 }, glitch: { value: 0 }, res: { value: new THREE.Vector2(1, 1) } },
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float t, glitch; uniform vec2 res; varying vec2 vUv;
-      float rnd(vec2 c){ return fract(sin(dot(c, vec2(12.9898,78.233))) * 43758.5453); }
-      void main(){
-        vec2 uv = vUv; float row = floor(uv.y * res.y / 2.);
-        float bandY = fract(t * .045) * 1.4 - .2, inBand = 1. - smoothstep(0., .035, abs(uv.y - bandY));
-        uv.x += (rnd(vec2(row, floor(t*24.))) - .5) * (.0012 + inBand * .02 + glitch * .06);
-        uv.x += sin(uv.y * 3. + t * 1.3) * .0008;
-        float ca = .0018 + inBand * .006 + glitch * .012;
-        vec3 c;
-        c.r = texture2D(tDiffuse, uv + vec2(ca, 0.)).r;
-        c.g = texture2D(tDiffuse, uv).g;
-        c.b = texture2D(tDiffuse, uv - vec2(ca, 0.)).b;
-        /* chroma bleed: VHS smears colour sideways */
-        vec3 smear = (texture2D(tDiffuse, uv + vec2(.004,0.)).rgb + texture2D(tDiffuse, uv - vec2(.004,0.)).rgb) * .5;
-        float L = dot(c, vec3(.299,.587,.114)); c = mix(c, vec3(L) + (smear - vec3(dot(smear, vec3(.299,.587,.114)))), .35);
-        float n = rnd(uv * res + t); c += (n - .5) * (.05 + inBand * .3);
-        c *= .93 + .07 * sin(uv.y * res.y * 1.6);
-        gl_FragColor = vec4(c, 1.); }`
-  });
-  composer.addPass(vhs);
   composer.addPass(new OutputPass());
 
   /* ---- sizing + pointer parallax ---- */
@@ -181,7 +157,6 @@ export function start(canvas, tok, { calm, glitchUntil }) {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     renderer.setSize(w, h, false); composer.setSize(w, h);
-    vhs.uniforms.res.value.set(w, h);
     camera.aspect = w / h;
     const narrow = w / h < 1;
     camera.fov = narrow ? 64 : 42;
@@ -200,7 +175,7 @@ export function start(canvas, tok, { calm, glitchUntil }) {
 
   window.__hero = { get t() { return t; }, skip() { t = Math.max(t, 6); } };   // for tests
   return {
-    tick(dt, now) {
+    tick(dt) {
       if (!visible) return;
       t += dt;
       // intro: the sun rises, then the seven rays pop out one by one
@@ -212,8 +187,6 @@ export function start(canvas, tok, { calm, glitchUntil }) {
       });
       horizon.scale.y = under.scale.y = ease((t - 0.4) / 0.8) || 0.001;
       face.uniforms.t.value = sunMat.uniforms.t.value = gridMat.uniforms.t.value = calm ? 0 : t;
-      vhs.uniforms.t.value = t;
-      vhs.uniforms.glitch.value = now < glitchUntil() ? 1 : Math.max(0, 1 - (t - 0.3) / 0.7);
       // gentle float + turn, and the camera leans with the pointer
       if (!calm) {
         mark.rotation.y = Math.sin(t * 0.45) * 0.28 + ptr.x * 0.5;
