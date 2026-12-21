@@ -40,7 +40,7 @@ export class UI {
       } catch (e) {}
       if (!app.helpSeen) setTimeout(() => this.showHelp(), 900);
     });
-    $('#version').textContent = 'v1.9';
+    $('#version').textContent = 'v1.10';
     if (app.resumed) {
       $('#start').innerHTML = '▶&nbsp; Carry on';
       document.querySelector('#splash .sub').textContent = 'Welcome back. Your trains are just where you left them.';
@@ -436,9 +436,19 @@ export class UI {
     const typeBtns = typeKeys.map((k) =>
       h('button', { class: 'choice' + (k === chosenType ? ' on' : ''), onclick: (ev) => {
         chosenType = k;
-        for (const b of box.querySelectorAll('.choice')) b.classList.remove('on');
+        for (const b of typeBtns) b.classList.remove('on');
         ev.currentTarget.classList.add('on');
       } }, TRAIN_TYPES[k].label),
+    );
+    // which track: main line (default) or the inner loop, which takes one train
+    let chosenLoop = 'main';
+    const loopBusy = app.railway.trains.some((t) => t.loop === app.railway.loops.branch);
+    const loopBtns = [['main', 'Main line'], ['branch', 'Inner loop']].map(([k, label]) =>
+      h('button', { class: 'choice' + (k === 'main' ? ' on' : ''), ...(k === 'branch' && loopBusy ? { disabled: '' } : {}), onclick: (ev) => {
+        chosenLoop = k;
+        for (const b of loopBtns) b.classList.remove('on');
+        ev.currentTarget.classList.add('on');
+      } }, k === 'branch' && loopBusy ? 'Inner loop (in use)' : label),
     );
     const m = e.model;
     box.append(
@@ -461,9 +471,11 @@ export class UI {
       box.append(
         h('div', { class: 'd-label' }, 'Which train should it pull?'),
         h('div', { class: 'choices' }, typeBtns),
+        h('div', { class: 'd-label' }, 'Which track?'),
+        h('div', { class: 'choices' }, loopBtns),
         h('button', { class: 'big-btn go', onclick: async () => {
           await ensureHiFi(e.id);
-          const t = app.addTrain(e.id, chosenType);
+          const t = app.addTrain(e.id, chosenType, chosenLoop);
           if (!t) {
             this.toast('No room on the tracks. Take a train off first.');
             return;
