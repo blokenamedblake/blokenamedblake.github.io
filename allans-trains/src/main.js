@@ -12,7 +12,7 @@ import { S } from './models.js';
 import { UI } from './ui.js';
 import { THEMES, currentTheme, saveKey, LAYOUT_KEY } from './themes.js';
 
-export const VERSION = '1.10';
+export const VERSION = '2.0';
 
 class App {
   constructor() {
