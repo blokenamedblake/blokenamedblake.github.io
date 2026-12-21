@@ -596,8 +596,8 @@ function garratt(e) {
   mid.isLoco = true;
   {
     const g = mid.inner;
-    const R = e.dims.boilerR;
-    const by = 2.75;
+    const R = e.dims.boilerR * 1.12;
+    const by = 3.05;
     const bL = boilerLen - 3.4;
     g.add(box(boilerLen - 0.4, 0.5, 2.2, M.black(), 0, 1.6, 0));
     // the boiler cradle rests on pivots on both engine units: its running plate and girders

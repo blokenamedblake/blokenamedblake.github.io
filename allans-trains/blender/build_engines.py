@@ -325,11 +325,16 @@ elif ID == 'ad60-6029':
         tl = UL - 2.6
         tx = 0.9 * d
         th = TT - D - 0.2
-        box(tl, 2.6, th, tx, 0, (TT + D + 0.2) / 2, PAINT, bevel=0.05, seg=3)
+        NR = 0.9 if front else 0.0  # front tank: rounded front top edge (photo of 6029)
+        F = tx + tl / 2
+        box(tl - NR, 2.6, th, tx - NR / 2, 0, (TT + D + 0.2) / 2, PAINT, bevel=0.05, seg=3)
+        if front:
+            box(NR, 2.6, TT - NR - D - 0.2, F - NR / 2, 0, (TT - NR + D + 0.2) / 2, PAINT, bevel=0.04)
+            cyl(NR, 2.6, F - NR, 0, TT - NR + 0.001, PAINT, axis='Y', seg=40)
         bm = bmesh.new()
         seg = 20
         rows = []
-        for xx in (tx - tl / 2, tx + tl / 2):
+        for xx in (tx - tl / 2, F - NR):
             rows.append([bm.verts.new((xx, -1.3 + 2.6 * i / seg, TT + 0.3 * math.sqrt(max(0, 1 - ((-1.3 + 2.6 * i / seg) / 1.3) ** 2)))) for i in range(seg + 1)])
         for i in range(seg):
             bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
@@ -354,9 +359,12 @@ elif ID == 'ad60-6029':
                 add(bm, COAL, None)
         else:
             # headlight and number on the front of the tank
-            cyl(0.22, 0.45, tx + tl / 2 + 0.2, 0, TT + 0.15, PAINT, seg=24)
-            cyl(0.18, 0.03, tx + tl / 2 + 0.43, 0, TT + 0.15, mat('lamp', 0xfff2c0, 0.2, 0.0, 0.0, 1.2), seg=24)
-            text_mesh('6029', 0.34, tx + tl / 2 + 0.01, 0, D + 1.0, (math.pi / 2, 0, math.pi / 2), CREAM, 0.005)
+            # big headlight on top at the front, number in cream on the tank front
+            cyl(0.1, 0.3, F - 0.75, 0, TT + 0.05, PAINT, axis='Z', seg=16)
+            cyl(0.3, 0.42, F - 0.7, 0, TT + 0.4, PAINT, seg=28)
+            cyl(0.33, 0.06, F - 0.47, 0, TT + 0.4, BRASS, seg=28)
+            cyl(0.26, 0.03, F - 0.45, 0, TT + 0.4, mat('lamp', 0xfff2c0, 0.2, 0.0, 0.0, 1.2), seg=28)
+            text_mesh('6029', 0.42, F + 0.01, 0, D + 1.35, (math.pi / 2, 0, math.pi / 2), CREAM, 0.008)
         # water filler, ladders, handrails
         cyl(0.28, 0.12, tx, 0, TT + 0.32, PAINT, axis='Z', seg=24)
         for s in (1, -1):
@@ -377,7 +385,7 @@ elif ID == 'ad60-6029':
     # ---- boiler unit (V1) ----
     group('V1')
     BL = 12.6
-    BY, R = 2.75, 1.0
+    BY, R = 3.05, 1.12
     OV = 1.6
     full = BL + 2 * OV
     box(full, 2.8, 0.1, 0, 0, 1.9, PAINT, bevel=0.01)
@@ -413,7 +421,7 @@ elif ID == 'ad60-6029':
     # firebox between the frames
     box(2.2, 2.2, 1.9, -BL / 2 + 3.9, 0, BY + 0.1, PAINT, bevel=0.06)
     # cab: side windows, curved roof, number plate, lining
-    CX, CL, CT = -BL / 2 + 1.5, 2.6, 4.15
+    CX, CL, CT = -BL / 2 + 1.5, 2.6, 4.35
     for s in (1, -1):
         box(CL, 0.06, CT - 1.9, CX, s * 1.45, (CT + 1.9) / 2, PAINT, bevel=0.03)
         box(1.0, 0.02, 0.8, CX + 0.3, s * 1.485, CT - 0.8, GLASS)

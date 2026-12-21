@@ -139,10 +139,12 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .confirm-row { display: flex; gap: 12px; }
 
 /* splash */
-#splash { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(ellipse at 50% 40%, rgba(42,69,51,.92), rgba(14,22,16,.97)); transition: opacity .6s; }
+#splash { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3vh;
+  background: linear-gradient(rgba(14,22,16,0) 45%, rgba(14,22,16,.6)), url('title-1076.jpg?v=1.10') center 30% / cover no-repeat, #1f3326; transition: opacity .6s; }
+#splash .splash-badge { display: none; }
+#splash .splash-card h1 { margin-top: 0; }
 #splash.gone { opacity: 0; pointer-events: none; }
-.splash-card { text-align: center; padding: 30px; max-width: 620px; }
+.splash-card { text-align: center; padding: 26px 30px; max-width: 560px; background: rgba(14,22,16,.78); border-radius: 22px; box-shadow: 0 10px 40px rgba(0,0,0,.45); }
 .splash-badge { display: inline-block; padding: 10px 26px; border-radius: 10px; background: #17181a; color: #efe6cc; font: 700 56px Arial, Helvetica, sans-serif;
   border: 10px solid #17181a; outline: 4px solid #b3261e; outline-offset: -8px; letter-spacing: 2px; }
 .splash-card h1 { font: 700 54px Georgia, serif; color: var(--brass2); margin: 18px 0 6px; text-shadow: 0 3px 0 rgba(0,0,0,.5); }
@@ -204,3 +206,12 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 
 /* the layout picker can open from the start screen: keep it on top of it */
 #layouts { z-index: 30; }
+/* v1.10 title card: 1076 on the left, card at the lower right in landscape */
+@media (orientation: landscape) {
+  #splash { justify-content: flex-end; padding: 0 3vw 4vh 0; }
+  #splash .splash-card { max-width: 430px; padding: 20px 24px; }
+  #splash .splash-card h1 { font-size: 44px; }
+}
+@media (orientation: portrait) {
+  #splash { background-position: center, 30% 30%, center; }
+}
