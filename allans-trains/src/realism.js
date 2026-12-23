@@ -26,172 +26,19 @@ function tex(w, h, paint, repeat) {
   return t;
 }
 
-// ---------- painted backscene: a curved hardboard sky panel along the back ----------
-export function buildBackscene(BOARD, P) {
-  const H = 78;
-  const r = 70;
-  const side = 150; // how far it runs down each side
-  const hx = BOARD.hx + 1, hz = BOARD.hz + 1;
-  const pts = [];
-  const arc = (cx, cz, a0, a1) => {
-    for (let i = 0; i <= 16; i++) {
-      const a = a0 + ((a1 - a0) * i) / 16;
-      pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]);
-    }
-  };
-  pts.push([-hx, -hz + side]);
-  arc(-hx + r, -hz + r, Math.PI, Math.PI * 1.5);
-  arc(hx - r, -hz + r, Math.PI * 1.5, Math.PI * 2);
-  pts.push([hx, -hz + side]);
-  const cum = [0];
-  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  const total = cum[cum.length - 1];
-  const pos = [], uv = [], idx = [];
-  pts.forEach(([x, z], i) => {
-    pos.push(x, -0.5, z, x, H, z);
-    uv.push(cum[i] / total, 0, cum[i] / total, 1);
-  });
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = i * 2;
-    idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  const W = 4096, Hp = 512;
-  const sky = tex(W, Hp, (c) => {
-    const gr = c.createLinearGradient(0, 0, 0, Hp);
-    gr.addColorStop(0, '#6f9fcf');
-    gr.addColorStop(0.55, '#a9c8e3');
-    gr.addColorStop(0.8, '#e3ecef');
-    gr.addColorStop(1, '#efeee6');
-    c.fillStyle = gr;
-    c.fillRect(0, 0, W, Hp);
-    // brush-painted cumulus: soft puffs with grey undersides
-    for (let k = 0; k < 26; k++) {
-      const cx = R() * W, cy = 60 + R() * 170, sz = 40 + R() * 70;
-      for (let j = 0; j < 9; j++) {
-        const px = cx + (R() - 0.5) * sz * 3, py = cy + (R() - 0.5) * sz * 0.6;
-        const rr = sz * (0.4 + R() * 0.6);
-        const rg = c.createRadialGradient(px, py - rr * 0.2, rr * 0.1, px, py, rr);
-        rg.addColorStop(0, 'rgba(255,255,255,0.85)');
-        rg.addColorStop(0.6, 'rgba(240,243,247,0.5)');
-        rg.addColorStop(1, 'rgba(220,228,236,0)');
-        c.fillStyle = rg;
-        c.beginPath();
-        c.arc(px, py, rr, 0, Math.PI * 2);
-        c.fill();
-      }
-      c.fillStyle = 'rgba(150,160,175,0.12)';
-      c.beginPath();
-      c.ellipse(cx, cy + sz * 0.35, sz * 1.5, sz * 0.18, 0, 0, Math.PI * 2);
-      c.fill();
-    }
-    // far blue ranges, then nearer grey-green hills, then a painted tree line
-    const ridge = (base, amp, col, f1, f2) => {
-      c.fillStyle = col;
-      c.beginPath();
-      c.moveTo(0, Hp);
-      for (let x = 0; x <= W; x += 8) {
-        const y = base - amp * (0.5 + 0.3 * Math.sin(x * f1 + 1.3) + 0.2 * Math.sin(x * f2 + 0.4) + 0.08 * Math.sin(x * 0.05));
-        c.lineTo(x, y);
-      }
-      c.lineTo(W, Hp);
-      c.fill();
-    };
-    ridge(350, 90, P.ridges[0], 0.0021, 0.0063);
-    ridge(392, 70, P.ridges[1], 0.0034, 0.0091);
-    ridge(430, 40, P.ridges[2], 0.006, 0.017);
-    for (let x = 0; x < W; x += 5 + R() * 9) {
-      const y = 440 + R() * 18, rr = 4 + R() * 9;
-      c.fillStyle = P.trees[Math.floor(R() * P.trees.length)];
-      c.beginPath();
-      c.ellipse(x, y - rr, rr * 0.8, rr, 0, 0, Math.PI * 2);
-      c.fill();
-    }
-    // paddocks and a fence line blending into the real ground
-    const gg = c.createLinearGradient(0, 455, 0, Hp);
-    gg.addColorStop(0, P.ground[0]);
-    gg.addColorStop(1, P.ground[1]);
-    c.fillStyle = gg;
-    c.fillRect(0, 455, W, Hp - 455);
-    c.strokeStyle = 'rgba(80,70,55,.5)';
-    c.lineWidth = 1;
-    c.beginPath();
-    c.moveTo(0, 470);
-    c.lineTo(W, 466);
-    c.stroke();
-  });
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: sky, roughness: 1, side: THREE.DoubleSide }));
-  m.receiveShadow = true;
-  // the hardboard edge and the timber battens holding it up
-  const grp = new THREE.Group();
-  grp.add(m);
-  const batten = new THREE.MeshStandardMaterial({ color: 0x8a6a45, roughness: 0.9 });
-  for (let i = 1; i < pts.length - 1; i += 6) {
-    const [x, z] = pts[i];
-    const b = new THREE.Mesh(new THREE.BoxGeometry(2, H, 2), batten);
-    const len = Math.hypot(x, z) || 1;
-    b.position.set(x + (x / len) * 1.6, H / 2 - 0.5, z + (z / len) * 1.6);
-    grp.add(b);
-  }
-  return grp;
-}
-
-// ---------- static grass: a fine flock detail multiplied over the painted ground ----------
-export function flockDetail(material, scale = 60) {
-  const d = tex(256, 256, (c, w, h) => {
-    c.fillStyle = '#9e9e9e';
+// every wall with windows keeps a second picture, only of its windows, for the night
+export const LIT = [];
+function lit(m, w, h, paint, repeat) {
+  m.emissiveMap = tex(w, h, (c) => {
+    c.fillStyle = '#000';
     c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 9000; i++) {
-      const v = 110 + Math.floor(R() * 110);
-      const tint = R();
-      c.fillStyle = tint < 0.15 ? `rgb(${v + 30},${v + 22},${v - 20})` : tint < 0.3 ? `rgb(${v - 30},${v - 20},${v - 40})` : `rgb(${v},${v},${v})`;
-      const x = R() * w, y = R() * h;
-      c.fillRect(x, y, 1 + R() * 1.6, 1 + R() * 1.6);
-    }
-  }, [1, 1]);
-  d.colorSpace = THREE.NoColorSpace;
-  material.onBeforeCompile = (sh) => {
-    sh.uniforms.flock = { value: d };
-    sh.uniforms.flockScale = { value: scale };
-    sh.fragmentShader = sh.fragmentShader
-      .replace('void main() {', 'uniform sampler2D flock;\nuniform float flockScale;\nvoid main() {')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb *= texture2D(flock, vMapUv * flockScale).rgb * 1.6;');
-  };
-  material.customProgramCacheKey = () => 'flock' + scale;
-}
-
-// ---------- grass tufts (like the self-adhesive tufts modellers use) ----------
-export function grassTufts(spots) {
-  const pos = [], col = [];
-  const blades = 9;
-  for (let i = 0; i < blades; i++) {
-    const a = (i / blades) * Math.PI * 2 + R() * 0.5;
-    const lean = 0.25 + R() * 0.35, h = 0.7 + R() * 0.6, w = 0.09;
-    const bx = Math.cos(a) * 0.12, bz = Math.sin(a) * 0.12;
-    const tx = bx + Math.cos(a) * lean, tz = bz + Math.sin(a) * lean;
-    const px = -Math.sin(a) * w, pz = Math.cos(a) * w;
-    pos.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, tx, h, tz);
-    col.push(0.22, 0.27, 0.12, 0.22, 0.27, 0.12, 0.72, 0.66, 0.38);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  const im = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), spots.length);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-  const tints = [0xffffff, 0xe8f0d0, 0xfff0c8, 0xd8e0c0, 0xf4e0a8, 0xc8d8a8].map((c) => new THREE.Color(c));
-  spots.forEach(([x, y, z, k], i) => {
-    q.setFromAxisAngle(up, R() * 6.28);
-    m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(k, k * (0.8 + R() * 0.5), k));
-    im.setMatrixAt(i, m);
-    im.setColorAt(i, tints[Math.floor(R() * tints.length)]);
-  });
-  im.receiveShadow = true;
-  return im;
+    c.fillStyle = '#ffc872';
+    paint(c);
+  }, repeat);
+  m.emissive = new THREE.Color(0xffffff);
+  m.emissiveIntensity = 0;
+  LIT.push(m);
+  return m;
 }
 
 // ---------- foliage texture: the look of clump foliage / rubberised horsehair ----------
@@ -264,7 +111,7 @@ export function weatherboardMat(colour, trim = '#f3efe2') {
       c.fillStyle = sh;
       c.fillRect(0, 0, w, h);
     });
-    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 });
+    return lit(new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }), 256, 128, (c) => { for (const x of [22, 196]) for (const [a, b] of [[0, 0], [18.5, 0], [0, 23], [18.5, 23]]) c.fillRect(x + a, 34 + b, 15.5, 20); });
   });
 }
 
@@ -308,7 +155,9 @@ export function brickMat(colour = 0x9a4b32, windows = true, repeat = [1, 1]) {
       c.fillStyle = 'rgba(40,30,20,.25)';
       c.fillRect(0, h - 10, w, 10);
     }, repeat);
-    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 });
+    const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 });
+    m.userData.wall = true;
+    return windows ? lit(m, 256, 128, (c) => { for (const x of [24, 92, 160, 220]) { c.beginPath(); c.moveTo(x, 90); c.lineTo(x, 50); c.arc(x + 12, 50, 12, Math.PI, 0); c.lineTo(x + 24, 90); c.fill(); } c.fillStyle = '#000'; for (const x of [24, 92, 160, 220]) { c.fillRect(x + 11, 36, 2, 56); c.fillRect(x, 66, 24, 2); } }, repeat) : m;
   });
 }
 

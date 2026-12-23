@@ -10,6 +10,12 @@ export const kmhToCms = (kmh) => (kmh / 3.6) * (100 / 87);
 export const cmsToKmh = (cms) => (cms * 3.6 * 87) / 100;
 const JOINT = 15.7; // rail joint spacing, cm (13.7 m real)
 
+// where the front of a train stops at the station
+export function stopPoint(t, L) {
+  if (L._st === undefined) L._st = stationS(L);
+  return L.wrap(L._st + Math.min(t.length / 2, L.name === 'branch' ? 40 : 95));
+}
+
 let nextId = 1;
 export class Train {
   constructor(engine, typeKey, loop, s) {
@@ -28,7 +34,13 @@ export class Train {
     this.vmax = kmhToCms(engine.maxKmh);
     this.cruise = Math.min(this.vmax * 0.7, kmhToCms(80));
     this.vehicles = [...buildEngine(engine)];
-    for (const k of TRAIN_TYPES[typeKey].cars) this.vehicles.push(buildCar(k, engine));
+    for (const k of TRAIN_TYPES[typeKey].cars) {
+      const c = buildCar(k, engine);
+      c.kind = k;
+      this.vehicles.push(c);
+    }
+    this.pax = 4 + (this.id % 5);
+    this.visit = null; // set while the engine is away at the Roundhouse
     this.group = new THREE.Group();
     let off = 0;
     for (const v of this.vehicles) {
@@ -65,13 +77,23 @@ export class Train {
     return this.engine.kind === 'steam';
   }
 
+  // the road the engine is on right now, and how far along it: the loop, or the way to the Roundhouse
+  get track() {
+    return this.visit && this.visit.path ? this.visit.path : this.loop;
+  }
+  get ts() {
+    return this.visit && this.visit.path ? this.visit.u : this.s;
+  }
+
   place() {
-    const L = this.loop;
+    const V = this.visit;
     for (const v of this.vehicles) {
-      const c = this.s - v.offset - v.length / 2;
+      const away = V && V.path && !v.kind, L = away ? V.path : this.loop;
+      const c = (away ? V.u : this.s) - v.offset - v.length / 2;
       L.pos(c + v.pivot, this._a);
       L.pos(c - v.pivot, this._b);
       v.group.position.copy(this._a).add(this._b).multiplyScalar(0.5);
+      if (v.lift) v.group.position.y += v.lift;
       v.group.rotation.y = Math.atan2(-(this._a.z - this._b.z), this._a.x - this._b.x);
     }
   }
@@ -94,8 +116,9 @@ export class Railway {
   }
 
   // find the biggest free gap on a loop and return a front position that centres a train in it
-  findSpace(loop, len) {
-    const others = this.trains.filter((t) => t.loop === loop);
+  findSpace(loop, len, among = this.trains) {
+    const others = among.filter((t) => t.loop === loop);
+    if (others.some((t) => t.visit)) return null; // the branch is kept clear for the engine coming back
     if (!others.length) return loop.wrap(this.stationS[loop.name] + len / 2);
     let best = null;
     for (const o of others) {
@@ -113,6 +136,37 @@ export class Railway {
     }
     if (best.gap < len + SAFETY * 2 + 20) return null;
     return loop.wrap(best.from + best.gap / 2 + len / 2);
+  }
+
+  // do two trains on the same line overlap (or all but touch)?
+  overlap(a, b) {
+    if (a.loop !== b.loop || (a.visit && a.visit.off) || (b.visit && b.visit.off)) return false;
+    const L = a.loop;
+    return L.wrap(a.s + 1 - b.tail) < b.length + 2 || L.wrap(b.s + 1 - a.tail) < a.length + 2;
+  }
+  // No two trains may ever share a piece of track. An old save can hold trains on top of each other,
+  // so any that overlap are set down again in a clear space, standing still.
+  untangle() {
+    const good = this.trains.filter((t) => t.visit);
+    for (const t of [...this.trains]) {
+      if (t.visit) continue;
+      if (good.some((o) => this.overlap(t, o))) {
+        let s = null;
+        for (const L of [t.loop, ...this.preferredLoops(t.engine).filter((l) => l !== t.loop)]) {
+          s = this.findSpace(L, t.length, good);
+          if (s === null) continue;
+          t.loop = L;
+          break;
+        }
+        if (s === null) { this.remove(t); continue; }
+        if (t.boarding) this.layout.life.crowd.depart(t);
+        t.s = s;
+        t.speed = t.throttle = t.travel = 0;
+        t.state = 'run';
+        t.place();
+      }
+      good.push(t);
+    }
   }
 
   add(engine, typeKey, loopName) {
@@ -149,6 +203,7 @@ export class Railway {
   remove(train) {
     this.trains = this.trains.filter((t) => t !== train);
     this.group.remove(train.group);
+    if (train.boarding) this.layout.life.crowd.depart(train);
     train.group.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
     });
@@ -158,7 +213,7 @@ export class Railway {
     // is any train on [a, b] (wrapping), b after a
     const span = loop.wrap(b - a);
     for (const t of this.trains) {
-      if (t.loop !== loop || t === except) continue;
+      if (t.loop !== loop || t === except || (t.visit && t.visit.off)) continue;
       const head = loop.wrap(t.s - a);
       const tail = loop.wrap(t.tail - a);
       if (head <= span || tail <= span || tail > head) return true;
@@ -189,21 +244,30 @@ export class Railway {
       });
     }
 
+    if (this.trains.some((a, i) => this.trains.some((b, j) => j > i && this.overlap(a, b)))) this.untangle();
     for (const t of this.trains) {
       const L = t.loop;
       t.events.length = 0;
+      if (t.visit) {
+        this.layout.shed.update(t, dt);
+        this.running(t);
+        continue;
+      }
       // distance to the next train in the direction of travel
       const moving = t.auto ? 1 : t.dir;
-      let gap = Infinity;
+      // clear track in front and behind, and how fast the neighbour is coming towards us
+      let gapF = Infinity, gapB = Infinity, inF = 0, inB = 0, trainF = null, trainB = null;
       for (const o of this.trains) {
         if (o === t || o.loop !== L) continue;
-        const d = moving > 0 ? L.wrap(o.tail - t.s) : L.wrap(t.tail - o.s);
-        gap = Math.min(gap, d);
+        const f = L.wrap(o.tail - t.s), b = L.wrap(t.tail - o.s);
+        if (f < gapF) (gapF = f), (inF = Math.max(0, -o.speed)), (trainF = o);
+        if (b < gapB) (gapB = b), (inB = Math.max(0, o.speed)), (trainB = o);
       }
+      const gap = moving > 0 ? gapF : gapB;
       let target;
       if (t.auto) {
         target = t.cruise;
-        const stopFront = L.wrap(this.stationS[L.name] + Math.min(t.length / 2, L.name === 'branch' ? 40 : 95));
+        const stopFront = stopPoint(t, L);
         const toStation = L.wrap(stopFront - t.s);
         if (t.state === 'run') {
           if (toStation < 400 && toStation > 1 && t.travel > 150) t.state = 'stopping';
@@ -224,7 +288,8 @@ export class Railway {
           t.dwell += dt;
           const starter = (sigsBy[L.name] || []).find((sg) => sg.starter);
           const wait = t.isSteam ? 14 : 10;
-          if (t.dwell > wait && (!starter || starter.clear)) {
+          const ready = !t.boarding || t.boarding.left <= 0 || t.dwell > 30;
+          if (t.dwell > wait && ready && (!starter || starter.clear)) {
             // whistle and go
             if (t.dwell > wait && !t.departWhistle) {
               t.events.push('depart');
@@ -246,26 +311,73 @@ export class Railway {
       } else {
         target = t.throttle * t.vmax * t.dir;
       }
-      // safety braking (never bump the train in front)
-      const safe = Math.sqrt(2 * 14 * Math.max(0, gap - SAFETY));
-      if (Math.abs(target) > safe) target = Math.sign(target || moving) * safe;
-      if (gap < SAFETY * 0.9 && Math.sign(target) === moving) target = 0;
+      // safety braking: always able to stop short, in whichever direction it is really rolling.
+      // (v2 planned for a stronger brake than it had, and did not look for a train coming the other way)
+      const room = (g, inc) => Math.sqrt(2 * 9 * Math.max(0, (g - SAFETY - (inc * inc) / 18) / (inc > 0.5 ? 2 : 1)));
+      const safeF = room(gapF, inF), safeB = room(gapB, inB);
+      // Emergency stop: Allan is driving at a train that is standing still or coming at him.
+      // The brakes go on by themselves, the lever drops to Stop, and he is told why.
+      const near = t.dir > 0 ? trainF : trainB, away = near ? near.speed * t.dir : 0;
+      if (!t.auto && t.throttle > 0 && near && away < 0.5 && Math.abs(target) > (t.dir > 0 ? safeF : safeB) && gap < Math.max(SAFETY * 2.5, (t.dir > 0 ? inF : inB) * 6)) {
+        t.throttle = 0;
+        target = 0;
+        t.emergency = near.engine.number;
+      }
+      target = Math.max(-safeB, Math.min(safeF, target));
+      if (target > 0 && gapF < SAFETY * 0.9) target = 0;
+      if (target < 0 && gapB < SAFETY * 0.9) target = 0;
       t.blocked = gap < SAFETY * 2 && Math.abs(t.speed) < 0.5 && (t.auto || t.throttle > 0.05);
 
       // momentum
       const acc = t.engine.kind === 'steam' ? 4.5 : 6;
       const dv = target - t.speed;
-      const rate = Math.abs(target) < Math.abs(t.speed) || Math.sign(target) !== Math.sign(t.speed) ? 12 : acc;
+      const tight = t.speed > safeF + 1 || -t.speed > safeB + 1; // someone put a train down right in front
+      const rate = tight ? 40 : Math.abs(target) < Math.abs(t.speed) || Math.sign(target) !== Math.sign(t.speed) ? 12 : acc;
       t.speed += Math.sign(dv) * Math.min(Math.abs(dv), rate * dt);
       t.working = Math.abs(target) > Math.abs(t.speed) + 0.5 || (Math.abs(target) > 1 && Math.abs(t.speed) > 1) ? Math.min(1, 0.35 + Math.abs(dv) / 6) : 0;
       t.notch = Math.max(0, Math.min(1, Math.abs(target) / t.vmax + (dv * Math.sign(t.speed || 1) > 0.5 ? 0.3 : 0)));
 
-      const ds = t.speed * dt;
+      let ds = t.speed * dt;
+      // last resort: never closer than a buffer's length
+      const most = Math.max(0, gapF - 3), least = -Math.max(0, gapB - 3);
+      if (ds > most || ds < least) {
+        ds = Math.max(least, Math.min(most, ds));
+        t.speed = 0;
+      }
       t.s = L.wrap(t.s + ds);
       t.travel += Math.abs(ds);
       t.wheelDist += ds;
       t.place();
+      // passengers: doors open when a train stands at its platform, whoever is driving
+      const crowd = this.layout.life && this.layout.life.crowd;
+      if (crowd) {
+        const e = L.wrap(t.s - stopPoint(t, L)), near = e < 24 || e > L.length - 24;
+        const still = Math.abs(t.speed) < 0.06 && near;
+        if (still && !t.boarding) crowd.arrive(t);
+        else if (!still && t.boarding) crowd.depart(t);
+      }
+      this.running(t);
+      // auto whistle near the tunnel and at level crossing-ish spots
+      t.whistleCooldown -= dt;
+      if (t.auto && t.whistleCooldown < 0 && Math.abs(t.speed) > 5) {
+        for (const [TL, s0, s1] of this.layout.tunnelBounds) {
+          if (TL !== L) continue;
+          const d = L.wrap(s0 - t.s);
+          const d2 = L.wrap(s1 - t.s);
+          if (Math.min(d, d2) < 30 && Math.min(d, d2) > 20) {
+            t.events.push('whistle');
+            t.whistleCooldown = 12;
+          }
+        }
+      }
+    }
+    if (this.layout.shed) this.layout.shed.rest(dt, this.trains.some((t) => t.visit));
+    if (this.layout.life) this.layout.life.update(dt, this.trains);
+  }
 
+  // wheels, rods, exhaust beats and rail joints
+  running(t) {
+    {
       // wheels and rods
       for (const v of t.vehicles) {
         for (const w of v.wheels) w.mesh.rotation.z = -t.wheelDist / (w.r * S);
@@ -290,19 +402,6 @@ export class Railway {
         if (j !== t.bogieJoint[i]) {
           if (Math.abs(t.speed) > 0.8) t.events.push(i < 2 ? 'clackLoco' : 'clack');
           t.bogieJoint[i] = j;
-        }
-      }
-      // auto whistle near the tunnel and at level crossing-ish spots
-      t.whistleCooldown -= dt;
-      if (t.auto && t.whistleCooldown < 0 && Math.abs(t.speed) > 5) {
-        for (const [TL, s0, s1] of this.layout.tunnelBounds) {
-          if (TL !== L) continue;
-          const d = L.wrap(s0 - t.s);
-          const d2 = L.wrap(s1 - t.s);
-          if (Math.min(d, d2) < 30 && Math.min(d, d2) > 20) {
-            t.events.push('whistle');
-            t.whistleCooldown = 12;
-          }
         }
       }
     }

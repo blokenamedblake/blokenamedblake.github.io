@@ -18,6 +18,23 @@ const h = (tag, attrs = {}, ...kids) => {
   for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k));
   return e;
 };
+// drawn icons (one line style), in place of emoji that look different on every device
+const PATHS = {
+  layout: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
+  follow: 'M3 7h11v10H3zM14 11l7-4v10l-7-4z',
+  trackside: 'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.4 3.4 0 100 6.8 3.4 3.4 0 000-6.8z',
+  cab: 'M4 20V5h9v15M4 9h9M4 14h9M13 11h6v9h-6M17 11V7h3v4M2 20h20',
+  board: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  auto: 'M12 3a9 9 0 109 9M12 7v5l3 2M17 3l4 3-4 3',
+  sound: 'M4 9h4l5-4v14l-5-4H4zM16 9c1.6 1.8 1.6 4.2 0 6M18.6 6.5c3 3.2 3 7.8 0 11',
+  mute: 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6',
+  day: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+  evening: 'M7 16a5 5 0 0110 0M2 16h3M19 16h3M12 5v3M5 9l2 2M19 9l-2 2M3 20h18',
+  night: 'M19 14.5A8 8 0 119.5 5a6.5 6.5 0 009.5 9.5zM17 4v3M15.5 5.5h3',
+  jobs: 'M6 4h12v17H6zM9 2.8h6V6H9zM9 11l1.6 1.6L14 9.4M9 16h6',
+};
+export const icon = (n, size = 24) => `<svg class="ic" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="${PATHS[n]}"/></svg>`;
+const TIME_NAME = { day: 'Day', evening: 'Evening', night: 'Night' };
 const money = (p) => (p == null ? '' : '$' + p.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
@@ -54,26 +71,43 @@ export class UI {
       } catch (e) {}
       if (!app.helpSeen) setTimeout(() => this.showHelp(), 900);
     });
-    $('#version').textContent = 'v2.0';
+    $('#version').textContent = 'v3.0';
     if (app.resumed) {
-      $('#start').innerHTML = '▶&nbsp; Carry on';
+      $('#start').textContent = 'Carry on';
       document.querySelector('#splash .sub').textContent = 'Welcome back. Your trains are just where you left them.';
     }
 
     // top bar views
     const views = [
-      ['layout', '🗺️', 'Whole layout'],
-      ['follow', '🎥', 'Follow train'],
-      ['trackside', '📷', 'Trackside'],
-      ['cab', '🚂', "Driver's view"],
+      ['layout', 'layout', 'Whole layout'],
+      ['follow', 'follow', 'Follow train'],
+      ['trackside', 'trackside', 'Trackside'],
+      ['cab', 'cab', "Driver's view"],
     ];
     const vb = $('#views');
-    for (const [id, icon, label] of views) {
+    for (const [id, ic, label] of views) {
       vb.append(
-        h('button', { class: 'view-btn', 'data-view': id, onclick: () => app.setView(id) }, h('span', { class: 'ico' }, icon), h('span', {}, label)),
+        h('button', { class: 'view-btn', 'data-view': id, onclick: () => app.setView(id) }, h('span', { class: 'ico', html: icon(ic) }), h('span', {}, label)),
       );
     }
     $('#btn-help').addEventListener('click', () => this.showHelp());
+    $('#btn-layouts').innerHTML = icon('board') + '<span>Layouts</span>';
+    $('#btn-auto-all').innerHTML = icon('auto') + '<span>All auto</span>';
+    $('#btn-jobs').innerHTML = icon('jobs') + '<span>Jobs</span>';
+    $('#btn-jobs').addEventListener('click', () => this.showJobs());
+    $('#jobs-close').addEventListener('click', () => this.hide('#jobs'));
+    $('#jc-stop').addEventListener('click', () => app.jobs.stop());
+    const time = $('#btn-time');
+    const paintTime = () => {
+      time.innerHTML = icon(app.daylight.name) + `<span>${TIME_NAME[app.daylight.name]}</span>`;
+    };
+    paintTime();
+    time.addEventListener('click', () => {
+      const l = ['day', 'evening', 'night'];
+      app.daylight.set(l[(l.indexOf(app.daylight.name) + 1) % 3]);
+      paintTime();
+      app.save();
+    });
     // layout picker: four big cards
     const T = app.theme;
     $('#splash-layout').textContent = `Layout: ${T.state} · ${T.title}`;
@@ -83,7 +117,7 @@ export class UI {
         h(
           'button',
           { class: 'layout-card' + (L.id === T.id ? ' here' : ''), onclick: () => (L.id === T.id ? this.hide('#layouts') : app.switchLayout(L.id)) },
-          h('span', { class: 'lc-emoji' }, L.emoji),
+          h('img', { class: 'lc-pic', src: `pics/${L.id}.jpg?v=3.0`, alt: '', width: 480, height: 270 }),
           h('span', { class: 'lc-state' }, L.state),
           h('span', { class: 'lc-title' }, L.title),
           h('span', {}, L.blurb),
@@ -118,7 +152,7 @@ export class UI {
       const y = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
       const v = Math.max(0, Math.min(1, 1 - (y - 22) / (r.height - 44)));
       const t = app.selected;
-      if (!t) return;
+      if (!t || this.away(t)) return;
       if (t.auto) {
         t.auto = false;
         t.dir = 1;
@@ -142,7 +176,7 @@ export class UI {
 
     $('#btn-stop').addEventListener('click', () => {
       const t = app.selected;
-      if (!t) return;
+      if (!t || this.away(t)) return;
       t.auto = false;
       t.throttle = 0;
       app.save();
@@ -152,7 +186,7 @@ export class UI {
     $('#btn-rev').addEventListener('click', () => this.setDir(-1));
     $('#btn-me').addEventListener('click', () => {
       const t = app.selected;
-      if (!t) return;
+      if (!t || this.away(t)) return;
       t.auto = false;
       t.throttle = Math.min(1, Math.abs(t.speed) / t.vmax);
       t.dir = t.speed < 0 ? -1 : 1;
@@ -161,7 +195,7 @@ export class UI {
     });
     $('#btn-auto').addEventListener('click', () => {
       const t = app.selected;
-      if (!t) return;
+      if (!t || this.away(t)) return;
       t.auto = true;
       t.state = 'run';
       t.travel = 200;
@@ -189,7 +223,7 @@ export class UI {
     $('#btn-info').addEventListener('click', () => app.selected && this.showEngine(app.selected.engine, false));
     $('#btn-remove').addEventListener('click', () => {
       const t = app.selected;
-      if (!t) return;
+      if (!t || this.away(t)) return;
       this.confirm(`Take ${t.engine.number} off the layout?`, 'Yes, take it off', () => {
         app.removeTrain(t);
         this.refresh();
@@ -197,6 +231,7 @@ export class UI {
     });
     $('#panel-close').addEventListener('click', () => {
       $('#panel').classList.toggle('collapsed');
+      app.frameView();
     });
 
     // shed overlay
@@ -240,7 +275,7 @@ export class UI {
 
   setDir(d) {
     const t = this.app.selected;
-    if (!t) return;
+    if (!t || this.away(t)) return;
     if (t.auto) {
       t.auto = false;
       t.throttle = 0;
@@ -253,6 +288,64 @@ export class UI {
     } else t.dir = d;
     this.app.save();
     this.refresh();
+  }
+
+  // the shed crew has the engine while it is at the Roundhouse
+  away(t) {
+    if (!t.visit) return false;
+    this.toast('The shed crew has the engine. It will be back in a minute.');
+    return true;
+  }
+
+  // ----- driver's jobs -----
+  showJobs() {
+    const app = this.app, J = app.jobs, L = J.log, box = $('#jobs-body');
+    box.innerHTML = '';
+    for (const j of J.list()) {
+      const t = J.trainFor(j), why = t ? null : app.selected ? j.why(app, app.selected) : 'Put a train on the layout first.';
+      box.append(
+        h('button', { class: 'job', ...(t ? {} : { disabled: '' }), onclick: () => { this.hide('#jobs'); J.start(j, t); } },
+          h('b', {}, j.title), h('span', {}, j.blurb), h('small', {}, t ? `With ${t.engine.number}` : why)),
+      );
+    }
+    const row = (k, v) => h('div', {}, h('b', {}, v), h('small', {}, k));
+    box.append(
+      h('h3', { class: 'shed-h' }, 'Your logbook'),
+      h('div', { class: 'logbook' }, row('kilometres run', L.km < 10 ? L.km.toFixed(1) : String(Math.round(L.km))), row('passengers carried', String(L.pax)), row('engines run', `${L.engines.length} of ${ENGINES.length}`), row('jobs done', String(L.jobs)), row('best stop', L.best == null ? '–' : L.best + ' cm')),
+    );
+    this.show('#jobs');
+  }
+  jobCard() {
+    const J = this.app.jobs.job, el = $('#jobcard');
+    el.classList.toggle('open', !!J);
+    el.classList.remove('done');
+    this.refresh();
+    if (!J) return;
+    $('#jc-title').textContent = J.def.title;
+    $('#jc-dots').innerHTML = J.steps.length > 1 ? J.steps.map((_, i) => `<i class="${i < J.i ? 'did' : i === J.i ? 'now' : ''}"></i>`).join('') : '';
+    $('#jc-text').textContent = J.steps[J.i].text(this.app, J.t);
+    this.jobTick();
+  }
+  jobTick() {
+    const J = this.app.jobs.job;
+    if (!J || !J.steps[J.i]) return;
+    const s = J.steps[J.i];
+    $('#jc-note').textContent = s.note ? s.note(this.app, J.t, J.c) : '';
+    const b = s.bar ? Math.max(0, Math.min(1, s.bar(this.app, J.t, J.c))) : -1;
+    $('#jc-bar').style.display = b < 0 ? 'none' : 'block';
+    $('#jc-bar').firstElementChild.style.width = b * 100 + '%';
+  }
+  jobDone(title, msg) {
+    const el = $('#jobcard');
+    el.classList.add('open', 'done');
+    $('#jc-title').textContent = title;
+    $('#jc-text').textContent = msg;
+    $('#jc-note').textContent = '';
+    $('#jc-dots').innerHTML = '';
+    $('#jc-bar').style.display = 'none';
+    this.refresh();
+    clearTimeout(this._jt);
+    this._jt = setTimeout(() => !this.app.jobs.job && el.classList.remove('open'), 9000);
   }
 
   show(sel) {
@@ -311,7 +404,7 @@ export class UI {
 
     // view buttons
     for (const b of document.querySelectorAll('.view-btn')) b.classList.toggle('on', b.dataset.view === app.view);
-    $('#btn-sound').textContent = app.audio.enabled ? '🔊' : '🔇';
+    $('#btn-sound').innerHTML = icon(app.audio.enabled ? 'sound' : 'mute');
 
     // panel
     const t = app.selected;
@@ -329,6 +422,30 @@ export class UI {
     $('#panel').classList.toggle('is-auto', t.auto);
   }
 
+  // Whole layout: each train carries its number, so it can be found (and tapped) from across the room
+  tags() {
+    const app = this.app, box = this.tagBox || (this.tagBox = document.body.appendChild(h('div', { id: 'tags' })));
+    const show = app.view === 'layout' && !document.querySelector('.overlay.open');
+    box.style.display = show ? '' : 'none';
+    if (!show) return;
+    const list = app.railway.trains, w = window.innerWidth, H = window.innerHeight, v = this.tagV || (this.tagV = app.camera.position.clone());
+    this.tagEls = (this.tagEls || []).filter(([t, e]) => list.includes(t) || (e.remove(), false));
+    for (const t of list) {
+      let r = this.tagEls.find((x) => x[0] === t);
+      if (!r) {
+        r = [t, h('button', { class: 'tag', onclick: () => app.select(t) }, t.engine.number)];
+        this.tagEls.push(r);
+        box.append(r[1]);
+      }
+      app.locoPos(t, v);
+      v.y = 9;
+      v.project(app.camera);
+      const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * H, f = app.free;
+      r[1].style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+      r[1].style.visibility = v.z < 1 && !app.inTunnel(t) && y > f.t + 40 && y < f.b && x < f.r - 20 ? '' : 'hidden';
+      r[1].classList.toggle('sel', t === app.selected);
+    }
+  }
   tick(dt) {
     const app = this.app;
     const t = app.selected;
@@ -354,7 +471,8 @@ export class UI {
     }
     if (!t) return;
     $('#p-speed').textContent = Math.round(t.kmh);
-    $('#p-status').textContent = statusText(t);
+    $('#p-status').textContent = statusText(t, true);
+    this.jobTick();
     this.updateKnob(t);
   }
   updateKnob(t) {
@@ -479,7 +597,7 @@ export class UI {
         h('tr', {}, h('th', {}, 'Model'), h('td', {}, `${m.maker}${m.scale !== '-' ? ' (' + m.scale + ' scale)' : ''}`)),
         m.price ? h('tr', {}, h('th', {}, 'Price'), h('td', {}, `${money(m.price)} – ${m.note}`)) : h('tr', {}, h('th', {}, 'Note'), h('td', {}, m.note)),
       ),
-      h('button', { class: 'big-btn ghost', onclick: () => { app.audio.start(); app.audio.preview(e); } }, e.kind === 'steam' ? '🔊 Hear the whistle' : '🔊 Hear the horn'),
+      h('button', { class: 'big-btn ghost', onclick: () => { app.audio.start(); app.audio.preview(e); } }, e.kind === 'steam' ? 'Hear the whistle' : 'Hear the horn'),
     );
     if (canAdd) {
       box.append(
@@ -498,7 +616,7 @@ export class UI {
           this.hide('#shed');
           app.setView('follow');
           this.toast(`${e.number} is on the ${t.loop.label.toLowerCase()}`);
-        } }, '✅  Put it on the layout'),
+        } }, 'Put it on the layout'),
       );
     }
     this.show('#detail');
@@ -514,12 +632,16 @@ function trainChoices(e) {
   return keys.slice(0, 6);
 }
 
-function statusText(t) {
+function statusText(t, panel) {
+  if (t.visit) return 'At the Roundhouse';
+  if (t.boarding && t.boarding.left > 0) return 'Passengers boarding';
   const sp = Math.abs(t.speed);
+  if (t.stopT) return 'Emergency stop – train ahead';
   if (t.blocked) return 'Waiting – train ahead';
   if (t.auto && t.state === 'dwell') return 'At the station';
   if (sp < 0.3) return t.auto ? 'Waiting at signal' : 'Stopped';
-  return `${Math.round(cmsToKmh(sp))} km/h${t.speed < 0 ? ' backwards' : ''}`;
+  if (!panel) return `${Math.round(cmsToKmh(sp))} km/h${t.speed < 0 ? ' backwards' : ''}`;
+  return t.speed < 0 ? 'Going backwards' : t.auto ? 'Auto driver has the controls' : 'You have the controls';
 }
 
 export { engineById };

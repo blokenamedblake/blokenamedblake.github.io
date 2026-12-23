@@ -9,10 +9,11 @@ export class Loop {
     this.name = name;
     this.label = opts.label || name;
     this.colour = opts.colour || '#ffffff';
+    this.open = opts.open || 0; // a road with two ends (the Roundhouse roads)
     // resample to even spacing
     const raw = points2d;
     const cum = [0];
-    for (let i = 1; i <= raw.length; i++) {
+    for (let i = 1; i <= raw.length - (this.open ? 1 : 0); i++) {
       const a = raw[i - 1], b = raw[i % raw.length];
       cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
     }
@@ -24,14 +25,14 @@ export class Loop {
     this.z = new Float32Array(n);
     let j = 0;
     for (let i = 0; i < n; i++) {
-      const s = (i / n) * total;
-      while (cum[j + 1] < s) j++;
+      const s = (i / (this.open ? n - 1 : n)) * total;
+      while (cum[j + 1] < s && j < cum.length - 2) j++;
       const t = (s - cum[j]) / (cum[j + 1] - cum[j] || 1);
       const a = raw[j], b = raw[(j + 1) % raw.length];
       this.x[i] = a[0] + (b[0] - a[0]) * t;
       this.z[i] = a[1] + (b[1] - a[1]) * t;
     }
-    this.ds = total / n;
+    this.ds = total / (this.open ? n - 1 : n);
   }
   wrap(s) {
     const L = this.length;
@@ -39,6 +40,11 @@ export class Loop {
   }
   // position at distance s (writes into out Vector3)
   pos(s, out = new THREE.Vector3()) {
+    if (this.open) {
+      // past either end, carry on in a straight line
+      const u = s / this.ds, i = Math.max(0, Math.min(this.n - 2, Math.floor(u))), t = u - i;
+      return out.set(this.x[i] + (this.x[i + 1] - this.x[i]) * t, RAIL_TOP, this.z[i] + (this.z[i + 1] - this.z[i]) * t);
+    }
     s = this.wrap(s) / this.ds;
     const i = Math.floor(s) % this.n;
     const k = (i + 1) % this.n;

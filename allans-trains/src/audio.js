@@ -376,6 +376,35 @@ export class AudioEngine {
     src.start(now);
   }
 
+  // one strike of a small bell: the level crossing, and the end of a job
+  bell(f, vol, when = 0, pan = 0) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const c = this.ctx, now = c.currentTime + when, g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null;
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+    for (const [r, a] of [[1, 1], [2.76, 0.45], [5.4, 0.2]]) {
+      const o = c.createOscillator(), og = c.createGain();
+      o.frequency.value = f * r;
+      og.gain.value = a;
+      o.connect(og).connect(g);
+      o.start(now);
+      o.stop(now + 0.95);
+    }
+    if (p) { p.pan.value = pan; g.connect(p).connect(this.master); } else g.connect(this.master);
+    g.connect(this.reverbSend);
+  }
+  chime() {
+    [784, 988, 1175].forEach((f, i) => this.bell(f, 0.16, i * 0.17));
+  }
+  crossingBell(dt, crossing, camera) {
+    if (!crossing.closed) { this._bellT = 0; return; }
+    this._bellT = (this._bellT || 0) - dt;
+    if (this._bellT > 0) return;
+    this._bellT = 0.42;
+    const g = 0.16 / (1 + Math.pow(camera.position.distanceTo(crossing.pos) / 90, 2));
+    if (g > 0.006) this.bell(1310, g);
+  }
+
   pump(v) {
     if (v.level < 0.03) return;
     const c = this.ctx;

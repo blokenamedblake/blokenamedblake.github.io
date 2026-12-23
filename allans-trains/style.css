@@ -140,7 +140,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 
 /* splash */
 #splash { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3vh;
-  background: linear-gradient(rgba(14,22,16,0) 45%, rgba(14,22,16,.6)), url('title-1076.jpg?v=2.0') center 30% / cover no-repeat, #1f3326; transition: opacity .6s; }
+  background: linear-gradient(rgba(14,22,16,0) 45%, rgba(14,22,16,.6)), url('title-1076.jpg?v=3.0') center 30% / cover no-repeat, #1f3326; transition: opacity .6s; }
 #splash .splash-badge { display: none; }
 #splash .splash-card h1 { margin-top: 0; }
 #splash.gone { opacity: 0; pointer-events: none; }
@@ -182,7 +182,8 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 /* layout picker */
 .layout-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 10px; }
 .layout-card { text-align: left; border-radius: 18px; padding: 18px; min-height: 150px; border: 4px solid transparent; background: #fff; color: var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 6px; font-size: 17px; }
-.layout-card .lc-emoji { font-size: 44px; line-height: 1; }
+.layout-card { overflow: hidden; }
+.layout-card .lc-pic { display: block; width: calc(100% + 36px); height: auto; margin: -18px -18px 6px; aspect-ratio: 16 / 9; object-fit: cover; background: #cfdde0; }
 .layout-card .lc-state { font: 700 26px Georgia, serif; }
 .layout-card .lc-title { font-weight: 700; font-size: 19px; }
 .layout-card.here { border-color: var(--brass); background: #fff8e6; }
@@ -219,8 +220,59 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 #rotate { display: none; }
 @media (orientation: portrait) {
   #rotate { display: flex; position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center;
-    background: linear-gradient(rgba(14,22,16,.55), rgba(14,22,16,.9)), url('title-1076.jpg?v=2.0') 30% 30% / cover, #1f3326; color: #efe6cc; text-align: center; }
+    background: linear-gradient(rgba(14,22,16,.55), rgba(14,22,16,.9)), url('title-1076.jpg?v=3.0') 30% 30% / cover, #1f3326; color: #efe6cc; text-align: center; }
   #rotate .rot-icon { font-size: 120px; line-height: 1; animation: rot 2.4s ease-in-out infinite; }
   #rotate p { font: 700 44px Georgia, serif; color: var(--brass2, #e2c05a); margin: 24px 20px 0; }
 }
 @keyframes rot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+
+/* ---------- v3 ---------- */
+.ic { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+.view-btn .ico { color: var(--brass2); line-height: 0; }
+.tool { display: flex; align-items: center; justify-content: center; gap: 7px; }
+.tool .ic { color: var(--brass2); }
+#btn-time { min-width: 116px; }
+#rotate .rot-icon { width: 130px; height: 96px; border: 8px solid var(--brass2); border-radius: 14px; font-size: 0; }
+@media (max-width: 1500px) and (orientation: landscape) {
+  .view-btn, .tool { font-size: 16px; padding-left: 10px; padding-right: 10px; }
+  .view-btn .ico { display: none; }
+  #title { display: none; }
+  #views { margin-left: 0; }
+  #btn-time { min-width: 100px; }
+}
+@media (max-width: 1180px) and (orientation: landscape) {
+  .tool { flex-direction: column; gap: 1px; }
+  .tool .ic + span { font-size: 13px; line-height: 1.1; }
+  .tool, #btn-time { min-width: 62px; padding-left: 6px; padding-right: 6px; }
+}
+/* job card: big plain words, one step at a time */
+#jobcard { position: fixed; left: 10px; top: calc(74px + var(--safe-t)); width: 340px; background: #f6efdf; color: var(--ink); border-radius: 16px; border: 2px solid var(--brass); padding: 10px 14px 14px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.4); display: none; }
+#jobcard.open { display: block; }
+.jc-head { display: flex; align-items: center; gap: 10px; }
+.jc-head b { font: 700 19px Georgia, serif; color: #6b4e14; flex: 1; }
+#jc-dots { display: flex; gap: 5px; }
+#jc-dots i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--green); }
+#jc-dots i.did { background: var(--green); }
+#jc-dots i.now { background: var(--brass); }
+#jc-stop { width: 44px; height: 44px; margin: -6px -8px -6px 0; border-radius: 10px; background: transparent; color: var(--ink); font-size: 18px; opacity: .6; }
+#jobcard.done #jc-stop { visibility: hidden; }
+#jc-text { font-size: 22px; font-weight: 700; line-height: 1.25; margin-top: 2px; }
+#jc-note { font-size: 18px; margin-top: 6px; min-height: 22px; font-variant-numeric: tabular-nums; }
+#jc-bar { height: 12px; border-radius: 6px; background: #dccfae; margin-top: 10px; overflow: hidden; }
+#jc-bar i { display: block; height: 100%; width: 0; background: var(--green2); }
+.job { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; padding: 14px 16px; margin-bottom: 10px; border-radius: 14px; background: #fff; color: var(--ink); border-left: 8px solid var(--green); box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+.job b { font: 700 22px Georgia, serif; color: var(--green); }
+.job span { font-size: 18px; }
+.job small { font-size: 16px; font-weight: 700; color: #6b4e14; }
+.job:disabled { border-left-color: #b9ae94; background: #ece4d0; opacity: 1; cursor: default; }
+.job:disabled b { color: #6a6a5a; }
+.logbook { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 10px; margin-top: 10px; }
+.logbook div { display: flex; flex-direction: column; }
+.logbook b { font: 700 28px Georgia, serif; color: var(--green); }
+.logbook small { font-size: 15px; }
+
+/* train numbers over the Whole layout */
+.tag { position: fixed; left: 0; top: 0; z-index: 1; font: 700 15px Georgia, serif; padding: 3px 9px 4px; border-radius: 8px; border: 1.5px solid rgba(201,162,74,.75); background: rgba(24,36,28,.86); color: #f3ead2; will-change: transform; }
+.tag::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: rgba(201,162,74,.9); }
+.tag.sel { background: var(--brass); color: #22180a; }

@@ -4,7 +4,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Loop, roundedRect, RAIL_TOP } from './track.js';
 import { mat, textTexture, S } from './models.js';
 import * as LM from './landmarks.js';
-import { buildBackscene, flockDetail, grassTufts, foliageTex, weatherboardMat, brickMat, corrugatedMat, addPeople } from './realism.js';
+import { foliageTex, weatherboardMat, brickMat, corrugatedMat, addPeople } from './realism.js';
+import { buildRoom, paintedSky, openCountry } from './room.js';
+import { smooth, seeThrough, plantTrees, plantScrub, plantGrass, groundMaterial, waterMesh } from './nature.js';
+import { buildLife } from './life.js';
+import { buildShed } from './shed.js';
 
 export const BOARD = { hx: 360, hz: 225 };
 
@@ -16,6 +20,7 @@ function rng(seed) {
   };
 }
 const R = rng(1076);
+const TT_POS = [-195, -12]; // turntable
 
 // --- static batcher: merges many small meshes per material (few draw calls for iPad)
 class Batcher {
@@ -32,7 +37,12 @@ class Batcher {
   }
   box(w, h, d, material, x, y, z, ry = 0) {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(1, 1, 1));
-    this.add(new THREE.BoxGeometry(w, h, d), material, m);
+    const g = new THREE.BoxGeometry(w, h, d);
+    if (material.userData.wall) {
+      const uv = g.attributes.uv, fit = (l) => Math.max(0.5, Math.round((l / (h * 2)) * 2) / 2);
+      for (let i = 0; i < 24; i++) if (i < 8 || i > 15) uv.setX(i, uv.getX(i) * fit(i < 8 ? d : w));
+    }
+    this.add(g, material, m);
   }
   geo(geo, material, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ'));
@@ -42,6 +52,10 @@ class Batcher {
   build(parent, castShadow = true) {
     for (const [material, geos] of this.bins) {
       const merged = mergeGeometries(geos, false);
+      if (!material.userData.fade) {
+        material.userData.fade = true;
+        seeThrough(material);
+      }
       const mesh = new THREE.Mesh(merged, material);
       mesh.castShadow = castShadow;
       mesh.receiveShadow = true;
@@ -81,54 +95,8 @@ export function buildLayout(scene, T) {
   const layout = new THREE.Group();
   scene.add(layout);
 
-  // ---------------- room ----------------
-  const floorTex = canvasTex(512, 512, (g, w, h) => {
-    for (let i = 0; i < 8; i++) {
-      g.fillStyle = ['#6b4a2e', '#77553a', '#5f4128', '#704d31'][i % 4];
-      g.fillRect(0, i * 64, w, 64);
-      g.fillStyle = 'rgba(0,0,0,.35)';
-      g.fillRect(0, i * 64, w, 2);
-      g.fillRect(((i * 197) % 400) + 50, i * 64, 2, 64);
-    }
-    noise(g, w, h, 600, ['#3a2614', '#8a6a48'], 1, 6, 0.15);
-  }, [6, 6]);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8 }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -85;
-  floor.receiveShadow = true;
-  layout.add(floor);
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xd9cdb4, roughness: 0.95 });
-  const walls = [
-    [0, 1200 - 700, 0],
-    [-1100, 0, Math.PI / 2],
-    [1100, 0, -Math.PI / 2],
-  ];
-  for (const [x, z, ry] of walls) {
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(2400, 600), wallMat);
-    w.position.set(x, 215, ry === 0 ? -700 : z);
-    w.rotation.y = ry;
-    layout.add(w);
-  }
-  // window (bright sky) on back wall
-  const winTex = canvasTex(256, 128, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, '#a8d4ff');
-    gr.addColorStop(1, '#eaf6ff');
-    g.fillStyle = gr;
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = '#7a9b5a';
-    g.fillRect(0, h * 0.78, w, h * 0.22);
-    g.strokeStyle = '#f2efe6';
-    g.lineWidth = 8;
-    g.strokeRect(4, 4, w - 8, h - 8);
-    g.beginPath();
-    g.moveTo(w / 2, 0);
-    g.lineTo(w / 2, h);
-    g.stroke();
-  });
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(420, 210), new THREE.MeshBasicMaterial({ map: winTex }));
-  win.position.set(-250, 200, -699);
-  layout.add(win);
+  const indoor0 = layout.children.length;
+  const room = buildRoom(layout, T);
 
   // ---------------- baseboard ----------------
   const bb = new Batcher();
@@ -138,7 +106,7 @@ export function buildLayout(scene, T) {
   bb.box(BOARD.hx * 2 + 4, 10, 4, fascia, 0, -5, -BOARD.hz - 2);
   bb.box(4, 10, BOARD.hz * 2, fascia, BOARD.hx + 2, -5, 0);
   bb.box(4, 10, BOARD.hz * 2, fascia, -BOARD.hx - 2, -5, 0);
-  bb.box(BOARD.hx * 2, 2, BOARD.hz * 2, wood, 0, -1.2, 0);
+  bb.box(BOARD.hx * 2, 2, BOARD.hz * 2, wood, 0, -5, 0);
   for (const x of [-330, 0, 330]) for (const z of [-200, 200]) bb.box(7, 75, 7, wood, x, -47, z);
   bb.build(layout);
   // brass plaque on the front fascia
@@ -149,88 +117,62 @@ export function buildLayout(scene, T) {
   plaque.position.set(0, -5, BOARD.hz + 4.1);
   layout.add(plaque);
 
-  // ---------------- ground texture (painted, includes roads and track shoulders) -------------
-  const GW = 2048, GH = Math.round((2048 * BOARD.hz) / BOARD.hx);
-  const toPx = (x, z) => [((x + BOARD.hx) / (BOARD.hx * 2)) * GW, ((z + BOARD.hz) / (BOARD.hz * 2)) * GH];
-  const pxPerCm = GW / (BOARD.hx * 2);
-  const groundTex = canvasTex(GW, GH, (g, w, h) => {
-    g.fillStyle = T.ground.base;
-    g.fillRect(0, 0, w, h);
-    // big soft paddock patches: greener in the gullies, drier on the rises
-    for (let i = 0; i < 70; i++) {
-      const x = R() * w, y = R() * h, rx = 60 + R() * 220, ry = 40 + R() * 140;
-      const gr = g.createRadialGradient(x, y, 0, x, y, rx);
-      const col = T.ground.patches[Math.floor(R() * T.ground.patches.length)];
-      gr.addColorStop(0, `rgba(${col},0.5)`);
-      gr.addColorStop(1, `rgba(${col},0)`);
-      g.fillStyle = gr;
-      g.beginPath();
-      g.ellipse(x, y, rx, ry, R() * 3, 0, Math.PI * 2);
-      g.fill();
+  const sky = paintedSky(BOARD, T.backscene);
+  layout.add(sky.group);
+  const indoor = layout.children.slice(indoor0); // the room, the table and the sky board
+  const open = openCountry(BOARD, sky, T, groundMaterial(null, !!T.ground.dirt));
+  layout.add(open.group);
+  // on the footplate and beside the line you are in the country, not in the train room
+  const setInside = (on) => {
+    open.group.visible = on;
+    for (const o of indoor) o.visible = !on;
+  };
+
+
+  // ---------------- roads: from the board edge, over the main line, through town to the station ----------------
+  const roadCurve = new THREE.CatmullRomCurve3(T.road.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+  const roadPts = roadCurve.getSpacedPoints(Math.round(roadCurve.getLength() / 2));
+  const roadD = (x, z) => {
+    let b = 1e9;
+    for (const p of roadPts) b = Math.min(b, (p.x - x) ** 2 + (p.z - z) ** 2);
+    return Math.sqrt(b);
+  };
+  // the way into the Roundhouse, and the way out again (NSW)
+  const spurs = T.id === 'nsw' ? shedPaths(loops.branch) : null;
+  const lines = [...Object.values(loops), ...(spurs ? [spurs.inn, spurs.out] : [])];
+  // how far every spot on the board is from the nearest track: worked out once, then looked up
+  const FC = 2, FW = Math.round((BOARD.hx * 2) / FC) + 1, FH = Math.round((BOARD.hz * 2) / FC) + 1;
+  const field = new Float32Array(FW * FH).fill(1e4);
+  for (const L of lines) for (let i = 0; i < L.n; i++) {
+    const gx = (L.x[i] + BOARD.hx) / FC, gz = (L.z[i] + BOARD.hz) / FC, a = Math.round(gx), b = Math.round(gz);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const q = a + dx, w = b + dz;
+      if (q >= 0 && w >= 0 && q < FW && w < FH) field[w * FW + q] = Math.min(field[w * FW + q], Math.hypot(q - gx, w - gz) * FC);
     }
-    noise(g, w, h, 4000, T.ground.n1, 4, 26, 0.22);
-    noise(g, w, h, 9000, T.ground.n2, 1, 4, 0.35);
-    // roads: gravel shoulders, then weathered country bitumen with lighter wheel tracks
-    const roads = [
-      [9, (gg) => {
-        gg.moveTo(...toPx(-360, 120));
-        gg.bezierCurveTo(...toPx(-250, 110), ...toPx(-200, 70), ...toPx(-120, 80));
-        gg.lineTo(...toPx(-40, 90));
-      }],
-      [7, (gg) => {
-        gg.moveTo(...toPx(360, -40));
-        gg.bezierCurveTo(...toPx(300, -40), ...toPx(280, 10), ...toPx(250, 30));
-      }],
-    ];
-    g.lineCap = 'round';
-    for (const [wd, path] of roads) {
-      for (const [col, k] of [['#a8997a', 1.35], ['#56534d', 1], ['rgba(120,116,108,.5)', 0.55], ['#5a5751', 0.25]]) {
-        g.strokeStyle = col;
-        g.lineWidth = wd * k * pxPerCm;
-        g.beginPath();
-        path(g);
-        g.stroke();
-      }
+  }
+  for (const [y0, y1, st] of [[0, FH, 1], [FH - 1, -1, -1]]) for (let y = y0; y !== y1; y += st) for (let k = 0; k < FW; k++) {
+    const x = st > 0 ? k : FW - 1 - k, i = y * FW + x;
+    for (const [dx, dy, c] of [[-st, 0, 1], [0, -st, 1], [-st, -st, 1.4142], [st, -st, 1.4142]]) {
+      const a = x + dx, b = y + dy;
+      if (a >= 0 && b >= 0 && a < FW && b < FH) field[i] = Math.min(field[i], field[b * FW + a] + c * FC);
     }
-    // track shoulders (ballast spill)
-    for (const L of Object.values(loops)) {
-      g.strokeStyle = 'rgba(90,84,74,.55)';
-      g.lineWidth = 7.5 * pxPerCm;
-      g.beginPath();
-      for (let i = 0; i <= L.n; i += 4) {
-        const [px, pz] = toPx(L.x[i % L.n], L.z[i % L.n]);
-        i ? g.lineTo(px, pz) : g.moveTo(px, pz);
-      }
-      g.stroke();
-    }
-    // roundhouse yard (cinders)
-    if (T.id === 'nsw') {
-      g.fillStyle = 'rgba(70,64,56,.55)';
-      g.beginPath();
-      g.ellipse(...toPx(-190, -10), 75 * pxPerCm, 62 * pxPerCm, 0, 0, Math.PI * 2);
-      g.fill();
-    }
-  });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(BOARD.hx * 2, BOARD.hz * 2), new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  flockDetail(ground.material, 70);
-  layout.add(ground);
-  layout.add(buildBackscene(BOARD, T.backscene));
+  }
+  const trackD = (x, z) => field[Math.min(FH - 1, Math.max(0, Math.round((z + BOARD.hz) / FC))) * FW + Math.min(FW - 1, Math.max(0, Math.round((x + BOARD.hx) / FC)))];
 
   // ---------------- track ----------------
   const ballastTex = canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = '#77716a';
+    g.fillStyle = '#8a857d';
     g.fillRect(0, 0, w, h);
-    noise(g, w, h, 1500, ['#5a554f', '#9a948c', '#6b5f52', '#4a4540'], 0.6, 2.2, 0.8);
+    noise(g, w, h, 1500, ['#6a655f', '#aaa49b', '#7d7265', '#5b5650', '#b9b3a8'], 0.8, 2.4, 0.9);
   }, [1, 1]);
-  const ballastMat = new THREE.MeshStandardMaterial({ map: ballastTex, roughness: 1 });
+  const ballastMat = new THREE.MeshStandardMaterial({ map: ballastTex, roughness: 1, color: 0xcfc8bd });
   const railMat = new THREE.MeshStandardMaterial({ color: 0x5e4433, metalness: 0.25, roughness: 0.75 });
   const railTopMat = new THREE.MeshStandardMaterial({ color: 0xd8dade, metalness: 0.9, roughness: 0.2 });
+  railMat.userData.fade = railTopMat.userData.fade = true; // rails never turn see-through
   const sleeperMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
   const sleeperCols = [0x4a3626, 0x3f3024, 0x55402e, 0x4d4238, 0x3a2e26, 0x5b4a3a].map((c) => new THREE.Color(c));
   const gauge = 1.435 * S;
-  for (const L of Object.values(loops)) {
+  for (const L of lines) {
     layout.add(ribbon(L, [[-2.6, 0.02], [-1.7, 0.55], [1.7, 0.55], [2.6, 0.02]], ballastMat, 2, 0.08));
     for (const side of [-1, 1]) {
       const o = side * gauge / 2;
@@ -239,14 +181,14 @@ export function buildLayout(scene, T) {
     }
     // sleepers
     const spacing = 0.69;
-    const count = Math.floor(L.length / spacing);
+    const count = Math.floor(L.length / spacing) - (L.open ? 6 : 0);
     const sg = new THREE.BoxGeometry(0.3, 0.17, 3.0);
     const im = new THREE.InstancedMesh(sg, sleeperMat, count);
     const m4 = new THREE.Matrix4();
     const p = new THREE.Vector3(), t = new THREE.Vector3();
     const q = new THREE.Quaternion();
     for (let i = 0; i < count; i++) {
-      const s = i * spacing;
+      const s = (L.open && L.open < 0 ? 4 : 0) + i * spacing;
       L.pos(s, p);
       L.tangent(s, t);
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-t.z, t.x) + (R() - 0.5) * 0.04);
@@ -262,7 +204,8 @@ export function buildLayout(scene, T) {
   const sc = new Batcher();
   const free = (x, z, clear = 12) => {
     if (Math.abs(x) > BOARD.hx - 6 || Math.abs(z) > BOARD.hz - 6) return false;
-    for (const L of Object.values(loops)) if (L.nearest(x, z).d < clear) return false;
+    if (trackD(x, z) < clear) return false;
+    if (roadD(x, z) < 4 + clear * 0.55) return false;
     for (const b of blockers) if ((x - b[0]) ** 2 + (z - b[1]) ** 2 < b[2] ** 2) return false;
     return true;
   };
@@ -330,15 +273,19 @@ export function buildLayout(scene, T) {
   block(60, bz + 8, 50);
 
   // roundhouse + turntable (a nod to Goulburn) – NSW only; other states have their own landmarks
-  const rhx = -195, rhz = -12;
+  const [rhx, rhz] = TT_POS;
   const hill = T.hill;
   const ctx = { layout, sc, free, block, mat, R, findSpot, meshAt, brickMat, weatherboardMat, corrugatedMat, foliageTex, hill, hillHeight, animate };
+  let shedParts = null;
   if (T.id === 'nsw') {
     const ttR = 21;
-    const pit = new THREE.Mesh(new THREE.CylinderGeometry(ttR, ttR, 1.2, 48), mat(0x4a4540, { rough: 1 }));
-    pit.position.set(rhx, 0.3, rhz);
+    const pit = new THREE.Mesh(new THREE.CircleGeometry(ttR + 0.4, 48).rotateX(-Math.PI / 2), mat(0x57514a, { rough: 1 }));
+    pit.position.set(rhx, -1.75, rhz);
     pit.receiveShadow = true;
     layout.add(pit);
+    sc.geo(new THREE.CylinderGeometry(ttR + 0.3, ttR + 0.3, 2.2, 56, 1, true), mat(0x8a5a44, { rough: 0.95, side: THREE.DoubleSide }), rhx, -0.75, rhz);
+    sc.geo(new THREE.RingGeometry(ttR + 0.2, ttR + 1.7, 56).rotateX(-Math.PI / 2), mat(0xa39a8a, { rough: 0.9 }), rhx, 0.34, rhz);
+    sc.geo(new THREE.TorusGeometry(ttR - 1.6, 0.14, 5, 56).rotateX(-Math.PI / 2), railMat, rhx, -1.6, rhz);
     const bridge = new THREE.Group();
     bridge.add(new THREE.Mesh(new THREE.BoxGeometry(ttR * 2, 1, 4), mat(0x2b2b2b)));
     for (const z of [-0.83, 0.83]) {
@@ -346,34 +293,66 @@ export function buildLayout(scene, T) {
       r.position.set(0, 0.6, z);
       bridge.add(r);
     }
-    bridge.position.set(rhx, 1.0, rhz);
+    for (const z of [-1.9, 1.9]) {
+      bridge.add(meshAt(new THREE.BoxGeometry(ttR * 2 - 1, 1.5, 0.35), mat(0x3a4a40, { rough: 0.6 }), 0, -0.9, z));
+      bridge.add(meshAt(new THREE.BoxGeometry(ttR * 2 - 3, 0.12, 0.12), mat(0xe8e2d0), 0, 2.4, z * 1.25));
+      for (let x = -18; x <= 18; x += 6) bridge.add(meshAt(new THREE.BoxGeometry(0.14, 1.9, 0.14), mat(0xe8e2d0), x, 1.45, z * 1.25));
+      bridge.add(meshAt(new THREE.BoxGeometry(ttR * 2 - 1, 0.16, 0.9), mat(0x7a6048, { rough: 0.95 }), 0, 0.5, z * 1.05));
+    }
+    bridge.position.set(rhx, 0.17, rhz);
     layout.add(bridge);
-    const brickRH = brickMat(0x8e4630, true);
-    const stalls = 11;
-    for (let i = 0; i < stalls; i++) {
-      const a = Math.PI * 0.55 + (i / (stalls - 1)) * Math.PI * 0.9;
-      const cx = rhx + Math.cos(a) * (ttR + 26), cz = rhz - Math.sin(a) * (ttR + 26);
-      const ry = a;
-      // roof sections and back wall
-      sc.box(30, 0.8, 12.5, roofIron, cx, 13, cz, ry);
-      const bx = rhx + Math.cos(a) * (ttR + 41), bzz = rhz - Math.sin(a) * (ttR + 41);
-      sc.box(0.9, 12.5, 12.5, brickRH, bx, 6.3, bzz, ry);
-      // stall pillar
-      const a2 = a + Math.PI * 0.9 / (stalls - 1) / 2;
-      sc.box(1.2, 12.5, 1.2, brickRH, rhx + Math.cos(a2) * (ttR + 12), 6.3, rhz - Math.sin(a2) * (ttR + 12));
-      // radial stall road
-      for (const o of [-0.83, 0.83]) {
-        const len = 30;
-        const mx = rhx + Math.cos(a) * (ttR + 15), mz = rhz - Math.sin(a) * (ttR + 15);
-        const px = -Math.sin(a) * o, pz = -Math.cos(a) * o;
-        sc.box(len, 0.3, 0.22, railTopMat, mx + px, 0.4, mz + pz, ry);
+    weld(bridge);
+    shedParts = { bridge };
+    const brickRH = brickMat(0x8e4630, true), stalls = 11, A0 = Math.PI * 0.53, A1 = Math.PI * 1.47, dA = (A1 - A0) / stalls;
+    const slab = (r0, r1, h0, h1, thick, m, uvk) => { // a curved slab from radius r0 to r1, sloping h0 to h1
+      const pos = [], uv = [], N = stalls * 2;
+      const P = (i, r, h) => { const a = A0 + ((A1 - A0) * i) / N; return [rhx + Math.cos(a) * r, h, rhz - Math.sin(a) * r]; };
+      const quad = (p, q, u, w, uu) => { for (const [k, c] of [[p, 0], [q, 1], [u, 2], [p, 0], [u, 2], [w, 3]]) { pos.push(...k); uv.push(...uu[c]); } };
+      for (let i = 0; i < N; i++) {
+        const u0 = (i / N) * uvk, u1 = ((i + 1) / N) * uvk, U = [[u0, 0], [u1, 0], [u1, 1], [u0, 1]];
+        quad(P(i, r0, h0), P(i, r1, h1), P(i + 1, r1, h1), P(i + 1, r0, h0), [U[0], U[3], U[2], U[1]]);
+        quad(P(i + 1, r0, h0 - thick), P(i + 1, r1, h1 - thick), P(i, r1, h1 - thick), P(i, r0, h0 - thick), U);
+        quad(P(i, r0, h0 - thick), P(i, r0, h0), P(i + 1, r0, h0), P(i + 1, r0, h0 - thick), U);
+        quad(P(i + 1, r1, h1 - thick), P(i + 1, r1, h1), P(i, r1, h1), P(i, r1, h1 - thick), U);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.computeVertexNormals();
+      sc.add(g, m, new THREE.Matrix4());
+    };
+    const r0 = ttR + 13, r1 = ttR + 42, shedRoof = corrugatedMat(0x7d8488, [1, 1]);
+    slab(r0 - 1.5, (r0 + r1) / 2 - 3, 12.6, 14.6, 0.5, shedRoof, 11);
+    slab((r0 + r1) / 2 + 3, r1 + 1.2, 14.6, 12.2, 0.5, shedRoof, 11);
+    slab((r0 + r1) / 2 - 4, (r0 + r1) / 2 + 4, 17, 17, 0.45, shedRoof, 11); // smoke lantern
+    slab((r0 + r1) / 2 - 3.2, (r0 + r1) / 2 - 2.8, 16.6, 16.6, 2.2, mat(0x39454a, { rough: 0.4 }), 11);
+    slab((r0 + r1) / 2 + 2.8, (r0 + r1) / 2 + 3.2, 16.6, 16.6, 2.2, mat(0x39454a, { rough: 0.4 }), 11);
+    slab(r0 - 1.6, r0 - 0.7, 12.5, 12.5, 1.5, greenTrim, 1); // beam over the doors
+    const at = (a, r) => [rhx + Math.cos(a) * r, rhz - Math.sin(a) * r];
+    for (let i = 0; i <= stalls; i++) {
+      const a = A0 + dA * i, [px, pz] = at(a, r0 - 0.4), [qx, qz] = at(a, (r0 + r1) / 2);
+      sc.box(1.3, 12, 1.3, plainBrick, px, 6, pz, a);
+      if (i === 0 || i === stalls) sc.box(r1 - r0, 12, 0.9, brickRH, qx, 6, qz, a);
+      else sc.box(0.5, 14, 0.5, greenTrim, qx, 7, qz, a);
+      if (i === stalls) continue;
+      const m = a + dA / 2, [bx, bz2] = at(m, r1);
+      sc.box(0.9, 12, 2 * r1 * Math.sin(dA / 2) + 0.4, brickRH, bx, 6, bz2, m);
+      const [mx, mz] = at(m, (ttR + r1) / 2 - 1);
+      for (const o of [-0.83, 0.83]) sc.box(r1 - ttR - 3, 0.3, 0.22, railTopMat, mx - Math.sin(m) * o, 0.77, mz - Math.cos(m) * o, m);
+      const [vx, vz] = at(m, r0 + 8);
+      sc.geo(new THREE.CylinderGeometry(0.7, 0.5, 2.6, 10), mat(0x3a3a3a), vx, 14.6, vz);
+      for (const s of [-1, 1]) if (R() < 0.55) { // timber doors, some standing open
+        const [dx, dz] = at(m + s * dA * 0.46, r0 - 3.2);
+        sc.box(5.4, 10.4, 0.35, mat(0x35543c, { rough: 0.8 }), dx, 5.4, dz, m + s * 0.12);
       }
     }
+    sc.geo(new THREE.RingGeometry(ttR + 0.3, r1, 40, 1, A0, A1 - A0).rotateX(-Math.PI / 2), mat(0x4b453d, { rough: 1 }), rhx, 0.3, rhz);
+    sc.geo(new THREE.CircleGeometry(ttR + 0.35, 40, A0, A1 - A0).rotateX(-Math.PI / 2), mat(0x57514a, { rough: 1 }), rhx, -1.72, rhz);
     block(rhx, rhz, 75);
     // water tank & coal stage near the roundhouse
-    sc.geo(new THREE.CylinderGeometry(6, 6, 7, 20), mat(0x5a2a22, { rough: 0.7 }), rhx + 50, 15, rhz + 48);
-    for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) sc.box(0.8, 11.5, 0.8, mat(0x3d3d3d), rhx + 50 + dx, 5.75, rhz + 48 + dz);
-    block(rhx + 50, rhz + 48, 10);
+    sc.geo(new THREE.CylinderGeometry(6, 6, 7, 20), mat(0x5a2a22, { rough: 0.7 }), rhx + 72, 15, rhz + 2);
+    for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) sc.box(0.8, 11.5, 0.8, mat(0x3d3d3d), rhx + 72 + dx, 5.75, rhz + 2 + dz);
+    block(rhx + 72, rhz + 2, 10);
   } else LM[T.id](ctx);
 
   // tunnel through a hill on the back straight
@@ -389,7 +368,9 @@ export function buildLayout(scene, T) {
     }
     tunnelBounds.push([L, s0, s1]);
   }
-  layout.add(buildHill(hill, loops, tunnelBounds[0]));
+  layout.add(buildHill(hill, loops, tunnelBounds[0], T));
+  const topY = hillSurface(hill, loops, tunnelBounds[0]);
+  const onHill = (x, z) => Math.abs(x - hill.x) < hill.rx * 1.3 && Math.abs(z - hill.z) < hill.rz * 1.9 && topY(x, z) > 0;
   const tunnelMat = new THREE.MeshStandardMaterial({ color: 0x1b1a18, roughness: 1, side: THREE.DoubleSide });
   // one double-track tunnel tube using the outer loop path offset to the middle
   {
@@ -406,29 +387,31 @@ export function buildLayout(scene, T) {
       // local +x points out of the tunnel; local z is the lateral offset from the outer track
       portal.rotation.y = Math.atan2(-t.z, t.x) + (out > 0 ? 0 : Math.PI);
       portal.children.forEach((c) => (c.position.z += out > 0 ? -4.5 : 4.5));
+      weld(portal);
       layout.add(portal);
     }
   }
 
   // pond and truss bridge on the branch back straight
-  const pond = T.water;
-  const water = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({ color: pond.colour, roughness: pond.dry ? 1 : 0.15, metalness: pond.dry ? 0 : 0.3 }));
-  water.rotation.x = -Math.PI / 2;
-  water.scale.set(pond.rx, pond.rz, 1);
-  water.position.set(pond.x, 0.12, pond.z);
-  layout.add(water);
-  const bank = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.12, 40), mat(0x5a4a32, { rough: 1 }));
-  bank.rotation.x = -Math.PI / 2;
-  bank.scale.set(pond.rx, pond.rz, 1);
-  bank.position.set(pond.x, 0.1, pond.z);
-  layout.add(bank);
-  block(pond.x, pond.z, 36);
+  const pond = { ...T.water, rx: 17, rz: 27 };
+  const pondR = (a) => 1 + 0.13 * Math.sin(a * 2 + 0.6) + 0.1 * Math.sin(a * 3 + 2.1) + 0.05 * Math.sin(a * 7);
+  const pondK = (x, z) => { // 0 in the middle, 1 at the water's edge
+    const dx = (x - pond.x) / pond.rx, dz = (z - pond.z) / pond.rz;
+    return Math.hypot(dx, dz) / pondR(Math.atan2(dz, dx));
+  };
+  if (!pond.dry) {
+    const edge = [];
+    for (let i = 0; i < 56; i++) { const a = (i / 56) * Math.PI * 2, r = pondR(a) * 1.02; edge.push([pond.x + Math.cos(a) * pond.rx * r, pond.z + Math.sin(a) * pond.rz * r]); }
+    layout.add(waterMesh(edge, -0.75, pond.colour, animate));
+  }
+  sc.box(pond.rx * 2 + 10, 0.8, 5.4, mat(0x4b4a44, { rough: 0.9 }), pond.x, -0.42, pond.z);
+  block(pond.x, pond.z, 34);
   if (pond.bridge === 'trestle') {
     // low timber trestle: pile bents, headstocks, stringers and a timber handrail
     const L = loops.branch;
     const timber = mat(0x6a5440, { rough: 0.95 }), timberDark = mat(0x4a3a2c, { rough: 1 });
     const { s } = L.nearest(pond.x, pond.z);
-    const len = pond.rx * 2 + 6;
+    const len = pond.rx * 2 + 12;
     for (let d = -len / 2; d <= len / 2; d += 4.6) {
       const p = L.pos(s + d), t = L.tangent(s + d);
       const nx = -t.z, nz = t.x, ry = Math.atan2(-t.z, t.x);
@@ -468,6 +451,7 @@ export function buildLayout(scene, T) {
     for (let i = 0; i <= 4; i++) grp.add(meshAt(new THREE.BoxGeometry(0.4, 0.4, 5.6), bridgeSteel, -len / 2 + 2 + i * ((len - 4) / 4), 6.7, 0));
     grp.position.set(p.x, 0, p.z);
     grp.rotation.y = ry;
+    weld(grp);
     grp.traverse((o) => (o.castShadow = true));
     layout.add(grp);
     for (const dx of [-len / 2, len / 2]) {
@@ -481,14 +465,19 @@ export function buildLayout(scene, T) {
   // houses (country town)
   const houseCols = [0xe9dfc7, 0xd8c9a3, 0xc7b79a, 0xf0e6d0, 0xb8a07c];
   const roofCols = [mat(0x8a2e24, { rough: 0.6 }), roofPlain, mat(0x3f5a3a, { rough: 0.6 })];
-  const houseSpots = [[-120, 110], [-95, 125], [-150, 128], [-60, 120], [-170, 100], [250, 40], [285, 20], [270, 70], [235, 95], [300, 100], [-300, -100], [-290, 50]];
-  for (const [x, z] of T.houses ? houseSpots : []) {
-    if (!free(x, z, 16)) continue;
+  const houseSpots = [];
+  for (let i = 40; i < roadPts.length - 30; i += 7) for (const side of [-1, 1]) {
+    if (R() < 0.42) continue;
+    const p = roadPts[i], q = roadPts[i + 1], l = Math.hypot(q.x - p.x, q.z - p.z) || 1, o = side * (14.5 + R() * 9);
+    houseSpots.push([p.x - ((q.z - p.z) / l) * o, p.z + ((q.x - p.x) / l) * o, Math.atan2(((q.z - p.z) / l) * side, (-(q.x - p.x) / l) * side)]);
+  }
+  for (const [x, z, face] of T.houses ? houseSpots : []) {
+    if (!free(x, z, 16) || hillHeight(hill, x, z) > 0) continue;
     const w = 11 + R() * 5, d = 9 + R() * 3, h = 4.5 + R() * 1.5;
-    const ry = (R() - 0.5) * 0.3;
+    const ry = face + (R() - 0.5) * 0.12, vo = d / 2 + 1.5; // the verandah looks at the road
     sc.box(w, h, d, weatherboardMat(houseCols[Math.floor(R() * houseCols.length)]), x, h / 2, z, ry);
     sc.geo(hip, roofCols[Math.floor(R() * roofCols.length)], x, h + 2.2, z, ry, w * 0.78, 4.4, d * 0.78);
-    sc.box(w, 0.25, 3, roofIron, x, h - 0.8, z + d / 2 + 1.5, ry);
+    sc.box(w, 0.25, 3, roofIron, x + Math.sin(ry) * vo, h - 0.8, z + Math.cos(ry) * vo, ry);
     // veranda posts and a stump base
     for (let k = 0; k < 4; k++) {
       const px = -w / 2 + 0.4 + (k * (w - 0.8)) / 3;
@@ -496,21 +485,22 @@ export function buildLayout(scene, T) {
     }
     sc.box(w + 0.2, 0.5, d + 0.2, mat(0x6a5a48, { rough: 1 }), x, 0.25, z, ry);
     sc.box(1.2, 6, 1.2, plainBrick, x + w * 0.3, h + 2.5, z - d * 0.2, ry);
-    block(x, z, 12);
+    block(x, z, 19);
   }
   // pub / general store
-  if (T.houses && free(-210, 105, 16)) {
-    sc.box(22, 9, 12, brickMat(0xc9a77a, true), -210, 4.5, 105);
-    sc.box(22, 0.4, 4, roofIron, -210, 4.5, 113);
-    sc.box(22, 0.4, 4, roofIron, -210, 9.2, 113);
-    sc.geo(hip, roofPlain, -210, 11.5, 105, 0, 16, 5, 9);
-    block(-210, 105, 16);
+  if (T.houses && free(-215, 118, 16)) {
+    sc.box(22, 9, 12, brickMat(0xc9a77a, true), -215, 4.5, 118);
+    sc.box(22, 0.4, 4, roofIron, -215, 4.5, 126);
+    sc.box(22, 0.4, 4, roofIron, -215, 9.2, 126);
+    sc.geo(hip, roofPlain, -215, 11.5, 118, 0, 16, 5, 9);
+    block(-215, 118, 16);
   }
 
   // ---------------- hobbyist touches: built on weekends, with love ----------------
   hobbyist(layout, sc, free, block, { rhx, rhz, T });
 
   // telegraph poles along the outer main
+  const poles = [];
   const poleMat = mat(0x5b4a3a, { rough: 0.9 });
   {
     const L = loops.outer;
@@ -520,9 +510,32 @@ export function buildLayout(scene, T) {
       const x = p.x + nx * 9, z = p.z + nz * 9;
       if (!free(x, z, 6) || hillHeight(hill, x, z) > 0.5) continue;
       sc.geo(new THREE.CylinderGeometry(0.22, 0.3, 11, 6), poleMat, x, 5.5, z);
+      poles.push([x, z, 0.5]);
       sc.box(3.6, 0.3, 0.3, poleMat, x, 10.2, z, Math.atan2(-t.z, t.x) + Math.PI / 2);
     }
   }
+
+  // ---------------- rolling ground ----------------
+  // paddocks rise and fall between the lines; tracks, roads and buildings keep their level pads
+  const lift = new Float32Array(FW * FH);
+  for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++) {
+    const x = i * FC - BOARD.hx, z = j * FC - BOARD.hz;
+    let k = smooth(13, 46, field[j * FW + i]) * smooth(3, 26, Math.min(BOARD.hx - Math.abs(x), BOARD.hz - Math.abs(z)));
+    if (k > 0) k *= smooth(7, 26, roadD(x, z));
+    if (k > 0) for (const b of blockers) k *= smooth(b[2] * 0.85, b[2] + 17, Math.hypot(x - b[0], z - b[1]));
+    if (onHill(x, z)) k = 0;
+    const n = 0.55 + 0.3 * Math.sin(x * 0.031 + 1.1) * Math.cos(z * 0.037 - 0.4) + 0.22 * Math.sin(x * 0.067 - z * 0.051) + 0.09 * Math.sin(x * 0.17 + z * 0.13);
+    let y = k * n * (T.ground.relief ?? 9);
+    const pk = pondK(x, z);
+    if (pk < 1.35) y = Math.min(y, -2.4 + 2.4 * smooth(0.72, 1.18, pk));
+    if (T.id === 'nsw' && Math.hypot(x - rhx, z - rhz) < 21.5) y = -3;
+    lift[j * FW + i] = y;
+  }
+  const gY = (x, z) => {
+    const u = Math.min(FW - 1.001, Math.max(0, (x + BOARD.hx) / FC)), v = Math.min(FH - 1.001, Math.max(0, (z + BOARD.hz) / FC));
+    const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, q = j * FW + i;
+    return (lift[q] * (1 - a) + lift[q + 1] * a) * (1 - b) + (lift[q + FW] * (1 - a) + lift[q + FW + 1] * a) * b;
+  };
 
   if (T.id === 'nsw') {
     // fences and sheep paddock + the Big Merino
@@ -540,8 +553,8 @@ export function buildLayout(scene, T) {
     const sheepBody = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), mat(0xeeeadf, { rough: 1 }), sheepSpots.length);
     const sheepHead = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 8, 6), mat(0x2a2422, { rough: 1 }), sheepSpots.length);
     sheepSpots.forEach(([x, z, a], i) => {
-      sheepBody.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, 1.0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a), new THREE.Vector3(1.3, 0.85, 0.85)));
-      sheepHead.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x + Math.cos(a) * 1.4, 1.3, z - Math.sin(a) * 1.4));
+      sheepBody.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, 1.0 + gY(x, z), z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a), new THREE.Vector3(1.3, 0.85, 0.85)));
+      sheepHead.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x + Math.cos(a) * 1.4, 1.3 + gY(x, z), z - Math.sin(a) * 1.4));
     });
     for (const m of [sheepBody, sheepHead]) {
       m.castShadow = true;
@@ -554,82 +567,27 @@ export function buildLayout(scene, T) {
     block(315, -185, 26);
     // paddock fence
     for (let x = paddock.x - paddock.w / 2; x <= paddock.x + paddock.w / 2; x += 6) {
-      for (const z of [paddock.z - paddock.d / 2, paddock.z + paddock.d / 2]) if (free(x, z, 7)) sc.box(0.4, 2.4, 0.4, fenceMat, x, 1.2, z);
+      for (const z of [paddock.z - paddock.d / 2, paddock.z + paddock.d / 2]) if (free(x, z, 7)) sc.box(0.4, 2.4, 0.4, fenceMat, x, 1.2 + gY(x, z), z);
     }
   }
 
-  // gum trees (instanced)
-  const trees = [];
-  let tries = 0;
-  const TT = T.trees;
-  while (trees.length < TT.count && tries++ < 6000) {
-    const x = (R() * 2 - 1) * (BOARD.hx - 8), z = (R() * 2 - 1) * (BOARD.hz - 8);
-    if (!free(x, z, 13)) continue;
-    // keep the front edge clear so the trains are visible
-    if (z > 196 && Math.abs(x) < 250) continue;
-    if (hill.bare && hillHeight(hill, x, z) > 1.5) continue;
-    trees.push([x, z, 0.7 + R() * 0.7, hillHeight(hill, x, z)]);
-  }
-  const trunkGeo = new THREE.CylinderGeometry(0.35, 0.7, 1, 6);
-  trunkGeo.translate(0, 0.5, 0);
-  const trunks = new THREE.InstancedMesh(trunkGeo, mat(TT.trunk, { rough: 0.9 }), trees.length);
-  const canopyGeo = new THREE.SphereGeometry(1, 9, 7);
-  const pa = canopyGeo.attributes.position;
-  // lumpy, but the same at the seam vertices so there are no cracks
-  for (let i = 0; i < pa.count; i++) {
-    const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
-    const h = Math.sin(Math.round(x * 50) * 12.99 + Math.round(y * 50) * 78.23 + Math.round(z * 50) * 37.72) * 43758.5;
-    const k = 0.82 + 0.32 * (h - Math.floor(h));
-    pa.setXYZ(i, x * k, y * k, z * k);
-  }
-  canopyGeo.computeVertexNormals();
-  const CL = 10;
-  const canopies = new THREE.InstancedMesh(canopyGeo, new THREE.MeshStandardMaterial({ roughness: 1, map: foliageTex(), alphaTest: 0.45, side: THREE.DoubleSide }), trees.length * CL);
-  const greens = TT.greens.map((c) => new THREE.Color(c));
-  trees.forEach(([x, z, k, y0], i) => {
-    const h = TT.height * k;
-    trunks.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, y0, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.16, 0, (R() - 0.5) * 0.16)), new THREE.Vector3(k, h, k)));
-    // gums carry their foliage in loose clumps, with sky showing through
-    const base = greens[Math.floor(R() * greens.length)];
-    for (let j = 0; j < CL; j++) {
-      const a = R() * 6.28, rr = (1.2 + R() * 5.0) * k * TT.spread;
-      const ox = Math.cos(a) * rr, oz = Math.sin(a) * rr, oy = h * (0.62 + R() * 0.45);
-      const sc3 = (1.5 + R() * 1.4) * k;
-      canopies.setMatrixAt(i * CL + j, new THREE.Matrix4().compose(new THREE.Vector3(x + ox, y0 + oy, z + oz), new THREE.Quaternion().setFromEuler(new THREE.Euler(R(), R() * 6, R())), new THREE.Vector3(sc3, sc3 * 0.5, sc3)));
-      canopies.setColorAt(i * CL + j, base.clone().offsetHSL((R() - 0.5) * 0.03, 0, (R() - 0.5) * 0.08).multiplyScalar(1.5));
+  // trees, planted in loose groups the way they grow: thick on the hill and in the gullies, open in the paddocks
+  const trees = [], TT = T.trees;
+  const wild = (x, z) => 0.5 + 0.5 * Math.sin(x * 0.026 + 2) * Math.cos(z * 0.031 + 1) + 0.25 * Math.sin(x * 0.06 - z * 0.05);
+  for (let tries = 0; trees.length < TT.count && tries < 9000; tries++) {
+    const x = (R() * 2 - 1) * (BOARD.hx - 9), z = (R() * 2 - 1) * (BOARD.hz - 9);
+    if (onHill(x, z)) {
+      const y = topY(x, z);
+      if (hill.bare ? R() < 0.93 : R() < 0.35) continue;
+      if (y < 9 || (trackD(x, z) < 15 && y < 16)) continue;
+      trees.push([x, z, 0.45 + R() * 0.4, y - 0.4]);
+      continue;
     }
-  });
-  const branches = new THREE.InstancedMesh(trunkGeo, trunks.material, trees.length * 3);
-  trees.forEach(([x, z, k, y0], i) => {
-    for (let j = 0; j < 3; j++) {
-      const a = R() * 6.28;
-      branches.setMatrixAt(i * 3 + j, new THREE.Matrix4().compose(new THREE.Vector3(x, y0 + TT.height * k * 0.45, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6)), new THREE.Vector3(k * 0.5, TT.height * k * 0.5, k * 0.5)));
-    }
-  });
-  branches.castShadow = true;
-  layout.add(branches);
-  for (const m of [trunks, canopies]) {
-    m.castShadow = true;
-    m.receiveShadow = true;
-    layout.add(m);
+    if (!free(x, z, 14) || R() > wild(x, z) * 1.1) continue;
+    if (z > 130 && Math.abs(x) < 250) continue; // keep the front clear, so you can see the trains
+    trees.push([x, z, 0.72 + R() * 0.6, gY(x, z)]);
   }
-  // little cars on the roads
-  const carCols = [0xb03a2e, 0x2e5fb0, 0xe8e0c8, 0x3a6b3a, 0xd9a82e];
-  // HO-scale cars: a 1960s sedan shape with glass, chrome and wheels
-  const glass = mat(0x22303a, { rough: 0.15, metal: 0.4 });
-  const chrome = mat(0xd0d4d8, { rough: 0.2, metal: 0.9 });
-  const tyre = mat(0x161616, { rough: 0.9 });
-  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 14).rotateX(Math.PI / 2);
-  for (const [x, z, ry] of [[-280, 115, 0.1], [-150, 84, -0.1], [300, -38, 0], [-228, 112, 0.05], [-60, 92, -0.05]]) {
-    const c = mat(carCols[Math.floor(R() * carCols.length)], { rough: 0.3, metal: 0.35 });
-    const at = (dx, dz) => [x + Math.cos(ry) * dx + Math.sin(ry) * dz, z - Math.sin(ry) * dx + Math.cos(ry) * dz];
-    sc.box(5.2, 0.8, 2.0, c, at(0, 0)[0], 0.85, at(0, 0)[1], ry);
-    sc.box(2.7, 0.75, 1.75, glass, at(-0.25, 0)[0], 1.6, at(-0.25, 0)[1], ry);
-    sc.box(2.4, 0.12, 1.8, c, at(-0.25, 0)[0], 2.0, at(-0.25, 0)[1], ry);
-    for (const dx of [-2.62, 2.62]) sc.box(0.12, 0.25, 2.05, chrome, at(dx, 0)[0], 0.6, at(dx, 0)[1], ry);
-    for (const [dx, dz] of [[-1.65, 1.0], [1.65, 1.0], [-1.65, -1.0], [1.65, -1.0]]) sc.geo(wheelGeo, tyre, at(dx, dz)[0], 0.42, at(dx, dz)[1], ry);
-  }
-
+  plantTrees(layout, T, trees);
   // stock fence (posts and wire) along the main line, the other side from the telegraph poles
   {
     const L = loops.outer;
@@ -656,34 +614,134 @@ export function buildLayout(scene, T) {
     layout.add(pm, wm);
   }
 
-  // grass tufts: scattered over the paddocks and along the ballast shoulders
-  const tuftSpots = [];
-  for (let i = 0, n = 0; i < 14000 && n < 3600; i++) {
-    const x = (R() * 2 - 1) * (BOARD.hx - 4), z = (R() * 2 - 1) * (BOARD.hz - 4);
-    if (!free(x, z, 6)) continue;
-    tuftSpots.push([x, hillHeight(hill, x, z), z, 0.8 + R() * 0.9]);
-    n++;
-  }
-  for (const L of Object.values(loops)) {
-    for (let s = R() * 8; s < L.length; s += 3 + R() * 7) {
-      const p = L.pos(s), t = L.tangent(s), side = R() < 0.5 ? 1 : -1, o = side * (4.6 + R() * 2);
-      const x = p.x - t.z * o, z = p.z + t.x * o;
-      let ok = true;
-      for (const M of Object.values(loops)) if (M.nearest(x, z).d < 4.2) ok = false;
-      if (ok && hillHeight(hill, x, z) < 0.5) tuftSpots.push([x, 0, z, 0.6 + R() * 0.6]);
+  // paint the ground now that everything is planted: soft shade under each tree and building
+  const GW = 2048, GH = Math.round((2048 * BOARD.hz) / BOARD.hx), pxPerCm = GW / (BOARD.hx * 2);
+  const toPx = (x, z) => [(x + BOARD.hx) * pxPerCm, (z + BOARD.hz) * pxPerCm];
+  let groundPx = null;
+  const groundTex = canvasTex(GW, GH, (g, w, h) => {
+    g.fillStyle = T.ground.base;
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 110; i++) {
+      const x = R() * w, y = R() * h, r = 70 + R() * 230, col = T.ground.patches[Math.floor(R() * T.ground.patches.length)];
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(${col},.55)`);
+      gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
     }
+    noise(g, w, h, 5200, T.ground.n1, 3, 20, 0.13);
+    noise(g, w, h, 12000, T.ground.n2, 0.7, 2.6, 0.24);
+    const blob = (x, z, r, col, a) => {
+      const [px, pz] = toPx(x, z), q = r * pxPerCm, gr = g.createRadialGradient(px, pz, 0, px, pz, q);
+      gr.addColorStop(0, `rgba(${col},${a})`);
+      gr.addColorStop(0.55, `rgba(${col},${a * 0.55})`);
+      gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr;
+      g.fillRect(px - q, pz - q, q * 2, q * 2);
+    };
+    // greener where water sits, leaf litter under the trees
+    if (!pond.dry) for (let i = 0; i < 26; i++) { const a = R() * 6.28; blob(pond.x + Math.cos(a) * pond.rx * 1.3, pond.z + Math.sin(a) * pond.rz * 1.25, 16, T.ground.lush || '96,112,56', 0.36); }
+    for (const [x, z, k] of trees) blob(x, z, 11 * k * (TT.spread + 0.35), T.ground.litter || '66,56,34', 0.5);
+    // roads: gravel edge, worn bitumen, lighter wheel tracks, centre line
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    const stroke = (col, wd, off = 0, dash = []) => {
+      g.strokeStyle = col;
+      g.lineWidth = wd * pxPerCm;
+      g.setLineDash(dash);
+      g.beginPath();
+      roadPts.forEach((p, i) => {
+        const q = roadPts[Math.min(roadPts.length - 1, i + 1)], o = roadPts[Math.max(0, i - 1)], l = Math.hypot(q.x - o.x, q.z - o.z) || 1;
+        const [a, b] = toPx(p.x - ((q.z - o.z) / l) * off, p.z + ((q.x - o.x) / l) * off);
+        i ? g.lineTo(a, b) : g.moveTo(a, b);
+      });
+      g.stroke();
+      g.setLineDash([]);
+    };
+    for (let k = 0; k < 5; k++) stroke(`rgba(${T.ground.verge || '158,140,104'},.24)`, 13.5 - k * 0.9);
+    const ends = [roadPts[2], roadPts[roadPts.length - 1]];
+    for (const [col, r] of [['#a3957a', 8.6], [T.ground.dirt ? '#9b6038' : '#5b5953', 7.4]]) for (const e of ends) { const [a, b] = toPx(e.x, e.z); g.fillStyle = col; g.beginPath(); g.arc(a, b, r * pxPerCm, 0, 6.28); g.fill(); }
+    if (T.ground.dirt) {
+      stroke('#a4673d', 8.6);
+      for (const o of [-3, -1.2, 1.2, 3]) stroke('rgba(120,66,36,.5)', 0.8, o);
+    } else {
+      stroke('#5b5953', 8.6);
+      for (const o of [-3, -1.2, 1.2, 3]) stroke('rgba(124,120,110,.4)', 0.9, o);
+      stroke('rgba(226,220,200,.75)', 0.28, 0, [9, 11]);
+    }
+    // ballast spill and oil along the lines
+    for (const L of lines) {
+      for (const [col, wd] of [['rgba(92,84,70,.3)', 10.5], ['rgba(92,84,72,.5)', 7.6], ['rgba(58,50,42,.35)', 2.4]]) {
+        g.strokeStyle = col;
+        g.lineWidth = wd * pxPerCm;
+        g.beginPath();
+        for (let i = 0; i <= L.n - (L.open ? 1 : 0); i += 4) { const [a, b] = toPx(L.x[i % L.n], L.z[i % L.n]); i ? g.lineTo(a, b) : g.moveTo(a, b); }
+        g.stroke();
+      }
+    }
+    if (T.id === 'nsw') { // cinders in the Roundhouse yard
+      for (let i = 0; i < 46; i++) { const a = R() * 6.28, r = Math.sqrt(R()); blob(rhx + 6 + Math.cos(a) * r * 62, rhz + Math.sin(a) * r * 50, 22, '62,56,50', 0.34); }
+    }
+    for (const b of blockers) if (b[2] < 24) blob(b[0], b[1], b[2] * 0.95, '40,36,24', 0.3);
+    groundPx = g.getImageData(0, 0, w, h).data;
+  });
+  const gg = new THREE.PlaneGeometry(BOARD.hx * 2, BOARD.hz * 2, 180, 112).rotateX(-Math.PI / 2);
+  for (let i = 0, a = gg.attributes.position; i < a.count; i++) a.setY(i, gY(a.getX(i), a.getZ(i)));
+  gg.computeVertexNormals();
+  const ground = new THREE.Mesh(gg, groundMaterial(groundTex, !!T.ground.dirt));
+  ground.receiveShadow = true;
+  ground.renderOrder = 0.6;
+  layout.add(ground);
+
+  // grass takes the colour of the ground it stands on, so it reads as turf and not as spikes
+  const under = (x, z, k) => {
+    const [a, b] = toPx(x, z), i = (Math.min(GH - 1, Math.max(0, b | 0)) * GW + Math.min(GW - 1, Math.max(0, a | 0))) * 4;
+    return new THREE.Color().setRGB(groundPx[i] / 255, groundPx[i + 1] / 255, groundPx[i + 2] / 255, THREE.SRGBColorSpace).offsetHSL((R() - 0.5) * 0.02, 0, 0).multiplyScalar(k);
+  };
+  const freeG = (x, z) => {
+    if (trackD(x, z) < 5 || roadD(x, z) < 6.2) return false;
+    if (Math.abs(x) < 104 && z > 153 && z < 195) return false;
+    if (Math.abs(x - 60) < 48 && z > 62 && z < 79) return false;
+    if (T.id === 'nsw' && Math.hypot(x - rhx, z - rhz) < 66) return false;
+    for (const b of blockers) if (b[2] < 24 && (x - b[0]) ** 2 + (z - b[1]) ** 2 < (b[2] * 0.62) ** 2) return false;
+    return true;
+  };
+  const grass = [], G = T.grass || { n: 10500, h: 1 };
+  for (let i = 0; i < 40000 && grass.length < G.n; i++) {
+    const x = (R() * 2 - 1) * (BOARD.hx - 3), z = (R() * 2 - 1) * (BOARD.hz - 3);
+    if (!freeG(x, z) || onHill(x, z)) continue;
+    // grows in drifts
+    const d = 0.5 + 0.5 * Math.sin(x * 0.09 + 3 * Math.sin(z * 0.05)) * Math.cos(z * 0.1 + 2 * Math.sin(x * 0.04));
+    if (R() > 0.12 + d) continue;
+    const k = (0.6 + R() * 0.7) * G.h;
+    grass.push({ x, y: gY(x, z), z, w: 0.95 * (0.7 + R() * 0.8), h: k * (0.55 + d * 0.6), c: under(x, z, 1.38 + R() * 0.4) });
   }
-  const L_clear = (x, z) => Object.values(loops).every((L) => L.nearest(x, z).d > 5);
-  layout.add(grassTufts(tuftSpots));
-  // reeds round the pond edge (taller, darker tufts)
-  const reeds = [];
-  for (let a = 0; a < Math.PI * 2; a += 0.09) {
-    if (pond.dry || R() < 0.35) continue;
-    const k = 1.03 + R() * 0.12;
-    const x = pond.x + Math.cos(a) * pond.rx * k, z = pond.z + Math.sin(a) * pond.rz * k;
-    if (L_clear(x, z)) reeds.push([x, 0, z, 1.3 + R() * 0.9]);
+  for (const L of lines) for (let s = R() * 4; s < L.length; s += 2 + R() * 5) {
+    const p = L.pos(s), t = L.tangent(s), o = (R() < 0.5 ? 1 : -1) * (4.4 + R() * 1.8), x = p.x - t.z * o, z = p.z + t.x * o;
+    if (trackD(x, z) < 3.8 || roadD(x, z) < 6 || hillHeight(hill, x, z) > 0.1 || pondK(x, z) < 1.2 || Math.abs(x) > BOARD.hx - 2) continue;
+    if (Math.abs(z - 178) < 20 && Math.abs(x) < 104) continue;
+    if (Math.abs(z - 72) < 9 && Math.abs(x - 60) < 48) continue;
+    grass.push({ x, y: 0, z, w: 0.9 + R() * 0.5, h: 0.45 + R() * 0.5, c: under(x, z, 1.55) });
   }
-  layout.add(grassTufts(reeds));
+  plantGrass(layout, grass);
+  if (!pond.dry) {
+    const reeds = [];
+    for (let a = 0; a < 6.28; a += 0.055) {
+      const r = pondR(a) * (0.97 + R() * 0.17), x = pond.x + Math.cos(a) * pond.rx * r, z = pond.z + Math.sin(a) * pond.rz * r;
+      if (trackD(x, z) < 5.5 || Math.sin(a * 4) < -0.4) continue;
+      reeds.push({ x, y: gY(x, z) - 0.2, z, w: 0.55 + R() * 0.5, h: 1.3 + R() * 2.3, c: new THREE.Color(0x6a7440).multiplyScalar(0.8 + R() * 0.8) });
+    }
+    plantGrass(layout, reeds, { tall: true });
+  }
+  if (T.scrub) {
+    const list = [];
+    for (let i = 0; i < 9000 && list.length < T.scrub.n; i++) {
+      const x = (R() * 2 - 1) * 352, z = (R() * 2 - 1) * 218;
+      if (!free(x, z, 6.5) || onHill(x, z) || (z > 190 && Math.abs(x) < 110)) continue;
+      list.push([x, gY(x, z), z, (0.8 + R() * 1.1) * T.scrub.k]);
+    }
+    plantScrub(layout, list, T.scrub.cols, T.scrub.leaf);
+  }
 
   // platform clutter: luggage trolleys, a red post box, milk cans, a parcels scale
   const steelGrey = mat(0x55595c, { rough: 0.6, metal: 0.4 });
@@ -699,18 +757,16 @@ export function buildLayout(scene, T) {
 
   // little people waiting for trains, and a few around town
   const people = [];
-  for (let x = -92; x <= 92; x += 9 + R() * 14) if (R() < 0.75) people.push([x, 182 + 5.5 + R() * 4, -Math.PI / 2 + (R() - 0.5) * 1.5, 1.3]);
-  for (let x = -95; x <= 95; x += 10 + R() * 14) if (Math.abs(x) > 38 && R() < 0.7) people.push([x, 173 - 5.5 - R() * 3, Math.PI / 2 + (R() - 0.5) * 1.5, 1.3]);
-  for (let x = 25; x <= 100; x += 12 + R() * 14) people.push([x, 66 + 5 + R() * 3, -Math.PI / 2 + (R() - 0.5), 1.3]);
-  people.push([-205, 119, 0.4], [-213, 120, -0.3], [-198, 121, 2.5], [-140, 92, 1.2], [-60, 104, 0.3], [262, 112, -1.2]);
+  people.push([-205, 129, 0.4], [-213, 130, -0.3], [-60, 104, 0.3]);
   // railfans with a view of the main line
   people.push([140, 206, -Math.PI / 2 - 0.3], [146, 207, -Math.PI / 2 + 0.2], [-160, 206, -Math.PI / 2]);
   addPeople(sc, mat, people.filter(([x, z, , y0]) => y0 || free(x, z, 3)));
 
-  sc.build(layout);
-
   // ---------------- signals ----------------
   const signals = [];
+  const life = buildLife({ T, layout, loops, sc, mat, R, animate, roadPts, roadD, seeThrough });
+  const shed = shedParts ? buildShed({ layout, spurs, ...shedParts, centre: TT_POS }) : null;
+  sc.build(layout);
   const sigSpots = { outer: [0, 1 / 3, 2 / 3], inner: [0, 1 / 3, 2 / 3], branch: [0, 0.5] };
   for (const [name, fracs] of Object.entries(sigSpots)) {
     const L = loops[name];
@@ -727,7 +783,7 @@ export function buildLayout(scene, T) {
     }
   }
 
-  return { group: layout, loops, signals, hill, tunnelBounds, animate };
+  return { group: layout, loops, signals, hill, tunnelBounds, animate, life, shed, room, sky, open, setInside, trees: [...trees, ...poles] };
 }
 
 export function stationS(L) {
@@ -751,7 +807,7 @@ function ribbon(L, profile, material, step = 2, drop = 0, flat = false) {
   const p = new THREE.Vector3(), t = new THREE.Vector3();
   const np = profile.length;
   for (let i = 0; i <= n; i++) {
-    const s = (i % n) * step;
+    const s = L.open ? i * step : (i % n) * step;
     L.pos(s, p);
     L.tangent(s, t);
     const nx = -t.z, nz = t.x; // left normal
@@ -764,8 +820,9 @@ function ribbon(L, profile, material, step = 2, drop = 0, flat = false) {
   }
   for (let i = 0; i < n; i++)
     for (let k = 0; k < np - 1; k++) {
+      // facing UP. Up to v2.0 these faced down, so the ballast and the bright railheads were never seen
       const a = i * np + k, b = a + 1, c = a + np, d = c + 1;
-      idx.push(a, c, b, b, c, d);
+      idx.push(a, b, c, b, d, c);
     }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -815,44 +872,63 @@ export function hillHeight(h, x, z) {
   return h.h * Math.min(1, t * t * (3 - 2 * t) * 1.6);
 }
 
-function buildHill(h, loops, tb) {
-  const [TL, ts0, ts1] = tb || [loops.outer, -1, -1];
-  const g = new THREE.PlaneGeometry(h.rx * 2, h.rz * 2, 120, 60);
+// height of the hill skin at a spot: ridges and gullies on top, tunnel cover and cuttings below
+function hillSurface(h, loops, [TL, ts0, ts1]) {
+  return (x, z) => {
+    let y = hillHeight(h, x, z);
+    if (Math.abs(x - h.x) > h.rx * 1.3 || Math.abs(z - h.z) > h.rz * 1.9) return -0.5;
+    const rough = Math.sin(x * 0.11) * Math.cos(z * 0.13) * 1.6 + Math.sin(x * 0.29 + z * 0.17) * 0.6;
+    const crest = smooth(0.62, 1, y / h.h) * (5.5 * Math.sin(x * 0.043 + 1) * Math.cos(z * 0.05) + 3.2 * Math.sin(x * 0.09 + z * 0.06 + 2) + 4.5);
+    const o = loops.outer.nearest(x, z), di = loops.inner.nearest(x, z).d, d = Math.min(o.d, di);
+    const deep = o.s > ts0 + 4 && o.s < ts1 - 4;
+    const band = (o.s >= ts0 - 4 && o.s <= ts0 + 4) || (o.s >= ts1 - 4 && o.s <= ts1 + 4);
+    const inside = Math.min(o.s - ts0, ts1 - o.s); // how far in from the nearer portal
+    if (deep) y = Math.max(y, Math.min(16.5, 16.5 - Math.max(0, d - 12) * (0.55 + 1.5 * (1 - smooth(0, 34, inside))))) + crest * smooth(ts0 + 4, ts0 + 30, o.s) * smooth(ts1 - 4, ts1 - 30, o.s);
+    else if (inside < -0.5 && inside > -5.5 && o.d < 21.5 && di < 21.5) return -0.5; // the stone face stands here
+    else if (band && o.d < 14.5 && di < 14.5) return -0.5;
+    else if (band && o.d < 20 && di < 20) y = Math.max(y, 16.5);
+    else if (y <= 0) return -0.5;
+    // outside the tunnel: a cutting with sloped, grassy banks leading up to the portals
+    else y = Math.min(y, Math.max(0, (d - 6.5) * 1.15));
+    return y > 0 ? y + rough * Math.min(1, y / 6) : -0.5;
+  };
+}
+function buildHill(h, loops, tb, T) {
+  const top = hillSurface(h, loops, tb);
+  const g = new THREE.PlaneGeometry(h.rx * 2.6, h.rz * 3.8, 170, 110);
   g.rotateX(-Math.PI / 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) + h.x, z = p.getZ(i) + h.z;
-    const n = Math.sin(x * 0.11) * Math.cos(z * 0.13) * 1.6;
-    let y = hillHeight(h, x, z);
-    if (y > 0) {
-      const o = loops.outer.nearest(x, z);
-      const d = Math.min(o.d, loops.inner.nearest(x, z).d);
-      const on = TL === loops.outer;
-      const deep = on && o.s > ts0 + 4 && o.s < ts1 - 4;
-      const band = on && ((o.s >= ts0 - 4 && o.s <= ts0 + 4) || (o.s >= ts1 - 4 && o.s <= ts1 + 4));
-      const di = loops.inner.nearest(x, z).d;
-      const footprint = o.d < 14.5 && di < 14.5;
-      const behindFace = o.d < 20 && di < 20;
-      if (deep) y = Math.max(y, Math.min(16.5, 16.5 - Math.max(0, d - 12) * 0.6));
-      else if (band && footprint) y = 0;
-      else if (band && behindFace) y = Math.max(y, 16.5);
-      // outside the tunnel: a cutting with sloped, grassy banks leading up to the portals
-      else y = Math.min(y, Math.max(0, (d - 6.5) * 1.15));
-    }
-    p.setXYZ(i, x, y > 0 ? y + n * Math.min(1, y / 6) : -0.5, z);
+    p.setXYZ(i, x, top(x, z), z);
   }
   g.computeVertexNormals();
-  const col = [];
+  // grass where it is flat, rock where it is steep, with bands like real beds of stone
+  const turf = T.ground.patches.map((c) => new THREE.Color(`rgb(${c})`)), rock = new THREE.Color(h.rock || 0x8d8068), col = [], c = new THREE.Color(), nrm = g.attributes.normal;
   for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i);
-    const c = new THREE.Color().setHSL(h.hue + R() * 0.04, h.sat, (h.bare ? 0.27 : 0.2) + y / 260 + R() * 0.04);
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const steep = smooth(0.86, 0.6, nrm.getY(i) + 0.05 * Math.sin(x * 0.4 + z * 0.3));
+    c.copy(turf[0]).lerp(turf[1 % turf.length], 0.5 + 0.5 * Math.sin(x * 0.07 + z * 0.05)).lerp(turf[2 % turf.length], 0.35 + 0.35 * Math.sin(x * 0.031 - z * 0.09));
+    if (h.bare) c.lerp(rock, 0.55);
+    c.lerp(rock.clone().multiplyScalar(0.82 + 0.2 * Math.sin(y * 1.5 + x * 0.05) + R() * 0.08), steep);
     col.push(c.r, c.g, c.b);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: false }));
-  m.receiveShadow = true;
-  m.castShadow = true;
-  return m;
+  const m = groundMaterial(null, !!T.ground.dirt);
+  m.vertexColors = true;
+  const mesh = new THREE.Mesh(g, m);
+  mesh.receiveShadow = mesh.castShadow = true;
+  return mesh;
+}
+
+// the two Roundhouse roads: in from the back of the branch, out to the front
+function shedPaths(branch) {
+  const [cx, cz] = TT_POS;
+  const din = new THREE.Vector2(0.8, -0.6), dout = new THREE.Vector2(0.86, 0.51).normalize();
+  const bez = (a, b, c, d) => new THREE.CubicBezierCurve3(...[a, b, c, d].map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(260).map((v) => [v.x, v.z]);
+  const inn = new Loop('shed-in', bez([-33, -90], [-86, -90], [cx + din.x * 74, cz + din.y * 74], [cx + din.x * 21, cz + din.y * 21]), { open: -1 });
+  const out = new Loop('shed-out', bez([cx + dout.x * 21, cz + dout.y * 21], [cx + dout.x * 78, cz + dout.y * 78], [-88, 66], [-33, 66]), { open: 1 });
+  return { inn, out, din, dout, sIn: branch.nearest(-33, -90).s, sOut: branch.nearest(-33, 66).s };
 }
 
 // stone tunnel portal like a hobbyist's cast plaster one: arched face with voussoirs and
@@ -889,6 +965,32 @@ function stoneTexture(colour) {
   portalTex.set(colour, m);
   return m;
 }
+// joins the still parts of a group that share a material: same picture, far fewer draw calls
+function weld(group) {
+  const by = new Map();
+  for (const o of [...group.children]) {
+    if (!o.isMesh || o.children.length || Array.isArray(o.material)) continue;
+    o.updateMatrix();
+    let g = o.geometry.clone().applyMatrix4(o.matrix);
+    if (g.index) g = g.toNonIndexed();
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    const k = o.material.uuid + o.castShadow + o.receiveShadow;
+    if (!by.has(k)) by.set(k, { o, list: [], old: [] });
+    by.get(k).list.push(g);
+    by.get(k).old.push(o);
+  }
+  for (const { o, list, old } of by.values()) {
+    if (list.length < 2) continue;
+    const g = mergeGeometries(list, false);
+    if (!g) continue;
+    const m = new THREE.Mesh(g, o.material);
+    m.castShadow = o.castShadow;
+    m.receiveShadow = o.receiveShadow;
+    old.forEach((x) => group.remove(x));
+    group.add(m);
+  }
+}
+
 function buildPortal(colour) {
   const stone = stoneTexture(colour);
   const dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(colour).multiplyScalar(0.8), roughness: 0.9 });
@@ -989,6 +1091,7 @@ function buildSignal() {
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshStandardMaterial({ color: 0xff2a1a, emissive: 0xff2a1a, emissiveIntensity: 1.5 }));
   lamp.position.set(-0.5, 11.3, 0.9);
   group.add(lamp);
+  group.traverse((o) => { if (o.isMesh && !o.material.userData.fade) { o.material.userData.fade = true; seeThrough(o.material); } });
   return { group, pivot, lamp, angle: 0 };
 }
 

@@ -181,21 +181,6 @@ export function sa(ctx) {
     for (const [dx, dz] of [[-1, -0.35], [-1, 0.35], [1, -0.35], [1, 0.35]]) sc.box(0.22, 1.9, 0.22, camelCol, at(dx, dz)[0], 0.95, at(dx, dz)[1], ry);
     block(x, z, 4);
   }
-  // saltbush and bluebush: low grey-green mounds everywhere
-  const bush = [];
-  for (let i = 0; i < 4000 && bush.length < 650; i++) {
-    const x = (R() * 2 - 1) * 350, z = (R() * 2 - 1) * 215;
-    if (free(x, z, 6)) bush.push([x, z, 0.6 + R() * 1.1]);
-  }
-  const bm = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, map: ctx.foliageTex() }), bush.length);
-  const cols = [0x8a9a7a, 0x9aa48a, 0x7a8a6a, 0xa8a88a].map((c) => new THREE.Color(c));
-  bush.forEach(([x, z, k], i) => {
-    bm.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion(), new THREE.Vector3(k * 1.3, k * 0.8, k * 1.2)));
-    bm.setColorAt(i, cols[Math.floor(R() * cols.length)]);
-  });
-  bm.castShadow = true;
-  bm.receiveShadow = true;
-  layout.add(bm);
   // two railway workers' cottages in stone and a goods shed
   for (const [x, z] of [[-110, 110], [-140, 120]]) {
     if (!free(x, z, 12)) continue;

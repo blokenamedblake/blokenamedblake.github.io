@@ -370,6 +370,7 @@ function steamEngineBody(e, lengthM, opts) {
   cab.position.x = cabRear + cabLen / 2;
   g.add(cab);
   v.cabEye = new THREE.Vector3(cabRear + cabLen / 2, cabTop - 0.5, 0.9);
+  v.cabLean = cabLen * 0.62; // the driver leans right out past the front of the cab
   // lining
   if (c.lining) {
     const lm = mat(c.lining, { rough: 0.5 });
@@ -634,6 +635,7 @@ function garratt(e) {
     sideDecals(g, textTexture(e.number, { w: 256, h: 96, bg: '#c9a24a', fg: '#1a1a1a', font: 'bold 64px Georgia', border: '#5c4310' }), 1.0, 0.38, cx, 2.9, 1.47);
     sideDecals(g, textTexture('CITY OF CANBERRA', { w: 512, h: 72, bg: '#1a1a1a', fg: '#e2c05a', font: 'bold 40px Georgia', border: '#c9a24a' }), 2.6, 0.36, 1.0, by - R - 0.05, R + 0.06);
     mid.cabEye = new THREE.Vector3(cx, cabTop - 0.5, 0.9);
+    mid.cabLean = 2.4;
     const lamp = cylX(0.12, 0.05, M.lamp(), boilerLen / 2 + 0.05, by + R + 0.1, 0, 10);
     g.add(lamp);
     mid.lights.push(lamp);

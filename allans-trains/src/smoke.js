@@ -1,7 +1,7 @@
 // Smoke and steam puffs: one Points draw call for all particles (cheap on iPad).
 import * as THREE from 'three';
 
-const MAX = 700;
+const MAX = 900;
 
 export class Smoke {
   constructor(scene) {
@@ -21,26 +21,39 @@ export class Smoke {
     g.setAttribute('size', new THREE.BufferAttribute(this.size, 1));
     g.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1));
     g.setAttribute('shade', new THREE.BufferAttribute(this.shade, 1));
+    this.spin = new Float32Array(MAX);
+    g.setAttribute('spin', new THREE.BufferAttribute(this.spin, 1));
+    // four different puffs on one sheet; red = how lit it is, alpha = how thick
     const c = document.createElement('canvas');
-    c.width = c.height = 64;
+    c.width = c.height = 256;
     const x = c.getContext('2d');
-    const gr = x.createRadialGradient(32, 32, 2, 32, 32, 30);
-    gr.addColorStop(0, 'rgba(255,255,255,1)');
-    gr.addColorStop(0.5, 'rgba(255,255,255,.55)');
-    gr.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = gr;
-    x.fillRect(0, 0, 64, 64);
+    for (let q = 0; q < 4; q++) {
+      const ox = (q % 2) * 128 + 64, oy = (q >> 1) * 128 + 64;
+      for (let i = 0; i < 34; i++) {
+        const a = Math.random() * 6.28, r = Math.pow(Math.random(), 0.7) * 34, px = ox + Math.cos(a) * r, py = oy + Math.sin(a) * r, k = 12 + Math.random() * 15;
+        const l = Math.round(178 + 70 * Math.min(1, Math.max(-1, (oy - py) / 34)) + Math.random() * 8), gr = x.createRadialGradient(px, py - k * 0.25, 0, px, py, k);
+        gr.addColorStop(0, `rgba(${l},${l},${l},.36)`);
+        gr.addColorStop(1, `rgba(${l},${l},${l},0)`);
+        x.fillStyle = gr;
+        x.fillRect(px - k, py - k, k * 2, k * 2);
+      }
+    }
     const tex = new THREE.CanvasTexture(c);
     this.material = new THREE.ShaderMaterial({
-      uniforms: { map: { value: tex }, scale: { value: 600 } },
+      uniforms: { map: { value: tex }, scale: { value: 600 }, light: { value: 1 }, warm: { value: 0 } },
       vertexShader: `
-        attribute float size; attribute float alpha; attribute float shade;
-        varying float vA; varying float vS; uniform float scale;
-        void main(){ vA=alpha; vS=shade; vec4 mv=modelViewMatrix*vec4(position,1.0);
+        attribute float size; attribute float alpha; attribute float shade; attribute float spin;
+        varying float vA; varying float vS; varying float vR; uniform float scale;
+        void main(){ vA=alpha; vS=shade; vR=spin; vec4 mv=modelViewMatrix*vec4(position,1.0);
           gl_PointSize = size*scale/max(1.0,-mv.z); gl_Position=projectionMatrix*mv; }`,
       fragmentShader: `
-        uniform sampler2D map; varying float vA; varying float vS;
-        void main(){ vec4 t=texture2D(map, gl_PointCoord); gl_FragColor=vec4(vec3(vS), t.a*vA); }`,
+        uniform sampler2D map; uniform float light; uniform float warm; varying float vA; varying float vS; varying float vR;
+        void main(){ float a = fract(vR) * 1.2 - 0.6; vec2 p = gl_PointCoord - 0.5; p = mat2(cos(a), -sin(a), sin(a), cos(a)) * p;
+          if (max(abs(p.x), abs(p.y)) > 0.5) discard;
+          float q = floor(mod(vR * 7.0, 4.0));
+          vec4 t = texture2D(map, (p + 0.5) * 0.5 + vec2(mod(q, 2.0), floor(q / 2.0)) * 0.5);
+          vec3 c = vec3(vS) * (t.r / max(t.a, 0.02) * t.a) * mix(vec3(1.0), vec3(1.15, 0.9, 0.7), warm) * light;
+          gl_FragColor = vec4(c, t.a * vA); }`,
       transparent: true,
       depthWrite: false,
     });
@@ -49,6 +62,10 @@ export class Smoke {
     scene.add(this.points);
   }
 
+  setLight(k, warm) {
+    this.material.uniforms.light.value = k;
+    this.material.uniforms.warm.value = warm;
+  }
   setScale(h) {
     this.material.uniforms.scale.value = h * 0.9;
   }
@@ -65,11 +82,12 @@ export class Smoke {
     this.vel[i * 3 + 1] = up * (0.7 + Math.random() * 0.5);
     this.vel[i * 3 + 2] = vz * 0.3 + (Math.random() - 0.5) * 2;
     this.age[i] = 0;
+    this.spin[i] = Math.random() * 40;
     this.life[i] = kind === 'steamWhite' ? 1.6 : kind === 'diesel' ? 2.0 : 3.2 + Math.random() * 1.5;
-    this.base[i] = kind === 'diesel' ? 1.0 : 1.4;
-    this.grow[i] = kind === 'diesel' ? 2.5 : 5.5;
-    this.a0[i] = (kind === 'diesel' ? 0.25 : kind === 'steamWhite' ? 0.55 : 0.55) * Math.min(1, 0.4 + strength);
-    this.shade[i] = kind === 'steamWhite' ? 0.95 : kind === 'diesel' ? 0.18 : 0.55 + Math.random() * 0.2;
+    this.base[i] = kind === 'diesel' ? 1.3 : 1.9;
+    this.grow[i] = kind === 'diesel' ? 4 : 9;
+    this.a0[i] = (kind === 'diesel' ? 0.25 : kind === 'steamWhite' ? 0.8 : 0.72) * Math.min(1, 0.4 + strength);
+    this.shade[i] = kind === 'steamWhite' ? 1.05 : kind === 'diesel' ? 0.18 : 0.72 + Math.random() * 0.2;
   }
 
   update(dt) {
@@ -94,6 +112,6 @@ export class Smoke {
       this.alpha[i] = this.a0[i] * (1 - k) * Math.min(1, a * 8);
     }
     const at = this.points.geometry.attributes;
-    at.position.needsUpdate = at.size.needsUpdate = at.alpha.needsUpdate = at.shade.needsUpdate = true;
+    at.spin.needsUpdate = at.position.needsUpdate = at.size.needsUpdate = at.alpha.needsUpdate = at.shade.needsUpdate = true;
   }
 }

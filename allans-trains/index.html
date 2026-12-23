@@ -12,8 +12,8 @@
   <meta name="theme-color" content="#1f3326" />
   <link rel="apple-touch-icon" href="icons/icon-180.png?v=2.2" />
   <link rel="icon" href="icons/icon-192.png?v=2.2" />
-  <link rel="manifest" href="manifest.webmanifest?v=2.0" />
-  <link rel="stylesheet" href="style.css?v=2.0" />
+  <link rel="manifest" href="manifest.webmanifest?v=3.0" />
+  <link rel="stylesheet" href="style.css?v=3.0" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -23,9 +23,11 @@
     <div id="title"><span class="brass">Allan's Railway</span></div>
     <div id="views"></div>
     <div id="tools">
-      <button id="btn-layouts" class="tool" title="Pick a different layout">🗾 Layouts</button>
-      <button id="btn-auto-all" class="tool" title="Let every train drive itself">🤖 All auto</button>
-      <button id="btn-sound" class="tool round" title="Sound on or off">🔊</button>
+      <button id="btn-jobs" class="tool" title="Driver's jobs and your logbook">Jobs</button>
+      <button id="btn-time" class="tool" title="Day, evening or night">Day</button>
+      <button id="btn-layouts" class="tool" title="Pick a different layout">Layouts</button>
+      <button id="btn-auto-all" class="tool" title="Let every train drive itself">All auto</button>
+      <button id="btn-sound" class="tool round" title="Sound on or off"></button>
       <button id="btn-help" class="tool round" title="Help">?</button>
     </div>
   </div>
@@ -60,10 +62,18 @@
         <button id="btn-fwd">Forward ▶</button>
       </div>
       <div class="p-foot">
-        <button id="btn-info" class="tiny-btn">ℹ️ About this engine</button>
+        <button id="btn-info" class="tiny-btn">About this engine</button>
         <button id="btn-remove" class="tiny-btn">Take off track</button>
       </div>
     </div>
+  </div>
+
+  <!-- the job in hand -->
+  <div id="jobcard">
+    <div class="jc-head"><b id="jc-title"></b><span id="jc-dots"></span><button id="jc-stop" title="Put this job away">✕</button></div>
+    <div id="jc-text"></div>
+    <div id="jc-bar"><i></i></div>
+    <div id="jc-note"></div>
   </div>
 
   <!-- train strip -->
@@ -80,7 +90,7 @@
       <div class="splash-badge">1076</div>
       <h1>Allan's Railway</h1>
       <p class="sub">A model railway you can run from your armchair.</p>
-      <button id="start" class="big-btn go">▶&nbsp; Start the railway</button>
+      <button id="start" class="big-btn go">Start the railway</button>
       <p class="hint">Turn the iPad sound up for the whistles.</p>
       <p class="hint"><span id="splash-layout"></span> <button id="splash-layouts" class="tiny-btn">Change layout</button></p>
       <p class="ver">Release <span id="version">v2.0</span></p>
@@ -104,6 +114,15 @@
     </div>
   </div>
 
+  <!-- driver's jobs and logbook -->
+  <div id="jobs" class="overlay">
+    <div class="sheet narrow">
+      <div class="sheet-head"><h2>Driver's jobs</h2><button id="jobs-close" class="close">Close ✕</button></div>
+      <p class="sheet-sub">Pick one if you feel like it. You cannot get it wrong.</p>
+      <div id="jobs-body"></div>
+    </div>
+  </div>
+
   <!-- layouts -->
   <div id="layouts" class="overlay">
     <div class="sheet">
@@ -123,6 +142,7 @@
         <li><b>Blow the whistle.</b> Hold the <b>Whistle</b> button. Let go to stop.</li>
         <li><b>Let it drive itself.</b> Press <b>Auto driver</b>. It stops at the station by itself.</li>
         <li><b>More trains.</b> Press <b>+ Add a train</b> to visit the engine shed.</li>
+        <li><b>Jobs.</b> Press <b>Jobs</b> for something to do, and to see your logbook. Press <b>Day</b> for evening and night.</li>
         <li><b>Look around.</b> Drag one finger to turn. Pinch to zoom. Use the buttons at the top for views.</li>
       </ol>
       <p class="note">The trains never crash. They wait for the train in front.</p>
@@ -150,6 +170,6 @@
     <div class="sheet small"><h2>Sorry – the railway could not start.</h2><p>This device may not support 3D graphics. Try Safari on a newer iPad.</p><p id="fatal-msg" class="tiny"></p></div>
   </div>
 
-  <script src="game.js?v=2.0"></script>
+  <script src="game.js?v=3.0"></script>
 </body>
 </html>
