@@ -81,11 +81,11 @@
 
   .tile { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
           transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s var(--b7-ease, ease); }
-  .cover { position: relative; z-index: 1; aspect-ratio: 13.5 / 19; border-radius: 4px 4px 3px 3px; overflow: hidden; display: flex; flex-direction: column;
+  .cover { position: relative; z-index: 1; aspect-ratio: 13.5 / 21; border-radius: 4px 4px 3px 3px; overflow: hidden; display: flex; flex-direction: column;
            background: var(--b7-ink, #0B0B0F); color: var(--b7-white, #fff); transition: transform .3s var(--b7-ease-pop, ease);
            box-shadow: 0 0 0 1px rgb(255 255 255 / .06), 8px 10px 0 -2px rgb(0 0 0 / .55), 0 18px 30px -12px rgb(0 0 0 / .9); }
   .tile:hover .cover, .tile:focus-visible .cover { transform: translateY(-6px); }
-  .feature .cover { aspect-ratio: 27 / 19; }
+  .feature .cover { aspect-ratio: 27 / 20; }
   .cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;   /* glossy glare */
                   background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .16) calc(30% + var(--gx, 0%)), transparent calc(42% + var(--gx, 0%))); }
   .cover .top { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: var(--acc); color: var(--b7-ink, #0B0B0F);
@@ -110,6 +110,21 @@
   .sticker.s-testing { background: var(--b7-mint, #5EFFC4); }
   .sticker.s-building { background: var(--b7-coral, #FF7A6B); }
   .sticker.s-secret { background: var(--b7-silver, #C0C4CC); }
+
+  /* how you get it: play in a browser | app store | ask for it */
+  .access { display: inline-block; margin-top: 8px; padding: 5px 7px 4px; border-radius: 3px; font: .44rem/1.2 var(--b7-font-display, monospace); letter-spacing: .04em;
+            color: var(--b7-silver, #C0C4CC); border: 1px solid currentColor; }
+  .access.x-browser { color: var(--b7-ink, #0B0B0F); background: var(--b7-mint, #5EFFC4); border-color: var(--b7-mint, #5EFFC4); }
+  .access.x-store { color: var(--b7-blue, #2FB4D6); }
+  .access.x-request { color: var(--b7-gold, #FFD23F); }
+
+  /* real game pictures */
+  .cover .art .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .cover .art .logo { position: absolute; left: 5%; top: 5%; width: 58%; max-height: 34%; object-fit: contain; object-position: left top; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .7)); }
+  .cover .art .photo.p-dirthell { object-position: 40% 60%; }
+  .cover .art .logo.l-dirthell { width: 42%; }
+  .cover .art .logo.l-ragdolls { top: auto; bottom: 5%; object-position: left bottom; }
+  .cover .art .logo.l-grass { top: 40%; width: 66%; }
 
   /* the feature tile: MaudeOS + Maude herself */
   .feature .art { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
@@ -175,6 +190,7 @@
   .screen li { color: var(--b7-white, #fff); font-size: 1.2rem; break-inside: avoid; }
   .screen li::marker { content: "▸ "; color: var(--acc); }
   .screen .credits { font-size: 1.05rem; color: var(--b7-text-faint, #8C86A3); border-top: 1px dashed var(--b7-line, #124A5A); padding-top: 10px; }
+  .screen .how { margin: 0 0 14px; font-size: 1.15rem; color: var(--b7-text-faint, #8C86A3); }
   .screen .open { display: inline-block; margin: 0 0 14px; background: var(--acc); color: var(--b7-ink, #0B0B0F); }
 
   /* ================= FOOTER ================= */
@@ -257,110 +273,142 @@ try {
 } catch (e) { /* defaults are fine */ }
 
 /* ---------- the projects ---------- */
+// access: browser (link = play it) | store (link = store page, no link = not there yet) | request (button = contact) | private
 // status: ready | testing | building | secret  -> sticker on the tile
 const PROJECTS = [
-  { id: "maudeos", name: "MaudeOS", feature: true, colour: "blue", status: "ready", genre: "AI OPS",
+  { id: "maudeos", name: "MaudeOS", feature: true, colour: "blue", status: "testing", genre: "AI OPS", access: "private",
     tagline: "A chief of staff that never sleeps.",
     about: "Maude runs the whole b.seven workshop. She is a team of Claude agents with one rule book, one to-do list and a crew of house maids that keep every folder tidy. MaudeOS is the method underneath: every project gets a home, a manager, a PROGRESS file and a TODO file, so nothing gets lost and any agent can pick up where the last one stopped.",
     features: ["One rule book for every agent", "A manager for each department", "House maids tidy and archive folders", "Morning briefing, every weekday", "Desk screen with voice and a waving Maude", "Restructure tool: folders sorted, nothing deleted"],
     runs: "Windows PC + a tablet on the desk", made: "Python, Claude Code, a lot of Markdown" },
-  { id: "dirthell", name: "Dirt Hell", colour: "amber", status: "testing", genre: "GAMES",
-    tagline: "Old-school top-down BMX racing with a PS1 look.",
-    about: "A lite BMX racer in the classic top-down style. Race AI riders, pull tricks off jumps, then build your own tracks.",
-    features: ["Real bike physics: berms, grip, lean flips", "3 laps against AI riders", "Built-in track editor", "PS1 renderer, synth sound"],
-    runs: "PC browser", made: "JavaScript, a PS1-style renderer", link: "/dirthell/" },
-  { id: "allans", name: "Allan's Railway", colour: "coral", status: "ready", genre: "GAMES",
+  { id: "dirthell", name: "Dirt Hell", colour: "amber", status: "testing", genre: "GAMES", access: "browser",
+    tagline: "Two minutes. One BMX. Outer suburbs.",
+    about: "An old-school BMX trick game set in the Australian outer suburbs. You get two minutes to pull tricks, tick off goals and dodge the magpies.",
+    features: ["Three spots, from sunset servo to night quarry", "Four riders", "10 goals per spot", "Five original songs"],
+    runs: "Browser on a computer", made: "JavaScript, three.js, Blender", link: "/play/dirthell/",
+    needs: "Computer with a keyboard or controller. 32 MB download." },
+  { id: "allans", name: "Allan's Railway", colour: "coral", status: "ready", genre: "GAMES", access: "browser",
     tagline: "A model railway you can run from an armchair.",
     about: "A big HO-style layout on an iPad: double-track main line, a branch line, a tunnel, a truss bridge, a roundhouse and Goulburn station. Sixteen real NSW engines, steam to XPT, up to nine trains at once, and they never collide.",
     features: ["16 real NSW engines", "Up to 9 trains at once", "Auto driver or drive by hand", "Live train sounds", "No app, no account"],
-    runs: "iPad (Safari) or any browser", made: "three.js, Web Audio", link: "/allans-trains/" },
-  { id: "tapcard", name: "Hologram Tap Card", colour: "mint", status: "ready", genre: "B.SEVEN",
+    runs: "iPad (Safari) or any browser", made: "three.js, Web Audio", link: "/allans-trains/",
+    needs: "Made for an iPad. Works in any browser." },
+  { id: "tapcard", name: "Hologram Tap Card", colour: "mint", status: "ready", genre: "B.SEVEN", access: "request",
     tagline: "Tap a phone. Meet b.seven.",
     about: "An NFC business card that opens an arcade-style page. Edit it from your phone with no code.",
     features: ["Five designs", "Edit from your phone", "Music and voice clips"],
-    runs: "Any phone with NFC", made: "HTML, CSS, JavaScript", link: "contact" },
-  { id: "redactor", name: "Redactor", colour: "coral", status: "secret", genre: "PRIVACY",
+    runs: "Any phone with NFC", made: "HTML, CSS, JavaScript" },
+  { id: "dust", name: "Dust Bastards", colour: "coral", status: "testing", genre: "GAMES", access: "browser",
+    tagline: "Adult rally racing. Easy to slide.",
+    about: "Arcade rally for adults. Slide through bush, outback and alpine stages with a co-driver who does not like you.",
+    features: ["Three stages: bush, outback and alpine", "Race the clock or race the locals", "A three-stage cup", "Four cars"],
+    runs: "Browser on a computer", made: "JavaScript, three.js, Blender", link: "/play/dust-bastards/",
+    needs: "Computer with a keyboard or controller. 37 MB download. Adult humour." },
+  { id: "ragdolls", name: "Ragdolls Revenge", colour: "gold", status: "testing", genre: "GAMES", access: "browser",
+    tagline: "One big bloke against a whole street.",
+    about: "A big bearded bloke is having a bad day on a crowded street. Slapstick, dark jokes, no gore. The ones you punch come back for you.",
+    features: ["One street with 298 townsfolk", "Ragdoll physics", "14 goals", "Four powers, including yell and burp"],
+    runs: "Browser on a computer", made: "JavaScript, three.js, Rapier physics", link: "/play/ragdolls-revenge/",
+    needs: "Computer with a keyboard or controller. 37 MB download. For adults." },
+  { id: "lazyriver", name: "Turbo Lazy River", colour: "blue", status: "testing", genre: "GAMES", access: "browser",
+    tagline: "The less you do, the more you score.",
+    about: "Sit in a rubber ring and go down the river. Doing nothing scores. Paddling is the panic button.",
+    features: ["Seven stages with forks and whirlpools", "Crocs and sharks", "Four riders", "Nod off for double points"],
+    runs: "Browser on a computer", made: "JavaScript, three.js, Blender", link: "/play/lazy-river/",
+    needs: "Computer with a keyboard or controller. 13 MB download." },
+  { id: "halogen", name: "Halogen", colour: "amber", status: "testing", genre: "GAMES", access: "browser",
+    tagline: "Top-down kart battles, with friends.",
+    about: "Top-down battle karting in a dark hall. Up to 8 karts, on your own or online with friends.",
+    features: ["Up to 8 karts", "Item slots and drift boosts", "Online rooms", "Several tracks, one of them wet"],
+    runs: "Browser on a computer", made: "JavaScript, three.js, PeerJS", link: "/play/halogen/",
+    needs: "Computer with a keyboard or controller. 9 MB download." },
+  { id: "skydrift", name: "Skydrift", colour: "pink", status: "testing", genre: "GAMES", access: "browser",
+    tagline: "A calm paper plane over 24 places.",
+    about: "An endless, gentle flight in a cut-paper world. Fly in any direction, find 24 places, ride the breezes. Nothing can go wrong.",
+    features: ["24 places to find", "Breezes that lift and carry", "No way to lose", "Works with most controllers"],
+    runs: "Browser on a computer", made: "three.js, Web Audio, Gamepad API", link: "/play/skydrift/",
+    needs: "Computer with a keyboard or controller. 4 MB download." },
+  { id: "handforest", name: "Hand Forest", colour: "mint", status: "testing", genre: "GAMES", access: "browser",
+    tagline: "Hunt magical creatures with your bare hands.",
+    about: "A magic forest you play with hand shapes. Make a finger gun, scissors or a spell, and your webcam does the rest. Your camera picture stays on your computer.",
+    features: ["Finger gun, scissors and spells", "Six levels", "Blood or flowers: you choose", "Keyboard and mouse also work"],
+    runs: "Chrome or Edge on a computer", made: "three.js, MediaPipe", link: "/play/hand-forest/",
+    needs: "Computer with a webcam, or a keyboard and mouse. 27 MB download." },
+  { id: "sprocket", name: "Sprocket", colour: "blue", status: "testing", genre: "DESK TOY", access: "browser",
+    tagline: "A useless robot for your desk.",
+    about: "An 8-bit robot that potters about on a spare tablet. It waters a plastic plant. It has no useful features, on purpose.",
+    features: ["8-bit pixel robot", "Full screen on a spare tablet", "Useful features: 0"],
+    runs: "Any browser", made: "One web page", link: "/play/sprocket/",
+    needs: "Any phone, tablet or computer." },
+  { id: "grass", name: "Get Off My Grass", colour: "mint", status: "testing", genre: "GAMES", access: "request",
+    tagline: "A card game for mates. Dry, adult humour.",
+    about: "A back-room card game for 2 to 6 adults. A guided first game teaches the rules, then you play the bots or your friends.",
+    features: ["Guided first game", "Six bots", "Online rooms with voice chat", "Phone, tablet, computer or controller"],
+    runs: "Browser", made: "JavaScript, three.js, PeerJS",
+    needs: "Adults only. Ask and I will send you a link." },
+  { id: "redactor", name: "Redactor", colour: "coral", status: "secret", genre: "PRIVACY", access: "private",
     tagline: "Black bars, on demand.",
     about: "Finds the private bits in a document and blacks them out before anything leaves the building. It runs on your own machine, so the private bits never travel.",
     features: ["Runs locally", "Check every redaction before release", "Keeps the original untouched"],
     runs: "Windows PC", made: "Python" },
-  { id: "skydrift", name: "Skydrift", colour: "pink", status: "ready", genre: "GAMES",
-    tagline: "No death. Just lights, breezes and music.",
-    about: "An endless, gentle, cel-shaded flight over floating islands. Fly a paper plane through four worlds. Glowing stars change the world, breezes carry you, and nothing can go wrong.",
-    features: ["Cel-shaded three.js world", "Four worlds, joined by stars", "Breezes that lift and carry", "Learns any controller layout", "Soft glow, moving cel water", "Bird flocks and fireflies"],
-    runs: "PC browser + any gamepad", made: "three.js, Web Audio, Gamepad API" },
-  { id: "pinball", name: "Virtual Pinball Tune-up", colour: "gold", status: "testing", genre: "GAMES",
+  { id: "pinball", name: "Virtual Pinball Tune-up", colour: "gold", status: "testing", genre: "GAMES", access: "private",
     tagline: "A home pinball cabinet, tuned for speed.",
     about: "A full-size virtual pinball cabinet, tuned up. Sharper 1080p playfield and backglass, faster table loads, a cleaner menu, and every fix is one click to apply and one click to undo.",
     features: ["One-click apply and undo", "Run the cabinet's menus from the PC", "Load times tested one change at a time", "Start button mapped properly"],
     runs: "Pinball cabinet PC", made: "Batch, PowerShell, patience" },
-  { id: "firestick", name: "Fire Stick Tune-up", colour: "amber", status: "ready", genre: "HOME TECH",
+  { id: "firestick", name: "Fire Stick Tune-up", colour: "amber", status: "testing", genre: "HOME TECH", access: "request",
     tagline: "Less tracking. Fewer ads. Faster stick.",
     about: "A push-button kit that tunes a streaming stick over adb. It turns off tracking, trims the bloat, blocks ads with private DNS and keeps a log of every change, so all of it can be undone.",
     features: ["One .bat, simple menus", "Full undo log", "Re-check after updates", "Custom home screen and wallpaper"],
     runs: "Windows PC + Fire TV Stick", made: "Python, adb" },
-  { id: "mypc", name: "MyPC Tools", colour: "mint", status: "ready", genre: "HOME TECH",
+  { id: "mypc", name: "MyPC Tools", colour: "mint", status: "ready", genre: "HOME TECH", access: "request",
     tagline: "Know your PC. Map your network.",
     about: "Double-click tools that audit a Windows PC and map the home network. Health report, a picture of every device on the network and a safe debloat, all saved as plain reports you can read.",
     features: ["PC health audit", "Network map", "Safe debloat", "Plain-English reports"],
     runs: "Windows 11", made: "PowerShell, Python" },
-  { id: "fitcoach", name: "FitCoach", colour: "pink", status: "testing", genre: "ANDROID",
+  { id: "fitcoach", name: "FitCoach", colour: "pink", status: "testing", genre: "ANDROID", access: "request",
     tagline: "A personal trainer in your pocket.",
     about: "An Android app for training at home. The camera counts your reps, the rest timer runs itself and your weekly goal sits up front. Black, Miami blue and pink, as all things should be.",
     features: ["Camera rep counter", "Auto rest timer", "Weekly goal up front", "Trainer-day log", "Import a plan", "Body check-ins"],
     runs: "Android", made: "Kotlin, on-device pose detection" },
-  { id: "hoarder", name: "Hoarder Seller", colour: "gold", status: "testing", genre: "DESKTOP",
+  { id: "hoarder", name: "Hoarder Seller", colour: "gold", status: "testing", genre: "DESKTOP", access: "request",
     tagline: "Turn a pile of stuff into sale listings.",
-    about: "Drop in a zip of photos. The desktop app works out what each item is and writes the sale listing for you: title, description and a price guide. If the cloud model can't be reached, a free local model takes over.",
-    features: ["Photo zip in, listings out", "Reads each item from its photos", "Local fallback model", "Windows installer"],
-    runs: "Windows PC", made: "Python, Claude Haiku, Ollama" },
-  { id: "memodrop", name: "Memo Drop", colour: "blue", status: "building", genre: "ANDROID",
+    about: "Drop in a zip of photos. The desktop app works out what each item is and writes the sale listing for you: title, description and a price guide. It runs on a free local model, so your photos stay on your PC.",
+    features: ["Photo zip in, listings out", "Reads each item from its photos", "Free local model", "Windows installer"],
+    runs: "Windows PC", made: "Python, Ollama" },
+  { id: "memodrop", name: "Memo Drop", colour: "blue", status: "testing", genre: "ANDROID", access: "request",
     tagline: "Say it once. It lands in the right list.",
     about: "Speak or type a memo on your phone. It syncs to the PC, where a local AI files it into the right project's to-do or ideas list. No cloud inbox, no reply needed. One log line comes back.",
     features: ["Phone app has no internet permission", "Sorted by a local model", "Syncs with Syncthing", "Twice-daily tidy-up"],
     runs: "Android + Windows PC", made: "Java, Python, Ollama" },
-  { id: "nightflip", name: "Night Flip Clock", colour: "coral", status: "testing", genre: "ANDROID",
+  { id: "nightflip", name: "Night Flip Clock", colour: "coral", status: "testing", genre: "ANDROID", access: "store",
     tagline: "StandBy mode, for Android.",
     about: "An ultra-dim bedside clock for an Android phone on a charging stand. Flip-clock faces, a red night look, weather and music controls, and the phone never has to leave portrait lock.",
     features: ["Seven clock faces", "Red night look", "Weather + media", "Quick Settings tile", "Material You, Cupertino or Retro settings"],
     runs: "Android 14+", made: "Kotlin, Jetpack Compose" },
-  { id: "emoji", name: "Insert Emoji", colour: "mint", status: "testing", genre: "ANDROID",
+  { id: "emoji", name: "Insert Emoji", colour: "mint", status: "testing", genre: "ANDROID", access: "store",
     tagline: "Emoji in. Words out.",
     about: "An Android text action. Select text in any app, tap Emoji → Brackets, and every emoji turns into plain words like [Grinning Face Emoji]. Handy for screen readers, logs and systems that choke on emoji.",
     features: ["Works in any app", "Custom tags too", "Read-only fields go to the clipboard", "Tiny and offline"],
     runs: "Android", made: "Kotlin" }
 ];
 const STICK = { ready: ["READY", ""], testing: ["TESTING", "s-testing"], building: ["IN THE WORKS", "s-building"], secret: ["UNDER WRAPS", "s-secret"] };
-const linkOf = p => p.link === "contact" ? contact : safeUrl(p.link);
+const ACCESS = { browser: "PLAY IN BROWSER", store: "APP STORE", request: "BY REQUEST", private: "NOT PUBLIC" };
+const linkOf = p => p.link === "contact" || p.access === "request" ? contact : safeUrl(p.link);
+const accessOf = p => p.access === "store" ? (p.link ? "GOOGLE PLAY" : "GOOGLE PLAY: SOON") : ACCESS[p.access];
+const buttonOf = p => p.access === "request" ? "Ask for it ▶" : p.access === "store" ? "Get it on Google Play ▶" : p.genre === "GAMES" ? `Play ${p.name} ▶` : `Open ${p.name} ▶`;
 
-/* tile art, one small SVG scene each (colours are token classes) */
+/* tile art: real pictures for the games, one small SVG scene for the rest (colours are token classes) */
+const photo = (id, logo) => `<img class="photo p-${id}" src="/img/cards/${id}.webp" alt="" loading="lazy">` + (logo ? `<img class="logo l-${id}" src="/img/cards/logo_${id}.webp" alt="" loading="lazy">` : "");
 const ART = {
-  dirthell: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><path d="M0 170 Q50 96 112 170 Z" class="am"/><path d="M120 170 Q160 140 200 170 Z" class="am" opacity=".7"/>
-    <g class="a-jump"><circle cx="72" cy="92" r="19" class="ln lwh" style="stroke-width:5"/><circle cx="128" cy="92" r="19" class="ln lwh" style="stroke-width:5"/>
-    <path d="M72 92l26-2 16-20 14 22M98 90l-8-18h-8M114 70l-2-10h12" class="ln lpk" style="stroke-width:5"/><circle cx="104" cy="44" r="8" class="gd"/><path d="M104 52l-6 18m6-12l14 8" class="ln lgd" style="stroke-width:4"/></g>
-    <text x="40" y="40" font-size="12" class="gd a-pulse">AIR!</text></svg>`,
-  allans: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g class="a-chug"><circle cx="58" cy="52" r="10" class="sv" opacity=".7"/><circle cx="48" cy="36" r="13" class="sv" opacity=".5"/></g>
-    <rect x="52" y="64" width="12" height="28" class="ik"/><rect x="86" y="80" width="16" height="12" rx="6" class="gd"/>
-    <rect x="40" y="90" width="84" height="36" rx="4" class="ik"/><rect x="120" y="68" width="42" height="58" class="ik"/><rect x="128" y="76" width="18" height="16" class="am"/>
-    <rect x="44" y="96" width="76" height="2" class="co"/><text x="82" y="116" text-anchor="middle" font-size="9" class="gd">1076</text>
-    <rect x="34" y="126" width="134" height="8" class="co"/>${[60, 96, 132].map(x => `<circle cx="${x}" cy="142" r="12" class="co"/><circle cx="${x}" cy="142" r="4" class="ik"/>`).join("")}
-    <rect x="10" y="156" width="180" height="5" class="sv"/></svg>`,
+  dirthell: photo("dirthell", true), dust: photo("dust", true), ragdolls: photo("ragdolls", true), lazyriver: photo("lazyriver", true), grass: photo("grass", true),
+  halogen: photo("halogen"), skydrift: photo("skydrift"), handforest: photo("handforest"), sprocket: photo("sprocket"), pinball: photo("pinball"), allans: photo("allans"),
   tapcard: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g class="a-float"><g transform="rotate(-10 100 100)"><rect x="40" y="62" width="120" height="76" rx="8" class="dk"/>
     <rect x="40" y="62" width="120" height="76" rx="8" class="ln lmt"/><rect x="52" y="74" width="16" height="12" rx="2" class="gd"/><text x="100" y="108" text-anchor="middle" font-size="11" class="mt">B.SEVEN</text></g></g>
     <g class="ln lpk a-pulse" style="stroke-width:3"><path d="M150 36q10 10 0 20"/><path d="M160 28q18 18 0 36"/><path d="M170 20q26 26 0 52"/></g></svg>`,
   redactor: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g class="a-float"><rect x="52" y="28" width="96" height="124" rx="4" class="cr"/>
     ${[44, 58, 72, 86, 100, 114, 128].map((y, i) => `<rect x="62" y="${y}" width="${[70, 54, 76, 40, 66, 58, 48][i]}" height="5" rx="2" class="sv"/>${i % 2 ? "" : `<rect class="ik a-bar" style="animation-delay:${i * .25}s" x="60" y="${y - 3}" width="${[70, 54, 76, 40, 66, 58, 48][i] + 4}" height="11"/>`}`).join("")}</g>
     <g transform="rotate(-14 100 140)"><rect x="54" y="126" width="92" height="26" rx="3" class="ln lco" style="stroke-width:4"/><text x="100" y="145" text-anchor="middle" font-size="11" class="co">CLASSIFIED</text></g></svg>`,
-  skydrift: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><circle cx="100" cy="128" r="46" class="gd" opacity=".9"/>
-    <g class="a-float2"><path d="M18 92q14-12 30 0z" class="cr" opacity=".8"/><path d="M140 70q16-14 34 0z" class="cr" opacity=".8"/></g>
-    <g class="a-float"><path d="M30 120h46l-8 14h-30z" class="ms"/><path d="M38 134l8 18 8-18z" class="dk"/><path d="M124 104h54l-10 16h-34z" class="ms"/><path d="M134 120l10 22 10-22z" class="dk"/>
-    <path d="M78 80l52-20-30 34-6-10z" class="wh"/><path d="M94 84l6 10 4-14z" class="sv"/></g>
-    <path d="M60 86q-24 6-46 0" class="ln lpk" stroke-dasharray="4 6" opacity=".8"/></svg>`,
-  pinball: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><path d="M40 20h120l12 170H28z" class="dk"/><path d="M40 20h120l12 170H28z" class="ln lgd"/>
-    <circle cx="80" cy="64" r="13" class="pk"/><circle cx="122" cy="58" r="13" class="bl"/><circle cx="102" cy="92" r="13" class="mt"/>
-    <circle cx="80" cy="64" r="6" class="wh"/><circle cx="122" cy="58" r="6" class="wh"/><circle cx="102" cy="92" r="6" class="wh"/>
-    <path d="M62 160l28 10" class="ln lwh" style="stroke-width:7"/><path d="M138 160l-28 10" class="ln lwh" style="stroke-width:7"/>
-    <g class="a-ball"><circle cx="100" cy="150" r="6" class="sv"/></g><text x="100" y="128" text-anchor="middle" font-size="10" class="gd a-pulse">TILT</text></svg>`,
   firestick: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="30" y="40" width="140" height="88" rx="6" class="ik"/><rect x="36" y="46" width="128" height="76" rx="3" class="s2"/>
     <rect x="46" y="58" width="30" height="20" rx="2" class="pk"/><rect x="84" y="58" width="30" height="20" rx="2" class="bl"/><rect x="122" y="58" width="30" height="20" rx="2" class="mt"/>
     <g class="a-pulse"><rect x="58" y="88" width="84" height="22" rx="3" class="co"/><text x="100" y="103" text-anchor="middle" font-size="7" class="ik">NO ADS</text></g>
@@ -400,11 +448,11 @@ function coverHTML(p) {
   return `<div class="cover" style="--acc:var(--b7-${p.colour})">
       <div class="top"><span>B.SEVEN</span><img src="/card/brand/b7-mark.svg" alt=""></div>
       <div class="art">${ART[p.id]}</div>
-      <div class="meta"><h3>${esc(p.name)}</h3><p class="line">${esc(p.tagline)}</p><div class="foot">${esc(p.genre)}</div></div>
+      <div class="meta"><h3>${esc(p.name)}</h3><p class="line">${esc(p.tagline)}</p><div class="foot">${esc(p.genre)}</div><span class="access x-${p.access}">${accessOf(p)}</span></div>
     </div><span class="sticker ${sCls}">${sTxt}</span>`;
 }
 $("#tiles").innerHTML = PROJECTS.map(p => `<li class="${p.feature ? "feature" : ""}">
-  <button class="tile" data-id="${p.id}" aria-haspopup="dialog" aria-label="${esc(p.name)}: ${esc(p.tagline)}">${coverHTML(p)}</button></li>`).join("");
+  <button class="tile" data-id="${p.id}" aria-haspopup="dialog" aria-label="${esc(p.name)}: ${esc(p.tagline)} ${accessOf(p)}">${coverHTML(p)}</button></li>`).join("");
 
 /* tilt + glare under the pointer */
 document.querySelectorAll(".tile").forEach(el => {
@@ -459,8 +507,9 @@ function openProject(id) {
   $("#pBody").innerHTML = `
     <div class="cover-wrap" style="position:relative">${coverHTML({ ...p, feature: false })}</div>
     <div><h2 id="pTitle">${esc(p.name)}</h2><p class="tag">${esc(p.tagline)}</p><p>${esc(p.about)}</p>
-      ${url ? `<a class="btn open" href="${esc(url)}">Open ${esc(p.name)} ▶</a>` : ""}
-      <dl><dt>Type</dt><dd>${esc(p.genre)}</dd><dt>Runs on</dt><dd>${esc(p.runs)}</dd><dt>Status</dt><dd>${STICK[p.status][0]}</dd></dl>
+      ${url ? `<a class="btn open" href="${esc(url)}">${esc(buttonOf(p))}</a>` : ""}
+      ${p.needs ? `<p class="how">${esc(p.needs)}</p>` : ""}
+      <dl><dt>Type</dt><dd>${esc(p.genre)}</dd><dt>Runs on</dt><dd>${esc(p.runs)}</dd><dt>Status</dt><dd>${STICK[p.status][0]}</dd><dt>Get it</dt><dd>${accessOf(p)}</dd></dl>
       <ul>${p.features.map(f => `<li>${esc(f)}</li>`).join("")}</ul>
       <p class="credits">Made with ${esc(p.made)}.</p></div>`;
   const mini = $("#pBody .maude"); if (mini) maudeInit(mini).waving = 2;
