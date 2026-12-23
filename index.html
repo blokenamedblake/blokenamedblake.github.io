@@ -161,8 +161,6 @@
   .a-ball { animation: ball 2.6s cubic-bezier(.5, 0, .5, 1) infinite }
   @keyframes ball { 0% { transform: translate(0, 0) } 25% { transform: translate(38px, -70px) } 50% { transform: translate(-30px, -110px) } 75% { transform: translate(-40px, -40px) } 100% { transform: translate(0, 0) } }
   .a-pulse { animation: pulse 1.6s ease-in-out infinite } @keyframes pulse { 50% { opacity: .25 } }
-  .a-drop { animation: drop 3s var(--b7-ease, ease) infinite } @keyframes drop { 0% { transform: translateY(-40px); opacity: 0 } 25% { opacity: 1 } 70%, 100% { transform: translateY(46px); opacity: 0 } }
-  .a-rep { transform-box: fill-box; transform-origin: bottom; animation: rep 1.8s ease-in-out infinite } @keyframes rep { 50% { transform: translateY(-26px) } }
   .a-jump { animation: jump 2.4s ease-in-out infinite } @keyframes jump { 0%, 100% { transform: translate(0, 0) rotate(0) } 50% { transform: translate(10px, -26px) rotate(-8deg) } }
   .a-chug { animation: chug 2.8s linear infinite } @keyframes chug { 0% { transform: translate(0, 0); opacity: .8 } 100% { transform: translate(-30px, -40px); opacity: 0 } }
 
@@ -398,11 +396,11 @@ const linkOf = p => p.link === "contact" || p.access === "request" ? contact : s
 const accessOf = p => p.access === "store" ? (p.link ? "GOOGLE PLAY" : "GOOGLE PLAY: SOON") : ACCESS[p.access];
 const buttonOf = p => p.access === "request" ? "Ask for it ▶" : p.access === "store" ? "Get it on Google Play ▶" : p.genre === "GAMES" ? `Play ${p.name} ▶` : `Open ${p.name} ▶`;
 
-/* tile art: real pictures for the games, one small SVG scene for the rest (colours are token classes) */
+/* tile art: real pictures for the games and some apps, one small SVG scene for the rest (colours are token classes) */
 const photo = (id, logo) => `<img class="photo p-${id}" src="/img/cards/${id}.webp" alt="" loading="lazy">` + (logo ? `<img class="logo l-${id}" src="/img/cards/logo_${id}.webp" alt="" loading="lazy">` : "");
 const ART = {
   dirthell: photo("dirthell", true), dust: photo("dust", true), ragdolls: photo("ragdolls", true), lazyriver: photo("lazyriver", true), grass: photo("grass", true),
-  halogen: photo("halogen"), skydrift: photo("skydrift"), handforest: photo("handforest"), sprocket: photo("sprocket"), pinball: photo("pinball"), allans: photo("allans"),
+  halogen: photo("halogen"), skydrift: photo("skydrift"), handforest: photo("handforest"), sprocket: photo("sprocket"), pinball: photo("pinball"), allans: photo("allans"), fitcoach: photo("fitcoach"), memodrop: photo("memodrop"),
   tapcard: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g class="a-float"><g transform="rotate(-10 100 100)"><rect x="40" y="62" width="120" height="76" rx="8" class="dk"/>
     <rect x="40" y="62" width="120" height="76" rx="8" class="ln lmt"/><rect x="52" y="74" width="16" height="12" rx="2" class="gd"/><text x="100" y="108" text-anchor="middle" font-size="11" class="mt">B.SEVEN</text></g></g>
     <g class="ln lpk a-pulse" style="stroke-width:3"><path d="M150 36q10 10 0 20"/><path d="M160 28q18 18 0 36"/><path d="M170 20q26 26 0 52"/></g></svg>`,
@@ -419,19 +417,10 @@ const ART = {
     <rect x="66" y="56" width="68" height="50" rx="4" class="ik"/><rect x="71" y="61" width="58" height="40" rx="2" class="s2"/>
     <path d="M76 90l10-10 8 6 12-14 10 8" class="ln lmt"/><rect x="92" y="106" width="16" height="10" class="ik"/><rect x="80" y="116" width="40" height="5" rx="2" class="ik"/>
     <text x="100" y="150" text-anchor="middle" class="mt t-mono" style="font-size:14px">SCAN 100%</text></svg>`,
-  fitcoach: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="66" y="26" width="68" height="128" rx="10" class="ik"/><rect x="71" y="34" width="58" height="108" rx="4" class="s2"/>
-    <g class="a-rep"><rect x="80" y="104" width="40" height="7" rx="3" class="sv"/><rect x="74" y="96" width="9" height="23" rx="2" class="pk"/><rect x="117" y="96" width="9" height="23" rx="2" class="pk"/></g>
-    <text x="100" y="58" text-anchor="middle" font-size="8" class="bl">REPS</text><text x="100" y="82" text-anchor="middle" font-size="20" class="wh rep-n">12</text>
-    <path d="M86 132h28" class="ln lbl"/></svg>`,
   hoarder: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="34" y="104" width="62" height="50" class="am"/><rect x="104" y="96" width="62" height="58" class="am"/><rect x="62" y="56" width="70" height="48" class="am"/>
     <g class="ln" style="stroke:var(--b7-night);opacity:.4"><path d="M34 118h62M104 112h62M62 70h70"/></g>
     <g class="a-float" transform="rotate(12 150 60)"><path d="M128 40h40v28h-40l-10-14z" class="gd"/><circle cx="129" cy="54" r="3" class="ik"/><text x="150" y="59" text-anchor="middle" font-size="10" class="ik">$$</text></g>
     <text x="100" y="180" text-anchor="middle" font-size="8" class="cr">SOLD! SOLD! SOLD!</text></svg>`,
-  memodrop: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="32" y="30" width="54" height="96" rx="8" class="ik"/><rect x="36" y="38" width="46" height="80" rx="3" class="s2"/>
-    <circle cx="59" cy="78" r="12" class="pk"/><rect x="55" y="70" width="8" height="12" rx="4" class="wh"/>
-    <g class="a-drop"><g transform="translate(118 64)"><rect x="-14" y="-10" width="28" height="22" rx="2" class="cr"/><path d="M-9 -3h18M-9 3h12" class="ln" style="stroke:var(--b7-night);stroke-width:2"/></g></g>
-    <path d="M96 150h48l6 8h26v30H96z" class="bl"/><text x="138" y="178" text-anchor="middle" font-size="7" class="ik">TODO.md</text>
-    <path d="M88 60q20-30 28-6" class="ln lpk" stroke-dasharray="3 5"/></svg>`,
   nightflip: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><circle cx="156" cy="36" r="16" class="cr"/><circle cx="164" cy="30" r="14" style="fill:var(--b7-night)"/>
     ${[[30, 30], [60, 18], [96, 40], [40, 64], [130, 70]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="1.6" class="wh a-pulse" style="animation-delay:${i * .4}s"/>`).join("")}</svg>
     <div class="flip" aria-hidden="true"><span>0</span><span>0</span><span>0</span><span>0</span></div>`,
@@ -484,7 +473,7 @@ function maudeTick(dt) {
 }
 document.querySelector('.tile[data-id="maudeos"]').addEventListener("pointerenter", () => { nextWave = 0; });
 
-/* ---------- live flip clock + FitCoach rep counter ---------- */
+/* ---------- live flip clock ---------- */
 let lastHM = "";
 function flipTick() {
   const d = new Date(), hm = String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0");
@@ -494,8 +483,6 @@ function flipTick() {
   }));
   lastHM = hm;
 }
-let reps = 12, repT = 0;
-function repTick(dt) { repT += dt; if (repT > 1.8) { repT = 0; reps = reps >= 15 ? 8 : reps + 1; document.querySelectorAll(".rep-n").forEach(n => n.textContent = reps); } }
 
 /* ---------- detail view ---------- */
 const player = $("#player");
@@ -532,7 +519,7 @@ $("#yr").textContent = new Date().getFullYear();
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (!calm) { maudeTick(dt); repTick(dt); }
+  if (!calm) { maudeTick(dt); }
   flipTick();
   hero?.tick(dt);
   requestAnimationFrame(loop);
