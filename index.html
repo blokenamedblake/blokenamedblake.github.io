@@ -297,6 +297,12 @@ const PROJECTS = [
     features: ["16 real NSW engines", "Up to 9 trains at once", "Auto driver or drive by hand", "Live train sounds", "No app, no account"],
     runs: "iPad (Safari) or any browser", made: "three.js, Web Audio", link: "/allans-trains/",
     needs: "Made for an iPad. Works in any browser." },
+  { id: "mothlight", name: "Mothlight Junction", colour: "gold", status: "ready", genre: "GAMES", access: "browser",
+    tagline: "Giant moths. One finger. No hurry.",
+    about: "Moon-moths want the lamps at a little railway station. Slide one finger to move the lamp trolley. It fires by itself, helps with the aim and stops if you nod off.",
+    features: ["One-finger control", "12 nights and a Duchess", "Three speeds, starting at Gentle", "Saves your place", "Works with no internet after the first visit"],
+    runs: "iPad (Safari) or any browser", made: "JavaScript, Canvas, Web Audio", link: "/mothlight-junction/",
+    needs: "Made for an iPad. Works in any browser. No app, no account." },
   { id: "tapcard", name: "Hologram Tap Card", colour: "mint", status: "ready", genre: "B.SEVEN", access: "request",
     tagline: "Tap a phone. Meet b.seven.",
     about: "An NFC business card that opens an arcade-style page. Edit it from your phone with no code.",
@@ -406,7 +412,7 @@ const buttonOf = p => p.access === "request" ? "Ask for it ▶" : p.access === "
 const photo = (id, logo) => `<img class="photo p-${id}" src="/img/cards/${id}.webp" alt="" loading="lazy">` + (logo ? `<img class="logo l-${id}" src="/img/cards/logo_${id}.webp" alt="" loading="lazy">` : "");
 const ART = {
   dirthell: photo("dirthell", true), dust: photo("dust", true), ragdolls: photo("ragdolls", true), lazyriver: photo("lazyriver", true), grass: photo("grass", true),
-  halogen: photo("halogen"), skydrift: photo("skydrift"), handforest: photo("handforest"), sprocket: photo("sprocket"), pinball: photo("pinball"), allans: photo("allans"), walklatham: photo("walklatham"), fitcoach: photo("fitcoach"), memodrop: photo("memodrop"),
+  halogen: photo("halogen"), skydrift: photo("skydrift"), handforest: photo("handforest"), sprocket: photo("sprocket"), pinball: photo("pinball"), allans: photo("allans"), walklatham: photo("walklatham"), mothlight: photo("mothlight"), fitcoach: photo("fitcoach"), memodrop: photo("memodrop"),
   tapcard: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g class="a-float"><g transform="rotate(-10 100 100)"><rect x="40" y="62" width="120" height="76" rx="8" class="dk"/>
     <rect x="40" y="62" width="120" height="76" rx="8" class="ln lmt"/><rect x="52" y="74" width="16" height="12" rx="2" class="gd"/><text x="100" y="108" text-anchor="middle" font-size="11" class="mt">B.SEVEN</text></g></g>
     <g class="ln lpk a-pulse" style="stroke-width:3"><path d="M150 36q10 10 0 20"/><path d="M160 28q18 18 0 36"/><path d="M170 20q26 26 0 52"/></g></svg>`,
