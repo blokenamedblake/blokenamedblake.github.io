@@ -577,13 +577,15 @@ export class AudioEngine {
   }
   whistle(train, sec) {
     if (!this.ctx) return;
+    if (this.hornNodes && this.hornNodes.has(train.id)) return; // already blowing: do not cut it short
     this.startHorn(train);
-    setTimeout(() => this.stopHorn(train), sec * 1000);
+    const mine = this.hornNodes.get(train.id);
+    setTimeout(() => this.hornNodes.get(train.id) === mine && this.stopHorn(train), sec * 1000);
   }
   departSignal(train) {
     // two short toots
     this.whistle(train, 0.35);
-    setTimeout(() => this.whistle(train, 0.5), 600);
+    setTimeout(() => this.voices.has(train.id) && this.whistle(train, 0.5), 600); // not if it was taken off
   }
   preview(engine) {
     // whistle/horn of an engine not on the layout (catalogue)

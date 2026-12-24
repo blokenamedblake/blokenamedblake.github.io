@@ -26,7 +26,7 @@ const S = {
     note: (a, t, c) => { const d = c.toCrossing(); return d > 130 ? `Crossing in ${metres(d)} m` : 'Now!'; },
     done: (a, t, c) => { const d = c.toCrossing(); return !!t.whistling && d < 130 && t.kmh > 2; },
   },
-  shed: { text: () => 'Sit back and watch', note: (a, t) => (t.visit && t.visit.phase !== 'stop' ? a.layout.shed.text(t) : ''), start: (a, t) => a.layout.shed.start(t), done: (a, t) => !t.visit },
+  shed: { text: () => 'Sit back and watch', note: (a, t) => (t.visit && t.visit.phase !== 'stop' ? a.layout.shed.text(t) : ''), start: (a, t) => { if (t.boarding) a.layout.life.crowd.depart(t); a.layout.shed.start(t); }, done: (a, t) => !t.visit },
 };
 
 export const JOBS = [
@@ -41,7 +41,12 @@ export class Jobs {
     this.app = app;
     this.job = null;
     this.log = { km: 0, pax: 0, jobs: 0, best: null, engines: [], shed: 0 };
-    try { Object.assign(this.log, JSON.parse(localStorage.getItem(LOG_KEY) || '{}')); } catch (e) {}
+    // take only the entries that make sense, so a damaged logbook cannot stop the railway
+    try {
+      const l = JSON.parse(localStorage.getItem(LOG_KEY) || '{}');
+      for (const k of ['km', 'pax', 'jobs', 'shed', 'best']) if (Number.isFinite(l[k])) this.log[k] = l[k];
+      if (Array.isArray(l.engines)) this.log.engines = l.engines;
+    } catch (e) {}
     this.saveT = 0;
   }
   list() { return JOBS.filter((j) => !j.nsw || this.app.layout.shed); }
@@ -57,6 +62,7 @@ export class Jobs {
     if (j.id !== 'shed') {
       t.throttle = Math.min(1, Math.abs(t.speed) / t.vmax);
       t.auto = false;
+      t.pendingDir = 0;
       t.dir = 1;
     }
     this.next();

@@ -370,6 +370,14 @@ export function buildLayout(scene, T) {
   }
   layout.add(buildHill(hill, loops, tunnelBounds[0], T));
   const topY = hillSurface(hill, loops, tunnelBounds[0]);
+  // the same, remembered on a 3 cm grid: the cameras ask many times a second
+  const tops = new Map();
+  const hillTop = (x, z) => {
+    const i = Math.round(x / 3), j = Math.round(z / 3), k = i * 4096 + j;
+    let y = tops.get(k);
+    if (y === undefined) tops.set(k, (y = topY(i * 3, j * 3)));
+    return y;
+  };
   const onHill = (x, z) => Math.abs(x - hill.x) < hill.rx * 1.3 && Math.abs(z - hill.z) < hill.rz * 1.9 && topY(x, z) > 0;
   const tunnelMat = new THREE.MeshStandardMaterial({ color: 0x1b1a18, roughness: 1, side: THREE.DoubleSide });
   // one double-track tunnel tube using the outer loop path offset to the middle
@@ -783,7 +791,7 @@ export function buildLayout(scene, T) {
     }
   }
 
-  return { group: layout, loops, signals, hill, tunnelBounds, animate, life, shed, room, sky, open, setInside, trees: [...trees, ...poles] };
+  return { group: layout, loops, signals, hill, hillTop, tunnelBounds, animate, life, shed, room, sky, open, setInside, trees: [...trees, ...poles] };
 }
 
 export function stationS(L) {

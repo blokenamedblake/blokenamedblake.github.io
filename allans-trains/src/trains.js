@@ -230,7 +230,7 @@ export class Railway {
       const list = sigsBy[name];
       list.forEach((sg, i) => {
         const nxt = list[(i + 1) % list.length];
-        const end = list.length === 1 ? sg.s + sg.loop.length * 0.5 : nxt.s;
+        const end = sg.s + Math.min(160, list.length === 1 ? sg.loop.length * 0.5 : sg.loop.wrap(nxt.s - sg.s));
         let clear = !this.occupied(sg.loop, sg.s, end);
         if (sg.starter) {
           // hold the starter at danger while an auto train dwells at the platform

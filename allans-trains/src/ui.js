@@ -71,7 +71,7 @@ export class UI {
       } catch (e) {}
       if (!app.helpSeen) setTimeout(() => this.showHelp(), 900);
     });
-    $('#version').textContent = 'v3.1';
+    $('#version').textContent = 'v3.2';
     if (app.resumed) {
       $('#start').textContent = 'Carry on';
       document.querySelector('#splash .sub').textContent = 'Welcome back. Your trains are just where you left them.';
@@ -138,7 +138,7 @@ export class UI {
       this.refresh();
     });
     $('#btn-auto-all').addEventListener('click', () => {
-      for (const t of app.railway.trains) t.auto = true;
+      for (const t of app.railway.trains) { t.auto = true; t.pendingDir = 0; if (t.visit) t.visit.auto = true; }
       app.save();
       this.refresh();
       this.toast('All trains are now driving themselves');
@@ -157,6 +157,7 @@ export class UI {
         t.auto = false;
         t.dir = 1;
       }
+      t.pendingDir = 0;
       t.throttle = v < 0.04 ? 0 : v;
       this.refresh();
     };
@@ -178,6 +179,7 @@ export class UI {
       const t = app.selected;
       if (!t || this.away(t)) return;
       t.auto = false;
+      t.pendingDir = 0;
       t.throttle = 0;
       app.save();
       this.refresh();
@@ -188,6 +190,7 @@ export class UI {
       const t = app.selected;
       if (!t || this.away(t)) return;
       t.auto = false;
+      t.pendingDir = 0;
       t.throttle = Math.min(1, Math.abs(t.speed) / t.vmax);
       t.dir = t.speed < 0 ? -1 : 1;
       app.save();
@@ -197,6 +200,7 @@ export class UI {
       const t = app.selected;
       if (!t || this.away(t)) return;
       t.auto = true;
+      t.pendingDir = 0;
       t.state = 'run';
       t.travel = 200;
       app.save();
@@ -207,12 +211,13 @@ export class UI {
       e.preventDefault();
       if (!app.selected) return;
       app.audio.start();
-      app.audio.startHorn(app.selected);
+      app.audio.startHorn((this.horn = app.selected));
       whistle.classList.add('down');
     };
     const stopW = () => {
-      if (!app.selected) return;
-      app.audio.stopHorn(app.selected);
+      if (!this.horn) return;
+      app.audio.stopHorn(this.horn);
+      this.horn = null;
       whistle.classList.remove('down');
     };
     whistle.addEventListener('pointerdown', startW);
@@ -275,17 +280,23 @@ export class UI {
 
   setDir(d) {
     const t = this.app.selected;
-    if (!t || this.away(t)) return;
+    if (!t || this.away(t) || t.pendingDir === d) return;
+    let go = t.throttle; // the lever to go back to once it has stopped and turned round
     if (t.auto) {
       t.auto = false;
       t.throttle = 0;
+      go = 0.3;
     }
     if (t.dir !== d && Math.abs(t.speed) > 0.5) {
       this.toast('Stopping first, then changing direction');
       t.pendingDir = d;
-      t.throttleBefore = t.throttle;
+      t.throttleBefore = go;
       t.throttle = 0;
-    } else t.dir = d;
+    } else {
+      if (t.pendingDir) t.throttle = t.throttleBefore;
+      t.pendingDir = 0;
+      t.dir = d;
+    }
     this.app.save();
     this.refresh();
   }
@@ -453,7 +464,7 @@ export class UI {
     for (const tr of app.railway.trains) {
       if (tr.pendingDir && Math.abs(tr.speed) < 0.3) {
         tr.dir = tr.pendingDir;
-        tr.throttle = tr.throttleBefore || 0.3;
+        tr.throttle = tr.throttleBefore;
         tr.pendingDir = 0;
         if (tr === t) this.refresh();
       }
@@ -605,8 +616,12 @@ export class UI {
         h('div', { class: 'choices' }, typeBtns),
         h('div', { class: 'd-label' }, 'Which track?'),
         h('div', { class: 'choices' }, loopBtns),
-        h('button', { class: 'big-btn go', onclick: async () => {
+        h('button', { class: 'big-btn go', onclick: async (ev) => {
+          const b = ev.currentTarget;
+          if (b.disabled) return;
+          b.disabled = true;
           await ensureHiFi(e.id);
+          b.disabled = false;
           const t = app.addTrain(e.id, chosenType, chosenLoop);
           if (!t) {
             this.toast('No room on the tracks. Take a train off first.');

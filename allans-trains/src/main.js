@@ -7,7 +7,7 @@ import { buildLayout } from './layout.js';
 import { Railway } from './trains.js';
 import { AudioEngine } from './audio.js';
 import { Smoke } from './smoke.js';
-import { ENGINES, engineById } from './roster.js';
+import { ENGINES, TRAIN_TYPES, engineById } from './roster.js';
 import { S, M } from './models.js';
 import { UI } from './ui.js';
 import { FOCUS } from './nature.js';
@@ -17,7 +17,9 @@ import { Jobs } from './jobs.js';
 import { stopPoint } from './trains.js';
 import { THEMES, currentTheme, saveKey, LAYOUT_KEY } from './themes.js';
 
-export const VERSION = '3.1';
+export const VERSION = '3.2';
+const SETTINGS_KEY = 'allans-railway-settings'; // sound, time of day and help: the same on every layout
+const MAX_TRAINS = 9;
 
 class App {
   constructor() {
@@ -195,6 +197,7 @@ class App {
 
   // ---------- trains ----------
   addTrain(engineId, typeKey, loopName) {
+    if (this.railway.trains.length >= MAX_TRAINS) return null;
     const e = engineById(engineId);
     const t = this.railway.add(e, typeKey || e.defaultTrain, loopName);
     if (t) {
@@ -250,6 +253,8 @@ class App {
         helpSeen: this.helpSeen,
       };
       localStorage.setItem(this.SAVE_KEY, JSON.stringify(data));
+      const { time, volume, sound, helpSeen } = data;
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ time, volume, sound, helpSeen }));
     } catch (e) {}
   }
   load() {
@@ -257,31 +262,43 @@ class App {
     try {
       data = JSON.parse(localStorage.getItem(this.SAVE_KEY) || 'null');
     } catch (e) {}
-    const list = data && data.trains && data.trains.length ? data.trains : this.theme.trains;
-    for (const item of list) {
-      const e = engineById(item.id);
-      if (!e) continue;
-      const t = this.railway.add(e, item.type || e.defaultTrain, item.loop);
-      if (!t) continue;
-      if (item.auto === false) t.auto = false;
-      if (typeof item.s === 'number') {
-        t.s = t.loop.wrap(item.s);
-        t.speed = item.speed || 0;
-        t.throttle = item.throttle || 0;
-        t.dir = item.dir || 1;
-        t.state = item.state || 'run';
-        t.dwell = item.dwell || 0;
-        t.place();
+    // an empty list is a railway he cleared himself: leave it empty. Damaged entries are skipped.
+    const num = (v, d) => (Number.isFinite(v) ? v : d);
+    const put = (list) => {
+      for (const item of list) {
+        const e = item && engineById(item.id);
+        if (!e) continue;
+        const loop = item.loop === 'main' || this.railway.loops[item.loop] ? item.loop : undefined;
+        const t = this.railway.add(e, TRAIN_TYPES[item.type] ? item.type : e.defaultTrain, loop);
+        if (!t) continue;
+        if (item.auto === false) t.auto = false;
+        if (Number.isFinite(item.s)) {
+          t.s = t.loop.wrap(item.s);
+          t.speed = num(item.speed, 0);
+          t.throttle = Math.max(0, Math.min(1, num(item.throttle, 0)));
+          t.dir = item.dir === -1 ? -1 : 1;
+          t.state = ['run', 'stopping', 'dwell'].includes(item.state) ? item.state : 'run';
+          t.dwell = num(item.dwell, 0);
+          t.place();
+        }
       }
-    }
+    };
+    const saved = data && Array.isArray(data.trains) ? data.trains : null;
+    if (saved) put(saved);
+    this.resumed = !!saved && (!saved.length || this.railway.trains.length > 0);
+    if (!this.resumed) put(this.theme.trains);
     this.railway.untangle();
-    this.resumed = !!(data && data.trains && data.trains.length);
-    this.restore = data && data.trains && data.trains.length ? { selected: data.selected, view: data.view, cam: data.cam } : null;
-    if (data) {
-      this.audio.volume = data.volume ?? 0.8;
-      this.audio.enabled = data.sound ?? true;
-      this.helpSeen = !!data.helpSeen;
-      if (data.time) this.daylight.set(data.time, true);
+    this.restore = this.resumed ? { selected: data.selected, view: data.view, cam: data.cam } : null;
+    let set = null;
+    try {
+      set = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+    } catch (e) {}
+    set = set || data; // saves from before v3.2 kept these with each layout
+    if (set) {
+      this.audio.volume = Math.max(0, Math.min(1, num(set.volume, 0.8)));
+      this.audio.enabled = set.sound ?? true;
+      this.helpSeen = !!set.helpSeen;
+      if (['day', 'evening', 'night'].includes(set.time)) this.daylight.set(set.time, true);
     }
     this.selected = this.railway.trains.find((t) => t.engine.id === 'x10-1076') || this.railway.trains[0] || null;
     if (this.restore && this.railway.trains[this.restore.selected]) this.selected = this.railway.trains[this.restore.selected];
@@ -289,11 +306,13 @@ class App {
   applyRestore() {
     const r = this.restore;
     if (!r) return;
-    if (r.view === 'layout' && r.cam) {
+    const ok = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
+    if (!['layout', 'follow', 'trackside', 'cab'].includes(r.view)) r.view = 'layout';
+    if (r.view === 'layout' && Array.isArray(r.cam) && ok(r.cam[0]) && ok(r.cam[1])) {
       this.camera.position.fromArray(r.cam[0]);
       this.controls.target.fromArray(r.cam[1]);
       this.controls.update();
-    } else if (r.view && r.view !== 'layout') this.setView(r.view);
+    } else if (r.view !== 'layout') this.setView(r.view);
     this.restore = null;
   }
   // swap to another state's layout: save this one, remember the choice, and reload
@@ -370,10 +389,11 @@ class App {
       this.camAnim = null;
     }
     this.controls.enabled = v === 'layout' || v === 'follow';
-    if (v === 'layout') return this.setOverview();
+    if (v === 'layout') { this.setOverview(); this.ui && this.ui.refresh(); return; }
     if (!this.selected) return;
     if (v === 'follow') {
       this.ownAngle = false;
+      this.hillLift = 0;
       const p = this.locoPos(this.selected);
       // from the front quarter, on the side that looks towards the painted sky, close enough to see the rods
       const d = this.selected.track.tangent(this.selected.ts), side = d.x >= 0 ? 1 : -1;
@@ -419,6 +439,7 @@ class App {
       this.controls.target.add(delta);
       this.camera.position.add(delta);
       this.swing(t, dt);
+      this.clearHill(t, dt);
     }
     if (this.view === 'cab' && t) {
       // Driver's view: the driver leans out of the cab on the right-hand side, above the
@@ -467,10 +488,20 @@ class App {
         if (far > before && far > 85) this.trackside.passed += dt;
         need = this.trackside.passed > 1.2 || far > 260 || this.trackside.path !== L || (this.trackside.hidden > 2.5 && Math.abs(t.speed) > 1);
         this.trackside.hidden = this.inTunnel(t) ? this.trackside.hidden + dt : 0;
+        this.trackside.rock = !this.inTunnel(t) && this.hillInWay(this.trackside.pos, p.clone().setY(4)) > 0 ? this.trackside.rock + dt : 0;
+        if (this.trackside.rock > 0.3 && this.trackside.age > 2) need = true;
+        this.trackside.age += dt;
+      }
+      const old = this.trackside;
+      if (old && old.path === L && (old.wait = (old.wait || 0) - dt) > 0) need = false;
+      const spot = need ? this.findTrackside(t, L, ts, dir) : null;
+      // about to go into the tunnel, and no spot ahead can see it: stay and watch it go in
+      if (need && old && old.path === L && !this.inTunnel(t) && this.hillInWay(spot, p.clone().setY(4)) > 0) {
+        need = false;
+        old.wait = 0.7;
       }
       if (need) {
-        const spot = this.findTrackside(t, L, ts, dir);
-        this.trackside = { path: L, pos: spot, passed: 0, hidden: 0 };
+        this.trackside = { path: L, pos: spot, passed: 0, hidden: 0, rock: 0, age: 0 };
         this.camera.position.copy(spot);
       }
       const look = p.clone();
@@ -487,6 +518,27 @@ class App {
     const show = (this.view === 'follow' || this.view === 'trackside') && t && !this.inTunnel(t);
     FOCUS.on.value += ((show ? 1 : 0) - FOCUS.on.value) * Math.min(1, dt * 6);
     if (t) FOCUS.pos.value.copy(this.locoPos(t)).setY(2.4);
+  }
+
+  // is the hill between two spots? (0 = clear, else how far the line would have to be raised at the camera end)
+  hillInWay(c, p) {
+    const n = Math.ceil(Math.hypot(c.x - p.x, c.z - p.z) / 4);
+    let up = 0;
+    for (let i = 1; i <= n; i++) {
+      const k = i / n, y = p.y + (c.y - p.y) * k;
+      up = Math.max(up, (this.layout.hillTop(p.x + (c.x - p.x) * k, p.z + (c.z - p.z) * k) + 1.5 - y) / Math.max(0.35, k));
+    }
+    return up;
+  }
+  // Follow: rise over the hill when it hides the engine, and come down again afterwards
+  clearHill(t, dt) {
+    const c = this.camera.position, p = this.locoPos(t), was = this.hillLift || 0;
+    p.y = 4.5;
+    c.y -= was;
+    const over = this.layout.hillTop(c.x, c.z) + 5 - c.y;
+    const want = Math.min(70, Math.max(0, over, this.inTunnel(t) ? 0 : this.hillInWay(c, p)));
+    this.hillLift = was + (want - was) * Math.min(1, dt * (want > was ? 6 : 1.2));
+    c.y += this.hillLift;
   }
 
   // Follow: when the line curves so that we would look along the train, swing gently round to its side again.
@@ -523,13 +575,16 @@ class App {
   findTrackside(t, L, ts, dir) {
     let best = null;
     const a = new THREE.Vector3(), tg = new THREE.Vector3(), q = new THREE.Vector3();
-    for (const ahead of [70, 95, 120, 150]) for (const side of [-1, 1]) for (const [off, h] of [[15, 5.2], [21, 7], [28, 10]]) {
+    const now = this.inTunnel(t) ? null : this.locoPos(t).setY(4), top = this.layout.hillTop;
+    for (const ahead of [70, 95, 120, 150, 40, 20]) for (const side of [-1, 1]) for (const [off, h] of [[15, 5.2], [21, 7], [28, 10]]) {
       const s = ts + dir * ahead;
       L.pos(s, a);
       L.tangent(s, tg);
       const pos = new THREE.Vector3(a.x - tg.z * off * side, h, a.z + tg.x * off * side);
       if (Math.abs(pos.x) > 352 || Math.abs(pos.z) > 218) continue;
+      if (top(pos.x, pos.z) > h - 2.5) continue; // never inside the hill
       let sc = pos.z > a.z ? 14 : -14; // facing the back of the board
+      if (now && this.hillInWay(pos, now) > 0) sc -= 120;
       let near = 1e9;
       for (const M of Object.values(this.layout.loops)) near = Math.min(near, M.nearest(pos.x, pos.z).d);
       if (near < 6) sc -= 40;
@@ -540,6 +595,7 @@ class App {
       // trees between here and the train as it comes past
       for (const k of [0.25, 0.6, 1, 1.25]) {
         L.pos(ts + dir * ahead * k, q);
+        if (this.hillInWay(pos, q.setY(4)) > 0) sc -= 12;
         const dx = q.x - pos.x, dz = q.z - pos.z, l2 = dx * dx + dz * dz || 1;
         for (const [x, z, tk] of this.layout.trees) {
           const u = ((x - pos.x) * dx + (z - pos.z) * dz) / l2;
@@ -666,7 +722,21 @@ window.addEventListener('DOMContentLoaded', async () => {
   } catch (e) {
     document.getElementById('fatal').style.display = 'flex';
     document.getElementById('fatal-msg').textContent = String(e && e.message ? e.message : e);
+    // the way out if a save ever stops the game: set it aside and begin this layout again
+    document.getElementById('fatal-fresh').onclick = () => {
+      try {
+        const k = saveKey(currentTheme());
+        localStorage.setItem(k + ':broken', localStorage.getItem(k) || '');
+        localStorage.removeItem(k);
+      } catch (x) {}
+      location.reload();
+    };
     console.error(e);
   }
 });
+// keep a full copy of the game on the iPad, so it opens with no internet (see sw.js)
+// (not on this PC's own test server, where it would hide a fresh build; add ?offline to test it)
+if ('serviceWorker' in navigator && window.isSecureContext && (!/^(localhost|127\.)/.test(location.hostname) || location.search === '?offline')) {
+  window.addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch((e) => console.warn('Offline copy not made:', e)), 4000));
+}
 export { ENGINES };

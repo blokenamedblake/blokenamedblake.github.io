@@ -1,6 +1,6 @@
-# Allan's Railway – v3.1
+# Allan's Railway – v3.2
 
-A model railway you can run from an armchair. Runs in Safari on an iPad. No app, no account, no internet needed after the first load.
+A model railway you can run from an armchair. Runs in Safari on an iPad. No app, no account. After the first visit it keeps a full copy (about 7 MB), so it opens with no internet. Leave it open for a minute the first time.
 
 **Play:** https://blokenamedblake.github.io/allans-trains/
 
@@ -39,13 +39,15 @@ A model railway you can run from an armchair. Runs in Safari on an iPad. No app,
 | `src/audio.js` | Sound engine |
 | `src/ui.js` | Buttons and screens |
 | `docs/ROSTER.md` | Research on the engines and the models you can buy |
+| `sw.src.js`, `sw.js` | The offline copy. Edit `sw.src.js`; `sw.js` is built |
 | `sounds/` | Optional real recordings and their credits |
 
 ## Build
 
 1. Install Node.js 20 or later.
 2. In this folder run `npm install`.
-3. Run `./build.sh`. It writes `game.js`.
+3. Run `node build.mjs`. It writes `game.js`, puts the version stamp in `index.html` and writes `sw.js`.
+4. For a new version: change `VERSION` in `src/main.js` and the label in `src/ui.js`, then build. Changed a picture, model or `style.css` image? Raise its own `?v=` stamp too.
 
 ## Credits
 
@@ -71,3 +73,4 @@ A model railway you can run from an armchair. Runs in Safari on an iPad. No app,
 | v2.0 | 21 Dec 2026 | Christmas release: v1.10 signed off on the iPad and published as v2.0 (version label and cache stamps only). |
 | v3.0 | 24 Dec 2026 | Trains cannot collide (automatic emergency stop). New trees, track, sky and train room. Day, evening and night. Jobs, a logbook and a working Roundhouse. |
 | v3.1 | 24 Dec 2026 | Whole layout: tap a train, its number or its card to go to that train in Follow train. |
+| v3.2 | 24 Dec 2026 | 13 fixes: Auto trains no longer freeze at signals, STOP cancels Back, opens with no internet, and 10 smaller ones (CHANGES.md). |
