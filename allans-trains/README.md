@@ -1,4 +1,4 @@
-# Allan's Railway – v3.0
+# Allan's Railway – v3.1
 
 A model railway you can run from an armchair. Runs in Safari on an iPad. No app, no account, no internet needed after the first load.
 
@@ -17,7 +17,7 @@ A model railway you can run from an armchair. Runs in Safari on an iPad. No app,
 
 | Do this | How |
 |---|---|
-| Pick a train | Tap its card at the bottom, or tap the train |
+| Pick a train | Tap its card at the bottom, or tap the train. From Whole layout, this takes you to it (Follow train) |
 | Go / slow down | Slide the gold lever up or down |
 | Stop | Press STOP |
 | Whistle or horn | Hold the Whistle button |
@@ -70,3 +70,4 @@ A model railway you can run from an armchair. Runs in Safari on an iPad. No app,
 | v1.10 | 21 Dec 2026 | Whistles and horns level-matched (sounds/manifest.json gains) and louder, with a limiter; engines dip more while they blow. Engine shed: choose Main line or Inner loop (greyed while in use). | Title card: Cycles render of the Blender 1076 (title-1076.jpg). 6029 reshaped to match photos: bigger, higher boiler; rounded front tank with top headlight and cream number. Scenery: lacy gum foliage (alpha), more clumps and branches, more grass tufts, warmer light. Start tap goes full screen in a browser tab; manifest landscape; portrait shows 'Turn the iPad sideways'.
 | v2.0 | 21 Dec 2026 | Christmas release: v1.10 signed off on the iPad and published as v2.0 (version label and cache stamps only). |
 | v3.0 | 24 Dec 2026 | Trains cannot collide (automatic emergency stop). New trees, track, sky and train room. Day, evening and night. Jobs, a logbook and a working Roundhouse. |
+| v3.1 | 24 Dec 2026 | Whole layout: tap a train, its number or its card to go to that train in Follow train. |

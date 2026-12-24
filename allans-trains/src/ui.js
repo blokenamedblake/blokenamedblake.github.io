@@ -71,7 +71,7 @@ export class UI {
       } catch (e) {}
       if (!app.helpSeen) setTimeout(() => this.showHelp(), 900);
     });
-    $('#version').textContent = 'v3.0';
+    $('#version').textContent = 'v3.1';
     if (app.resumed) {
       $('#start').textContent = 'Carry on';
       document.querySelector('#splash .sub').textContent = 'Welcome back. Your trains are just where you left them.';
@@ -395,7 +395,7 @@ export class UI {
       const e = t.engine;
       const card = h(
         'button',
-        { class: 'train-card' + (app.selected === t ? ' sel' : ''), onclick: () => app.select(t) },
+        { class: 'train-card' + (app.selected === t ? ' sel' : ''), onclick: () => app.pick(t) },
         h('span', { class: 'swatch', style: `background:${hex(e.colours.body)}` }, h('span', { class: 'swatch-stripe', style: `background:${hex(e.colours.stripe ?? e.colours.lining ?? e.colours.body)}` })),
         h('span', { class: 'tc-text' }, h('b', {}, e.number), h('small', {}, e.nickname || e.name), h('small', { class: 'status', 'data-id': t.id }, '')),
       );
@@ -433,7 +433,7 @@ export class UI {
     for (const t of list) {
       let r = this.tagEls.find((x) => x[0] === t);
       if (!r) {
-        r = [t, h('button', { class: 'tag', onclick: () => app.select(t) }, t.engine.number)];
+        r = [t, h('button', { class: 'tag', onclick: () => app.pick(t) }, t.engine.number)];
         this.tagEls.push(r);
         box.append(r[1]);
       }

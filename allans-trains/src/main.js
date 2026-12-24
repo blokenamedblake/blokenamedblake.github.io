@@ -17,7 +17,7 @@ import { Jobs } from './jobs.js';
 import { stopPoint } from './trains.js';
 import { THEMES, currentTheme, saveKey, LAYOUT_KEY } from './themes.js';
 
-export const VERSION = '3.0';
+export const VERSION = '3.1';
 
 class App {
   constructor() {
@@ -214,6 +214,12 @@ class App {
     this.selected = t;
     if (this.view === 'follow' || this.view === 'cab' || this.view === 'trackside') this.setView(this.view);
     this.ui && this.ui.refresh();
+  }
+
+  // Allan tapped a train: from Whole layout go to it, in Follow (the view he can turn and zoom)
+  pick(t) {
+    if (this.view === 'layout') this.view = 'follow';
+    this.select(t);
   }
 
   save() {
@@ -565,7 +571,7 @@ class App {
         if (hit && (!best || hit.distance < best.d)) best = { t, d: hit.distance };
       }
       if (best) {
-        this.select(best.t);
+        this.pick(best.t);
         this.ui.flash(best.t);
       }
     });
