@@ -285,6 +285,12 @@ const PROJECTS = [
     features: ["Three spots, from sunset servo to night quarry", "Four riders", "10 goals per spot", "Five original songs"],
     runs: "Browser on a computer", made: "JavaScript, three.js, Blender", link: "/play/dirthell/",
     needs: "Computer with a keyboard or controller. 32 MB download." },
+  { id: "walklatham", name: "Walk Latham", colour: "mint", status: "testing", genre: "GAMES", access: "browser",
+    tagline: "A real street, in your browser.",
+    about: "Walk around Latham, a suburb of Canberra. Wolff Crescent is the detailed part. Its ground, roofs, trees and hedges come from nine dates of public aerial photos, blended so parked cars and shadows drop out. Wall colours, windows and doors are guesses. The rest of the suburb is simpler.",
+    features: ["Real streets, kerbs and tree positions", "Sun shadows", "Auto-walk", "Map", "Keyboard + mouse or touch"],
+    runs: "Any modern browser", made: "three.js, Python, open data", link: "/walk-latham/",
+    needs: "About 8 MB to download. A computer is best." },
   { id: "allans", name: "Allan's Railway", colour: "coral", status: "ready", genre: "GAMES", access: "browser",
     tagline: "A model railway you can run from an armchair.",
     about: "A big HO-style layout on an iPad: double-track main line, a branch line, a tunnel, a truss bridge, a roundhouse and Goulburn station. Sixteen real NSW engines, steam to XPT, up to nine trains at once, and they never collide.",
@@ -400,7 +406,7 @@ const buttonOf = p => p.access === "request" ? "Ask for it ▶" : p.access === "
 const photo = (id, logo) => `<img class="photo p-${id}" src="/img/cards/${id}.webp" alt="" loading="lazy">` + (logo ? `<img class="logo l-${id}" src="/img/cards/logo_${id}.webp" alt="" loading="lazy">` : "");
 const ART = {
   dirthell: photo("dirthell", true), dust: photo("dust", true), ragdolls: photo("ragdolls", true), lazyriver: photo("lazyriver", true), grass: photo("grass", true),
-  halogen: photo("halogen"), skydrift: photo("skydrift"), handforest: photo("handforest"), sprocket: photo("sprocket"), pinball: photo("pinball"), allans: photo("allans"), fitcoach: photo("fitcoach"), memodrop: photo("memodrop"),
+  halogen: photo("halogen"), skydrift: photo("skydrift"), handforest: photo("handforest"), sprocket: photo("sprocket"), pinball: photo("pinball"), allans: photo("allans"), walklatham: photo("walklatham"), fitcoach: photo("fitcoach"), memodrop: photo("memodrop"),
   tapcard: `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g class="a-float"><g transform="rotate(-10 100 100)"><rect x="40" y="62" width="120" height="76" rx="8" class="dk"/>
     <rect x="40" y="62" width="120" height="76" rx="8" class="ln lmt"/><rect x="52" y="74" width="16" height="12" rx="2" class="gd"/><text x="100" y="108" text-anchor="middle" font-size="11" class="mt">B.SEVEN</text></g></g>
     <g class="ln lpk a-pulse" style="stroke-width:3"><path d="M150 36q10 10 0 20"/><path d="M160 28q18 18 0 36"/><path d="M170 20q26 26 0 52"/></g></svg>`,

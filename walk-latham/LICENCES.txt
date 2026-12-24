@@ -1,0 +1,8 @@
+Walk Latham - data and licences
+
+Aerial photos: ACT Government and Aerometrex, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed: nine dates blended, cars and shadows removed.
+Blocks, buildings, trees, kerbs, street lights: ACT Government open data, CC BY 4.0.
+Map data: (c) OpenStreetMap contributors, Open Database Licence (https://www.openstreetmap.org/copyright).
+Terrain: Mapzen terrain tiles on AWS Open Data.
+Textures and sky: Poly Haven, CC0.
+three.js: MIT License, Copyright 2010-2023 three.js authors (https://github.com/mrdoob/three.js/blob/r160/LICENSE).
