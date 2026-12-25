@@ -1,1 +1,29 @@
-{ "theme": "arcade" }
+{
+  "title": "b.seven",
+  "tileOrder": [
+    "maudeos",
+    "nightflip",
+    "allans",
+    "dirthell",
+    "walklatham",
+    "tinlocusts",
+    "mothlight",
+    "tapcard",
+    "dust",
+    "ragdolls",
+    "lazyriver",
+    "halogen",
+    "skydrift",
+    "handforest",
+    "sprocket",
+    "grass",
+    "redactor",
+    "pinball",
+    "firestick",
+    "mypc",
+    "fitcoach",
+    "hoarder",
+    "memodrop",
+    "emoji"
+  ]
+}
