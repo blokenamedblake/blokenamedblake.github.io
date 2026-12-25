@@ -49,17 +49,20 @@
   $('credit').textContent += ` ${W.nEst} houses in the wider suburb are estimates placed on real blocks.`;
 
   // ---------- player ----------
-  const START = { x: 733, z: 74.5, yaw: 1.62, pitch: .03 }, P = { ...START }; let playing = false, moved = false;
+  // every start is a random spot on a random Latham street (longer streets come up more often); nothing is remembered between visits
+  const segs = []; let segL = 0; for (const r of W.roads) if (r.cls === 'r' && r.name) for (let i = 1; i < r.p.length; i++) { const a = r.p[i - 1], b = r.p[i]; if (W.inside(a[0], a[1], W.bound) && W.inside(b[0], b[1], W.bound)) segs.push([a, b, segL += Math.hypot(b[0] - a[0], b[1] - a[1])]); }
+  const randomSpot = () => { const q = Math.random() * segL, [a, b] = segs.find(s => s[2] >= q), t = Math.random(), f = Math.random() < .5 ? 1 : -1; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, yaw: Math.atan2(-(b[0] - a[0]) * f, -(b[1] - a[1]) * f), pitch: .03 }; };
+  const P = randomSpot(), TITLE = { x: P.x, z: P.z }; let playing = false;
   const okPos = s => s && [s.x, s.z, s.yaw].every(Number.isFinite) && Math.abs(s.x) < 1230 && s.z > -1390 && s.z < 1310;
   const load = s => { if (okPos(s)) Object.assign(P, { x: s.x, z: s.z, yaw: s.yaw, pitch: +s.pitch || 0 }); };
-  try { load(JSON.parse(localStorage.getItem('walk-latham-3') || 'null')); } catch (e) { }
+  try { localStorage.removeItem('walk-latham-3'); } catch (e) { } // old versions saved the last position
   const hot = window.claude && window.claude.hot; const snap = () => ({ x: P.x, z: P.z, yaw: P.yaw, pitch: P.pitch });
   if (hot) { try { hot.snapshot(snap); hot.ready ? hot.ready(d => load(d)) : load(hot.data); } catch (e) { } }
   const keys = {}, joy = { x: 0, y: 0 }; let auto = false, run = false, eye = W.ground(P.x, P.z) + 1.65, bob = 0;
   const near = (x, z) => W.inside(x, z, W.bound) || W.bound.some((a, i) => W.segD(x, z, a, W.bound[(i + 1) % W.bound.length]) < 45);
   function place(x, z, yaw) { // land on the nearest free spot
     let best = null; for (let r = 0; r < 40 && !best; r += 1.5) for (let a = 0; a < 6.28 && !best; a += .5) { const p = { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r }, q = { ...p }; W.collide(p, .4); if (Math.hypot(p.x - q.x, p.z - q.z) < .01 && !W.inBuilding(p.x, p.z) && near(p.x, p.z)) best = p; }
-    if (!best) return false; P.x = best.x; P.z = best.z; if (yaw !== undefined) P.yaw = yaw; P.pitch = 0; moved = playing; eye = W.ground(P.x, P.z) + 1.65; for (let i = 0; i < 12; i++) W.update(P.x, P.z, 1); return true;
+    if (!best) return false; P.x = best.x; P.z = best.z; if (yaw !== undefined) P.yaw = yaw; P.pitch = 0; eye = W.ground(P.x, P.z) + 1.65; for (let i = 0; i < 12; i++) W.update(P.x, P.z, 1); return true;
   }
   function step(dt) {
     let f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) - joy.y, s = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joy.x; if (auto && !f) f = 1;
@@ -67,7 +70,7 @@
     const l = Math.hypot(f, s), v = (run || keys.shift ? 8.5 : 3.2) * Math.min(1, l);
     if (l > .05) {
       f /= l; s /= l; let d = v * dt; const dx = -Math.sin(P.yaw) * f + Math.cos(P.yaw) * s, dz = -Math.cos(P.yaw) * f - Math.sin(P.yaw) * s;
-      while (d > 0) { const q = Math.min(d, .25), o = { x: P.x, z: P.z }; d -= q; P.x += dx * q; P.z += dz * q; W.collide(P, .4); if (!near(P.x, P.z) || W.inBuilding(P.x, P.z)) { P.x = o.x; P.z = o.z; break; } } bob += v * dt; moved = true;
+      while (d > 0) { const q = Math.min(d, .25), o = { x: P.x, z: P.z }; d -= q; P.x += dx * q; P.z += dz * q; W.collide(P, .4); if (!near(P.x, P.z) || W.inBuilding(P.x, P.z)) { P.x = o.x; P.z = o.z; break; } } bob += v * dt;
     }
     const g = W.ground(P.x, P.z) + 1.65; eye += (g - eye) * Math.min(1, dt * 12);
   }
@@ -128,18 +131,18 @@
   $('jump').onchange = e => { const g = go[e.target.value]; e.target.value = ''; if (g && place(g.x, g.z, g.yaw)) closeMap(); };
 
   // ---------- loop ----------
-  $('go').onclick = () => { playing = true; $('start').hidden = true; $('hud').hidden = false; view.focus(); if (!place(P.x, P.z)) { Object.assign(P, START); place(P.x, P.z); } lock(); where(); mini(); };
-  let last = performance.now(), slow = 0, tHud = 0, tSave = 0, ft = 16, spin = 0;
+  $('go').onclick = () => { playing = true; $('start').hidden = true; $('hud').hidden = false; view.focus(); for (let i = 0; i < 50 && !place(P.x, P.z); i++) Object.assign(P, randomSpot()); lock(); where(); mini(); };
+  let last = performance.now(), slow = 0, tHud = 0, ft = 16, spin = 0;
   function draw(dt) {
     if (playing) { if (!mapOpen()) step(dt); cam.position.set(P.x, eye + Math.sin(bob * 2.6) * .025, P.z); cam.rotation.set(P.pitch, P.yaw, 0, 'YXZ'); }
-    else { spin += dt * .03; const x = 762, z = 170; cam.position.set(x + Math.sin(spin + 2.4) * 135, W.height(x, z) + 48, z + Math.cos(spin + 2.4) * 150); cam.lookAt(x, W.height(x, z) - 6, z); }
-    sky.position.copy(cam.position); W.update(cam.position.x, cam.position.z, 1); const fx = playing ? P.x : 762, fz = playing ? P.z : 170; Hi.frame(fx, W.height(fx, fz), fz, performance.now() / 1000); renderer.render(scene, cam);
+    else { spin += dt * .03; const { x, z } = TITLE; cam.position.set(x + Math.sin(spin + 2.4) * 135, W.height(x, z) + 48, z + Math.cos(spin + 2.4) * 150); cam.lookAt(x, W.height(x, z) - 6, z); }
+    sky.position.copy(cam.position); W.update(cam.position.x, cam.position.z, 1); const fx = playing ? P.x : TITLE.x, fz = playing ? P.z : TITLE.z; Hi.frame(fx, W.height(fx, fz), fz, performance.now() / 1000); renderer.render(scene, cam);
   }
   function frame(t) {
     requestAnimationFrame(frame); if (window.__stop) return; const dt = Math.min(.1, (t - last) / 1000); last = t; draw(dt);
     if (!playing || document.hidden) return; ft += (dt * 1000 - ft) * .04; slow = ft > 37 ? slow + dt : 0;
     if (slow > 3) { slow = -4; if (ratio > .6) { ratio = Math.max(.6, ratio * .85); size(); } else if (far > 320) { far *= .8; fog.near = far * .3; fog.far = far; Hi.far.value = far; W.setQuality(far); } }
-    if (t - tHud > 180) { tHud = t; where(); mini(); } if (t - tSave > 2000 && moved) { tSave = t; try { localStorage.setItem('walk-latham-3', JSON.stringify(snap())); } catch (e) { } }
+    if (t - tHud > 180) { tHud = t; where(); mini(); }
   }
   $('go').disabled = false; $('go').textContent = 'Start walking'; requestAnimationFrame(frame);
   window.__scene = scene; window.__walk = { P, W, draw, step, place, where, mini, keys, renderer, cam, go, near, still(x, z, yaw, pitch = 0) { P.x = x; P.z = z; P.yaw = yaw; P.pitch = pitch; eye = W.ground(x, z) + 1.65; for (let i = 0; i < 60 && W.update(x, z, 4); i++); draw(0); where(); mini(); } };
