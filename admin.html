@@ -2,10 +2,11 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Site admin · b.seven</title>
-<script src="/js/site.js?v=2612151900"></script>
+<script src="/js/site.js?v=2612251200"></script>
 <style>
   :root { --bg:#0B0B0F; --blue:#2FB4D6; --pink:#F0508C; --silver:#C0C4CC; }
   * { box-sizing: border-box; }
@@ -20,7 +21,7 @@
   legend { color: var(--blue); font-weight: 700; padding: 0 6px; }
   label.f { display: block; margin: 8px 0; }
   label.f > span { display: block; font-size: 13px; color: var(--silver); margin-bottom: 3px; }
-  input[type=text], input[type=number], textarea, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #16161c; color: #fff; font: inherit; }
+  input[type=text], input[type=password], textarea, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #16161c; color: #fff; font: inherit; }
   textarea { min-height: 64px; resize: vertical; }
   input[type=checkbox] { width: 22px; height: 22px; vertical-align: middle; accent-color: var(--pink); }
   .item { border: 1px dashed #333; border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
@@ -31,7 +32,8 @@
   button.del { border-color: #733; color: #f99; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
   @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
-  #prev { width: 100%; aspect-ratio: 16/9; border: 1px solid #333; border-radius: 10px; background: #000; }
+  summary { cursor: pointer; padding: 6px 0; font-weight: 700; }
+  .off summary { color: #888; }
   #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #222; border: 1px solid #444; padding: 10px 16px; border-radius: 10px; display: none; z-index: 30; max-width: 92vw; }
   a { color: var(--blue); }
 </style>
@@ -52,6 +54,7 @@
       <li>Tap <b>Preview</b> to see it. Nobody else sees it yet.</li>
       <li>Tap <b>Publish</b>. It is live in about 1 minute.</li>
     </ol>
+    <p class="help">CAUTION: Everything here is public, hidden tiles too. No phone numbers, home address or passwords.</p>
     <p class="help" id="pubMode"></p>
     <p class="help" id="draftNote" style="display:none">NOTE: You have unpublished changes on this device. <button class="small" id="dropDraft">Throw them away</button></p>
   </div>
@@ -60,176 +63,162 @@
 <div id="toast"></div>
 <script>
 (async () => {
+  if (top !== self) { document.body.textContent = "Open this page on its own."; return; }   // no other page may wrap this one and watch the key
   const REPO = "blokenamedblake/blokenamedblake.github.io";
   const API = `https://api.github.com/repos/${REPO}/contents/site.json`;
-  const D = B7.DEFAULTS;
-  let live = {};
-  try { const r = await fetch("/site.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) live = await r.json(); } catch (e) {}
+  const D = B7.DEFAULTS, E = B7.esc, $ = s => document.querySelector(s);
+  const toast = (t, ms = 3500) => { const el = $("#toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", ms); };
+
+  /* GitHub first: the website copy lags about a minute after a publish */
+  const getJson = async (url, headers) => { const r = await fetch(url, { cache: "no-store", headers }); if (!r.ok) throw new Error(r.status); return r.json(); };
+  let live;
+  try { live = await getJson(API + "?ref=main", { Accept: "application/vnd.github.raw+json" }).catch(() => getJson("/site.json?t=" + Date.now())); }
+  catch (e) { $("#form").textContent = "Could not load your live settings, so editing is off (publishing now could wipe them). Check the internet, then reload."; $("header").querySelectorAll("button").forEach(b => b.disabled = true); return; }
+
+  /* only Blake's changes are saved, so new tiles and words from code updates still show up */
+  const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+  function diff(base, now) {
+    const out = {};
+    for (const k in now) {
+      if (isObj(now[k]) && isObj(base[k])) { const d = diff(base[k], now[k]); if (Object.keys(d).length) out[k] = d; }
+      else if (JSON.stringify(now[k]) !== JSON.stringify(base[k])) out[k] = now[k];
+    }
+    return out;
+  }
+  const full = mine => structuredClone(B7.merge(D, mine));   // clone: edits must never reach DEFAULTS
+  const text = () => JSON.stringify(diff(D, data), null, 2) + "\n";
   let draft = null; try { draft = JSON.parse(localStorage.getItem("siteDraft")); } catch (e) {}
-  const liveFull = B7.merge(D, live);
-  let data = draft ? B7.merge(D, draft) : liveFull;
-  let editing = false;
-  if (draft && JSON.stringify(data) !== JSON.stringify(liveFull)) document.getElementById("draftNote").style.display = "block";
+  let data = full(draft || live), editing = false;
+  const note = () => $("#draftNote").style.display = text() !== JSON.stringify(diff(D, full(live)), null, 2) + "\n" ? "block" : "none";
+  const save = () => { editing = true; localStorage.setItem("siteDraft", text()); note(); };
 
-  const toast = (t, ms = 3500) => { const el = document.getElementById("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", ms); };
-  const save = () => { editing = true; localStorage.setItem("siteDraft", JSON.stringify(data)); };
-  const get = path => path.split(".").reduce((o, k) => o == null ? o : o[k], data);
-  const set = (path, v) => { const ks = path.split("."), last = ks.pop(); const o = ks.reduce((o, k) => (o[k] = o[k] || {}), data); o[last] = v; save(); };
-  const E = B7.esc;
-
-  /* one input. kind: text | area | num | check | select */
-  function field(path, label, kind = "text", help = "", opts) {
-    const v = get(path), id = "f_" + path.replace(/\W/g, "_");
-    const inp = kind === "area" ? `<textarea id="${id}">${E(v)}</textarea>`
-      : kind === "check" ? `<input type="checkbox" id="${id}" ${v ? "checked" : ""}>`
-      : kind === "select" ? `<select id="${id}">${opts.map(o => `<option value="${E(o.id)}" ${o.id === v ? "selected" : ""}>${E(o.name)}</option>`).join("")}</select>`
-      : `<input type="${kind === "num" ? "number" : "text"}" id="${id}" value="${E(v)}">`;
-    return `<label class="f"><span>${E(label)}</span>${inp}${help ? `<span class="help">${E(help)}</span>` : ""}</label>`;
-  }
-  function bind(path, kind) {
-    const el = document.getElementById("f_" + path.replace(/\W/g, "_"));
-    if (!el) return;
-    el.oninput = el.onchange = () => {
-      set(path, kind === "check" ? el.checked : kind === "num" ? +el.value : el.value);
-      if (path === "theme") { B7.applyTheme(el.value); reloadPrev(); }
-    };
-  }
-  const FIELDS = [
-    ["Look", [["theme", "Theme – changes the whole look of the site", "select", "Arcade is the business card look.", B7.THEMES]]],
-    ["Words on the homepage", [["title", "Big title"], ["hud.left", "Top left label"], ["hud.score", "Top left number"], ["hud.hiLabel", "Top middle label"], ["hud.hiScore", "Top middle number"], ["hud.stage", "Word shown when the time of day changes (STAGE)"], ["footer", "Bottom line"]]],
-    ["Music button", [["music", "Show the music button", "check"], ["coin.label", "Button text"], ["coin.playing", "Text while music plays"], ["coin.paused", "Text when paused"]]],
-    ["Contact (2UP PRESS START, top right, and the HI-SCORE)", [["contact.url", "Where it goes", "text", "Default /card/?public=1 = your card without phone or Save contact."], ["contact.p2Label", "Top right label (2UP)"], ["contact.p2Text", "Top right blinking text (PRESS START)"], ["contact.hover", "Text when someone points at it"], ["contact.tease", "Text that flashes now and then"], ["contact.teaseEvery", "Seconds between flashes (0 = never)", "num"]]],
-    ["Projects menu", [["games.label", "Menu button text"], ["games.heading", "Menu heading"], ["games.back", "Back button text"]]]
+  const WORDS = [
+    ["Look", [["theme", "Theme", "select", "Arcade is the business card look.", B7.THEMES]]],
+    ["Words on the homepage", [["title", "Big title", "text", "Keep it short. It is huge."], ["home.tagline", "Line under the title"],
+      ["home.spiel", "Intro box", "area", "Put **two stars** around words to make them gold."],
+      ["home.ticker", "Moving line – one item per line", "lines"],
+      ["home.heading", "Tiles heading (neon sign)"], ["home.intro", "Line under the heading", "area"]]],
+    ["Contact", [["contact.url", "Where “Say hi” and “Ask for it” go", "text", "Default /card/?public=1 = your card without phone or Save contact."]]]
+  ];
+  const opts = o => Object.entries(o).map(([id, name]) => ({ id, name }));
+  const TILE = [
+    ["show", "Show on site", "check"], ["name", "Name"], ["tagline", "One-line pitch"],
+    ["status", "Sticker", "select", "", opts({ ready: "Ready", testing: "Testing", building: "In the works", secret: "Under wraps" })],
+    ["access", "How people get it", "select", "", opts({ browser: "Play / open in browser (needs a link)", store: "Google Play (no link = “soon”)", request: "By request (button goes to Contact)", private: "Not public (no button)" })],
+    ["link", "Link", "text", "Starts with https:// or / (example: /play/skydrift/). Anything else shows no button."],
+    ["genre", "Type (GAMES, ANDROID, HOME TECH…)"],
+    ["colour", "Colour", "select", "", ["blue", "pink", "mint", "gold", "amber", "coral"].map(c => ({ id: c, name: c }))],
+    ["about", "About", "area"], ["features", "Features – one per line", "lines"], ["needs", "What people need (under the button)", "area"],
+    ["runs", "Runs on"], ["made", "Made with"],
+    ["img", "Picture link", "text", "Blank = the built-in picture, or the b7 logo on a new tile. Starts with https:// or /"]
   ];
 
-  function projectHtml(p, i) {
-    const links = (p.links || []).map(l => `${l.label} | ${l.url}`).join("\n");
-    const h = p.hero || {};
-    return `<div class="item" data-i="${i}">
-      <div class="row">
-        <label class="f"><span>Name</span><input type="text" data-k="name" value="${E(p.name)}"></label>
-        <label class="f"><span>Page address (short, no spaces)</span><input type="text" data-k="slug" value="${E(p.slug)}"></label>
-      </div>
-      <label class="f"><span>One-line pitch</span><input type="text" data-k="tagline" value="${E(p.tagline)}"></label>
-      <div class="row">
-        <label class="f"><span>Status label (LIVE, BETA, SOON…)</span><input type="text" data-k="status" value="${E(p.status)}"></label>
-        <label class="f"><span>Show on site</span><input type="checkbox" data-k="show" ${p.show !== false ? "checked" : ""}></label>
-      </div>
-      <div class="row">
-        <label class="f"><span>Top picture type</span><select data-k="hero.type">${["image", "video", "embed"].map(t => `<option ${h.type === t ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-        <label class="f"><span>Picture / video / page link (blank = sunset)</span><input type="text" data-k="hero.src" value="${E(h.src)}"></label>
-      </div>
-      <label class="f"><span>About</span><textarea data-k="about">${E(p.about)}</textarea></label>
-      <label class="f"><span>Features – one per line</span><textarea data-k="features">${E((p.features || []).join("\n"))}</textarea></label>
-      <label class="f"><span>Buttons – one per line: TEXT | link</span><textarea data-k="links">${E(links)}</textarea></label>
-      <div class="tools">
-        <button class="small" data-a="open">👁 Page</button>
-        <button class="small" data-a="up">▲</button><button class="small" data-a="down">▼</button>
-        <button class="small del" data-a="del">Delete</button>
-      </div></div>`;
-  }
-
-  function render() {
-    let h = `<fieldset><legend>Preview</legend><iframe id="prev" title="Preview"></iframe><p class="help">Shows your unpublished changes.</p></fieldset>`;
-    for (const [leg, fs] of FIELDS) h += `<fieldset><legend>${E(leg)}</legend>${fs.map(f => field(...f)).join("")}</fieldset>`;
-    h += `<fieldset><legend>Projects (each gets its own product page)</legend><div id="projs">${(data.projects || []).map(projectHtml).join("")}</div>
-      <button id="addP">＋ Add a project</button></fieldset>`;
-    document.getElementById("form").innerHTML = h;
-    for (const [, fs] of FIELDS) for (const f of fs) bind(f[0], f[2]);
-    document.querySelectorAll("#projs .item").forEach(box => {
-      const i = +box.dataset.i, p = data.projects[i];
-      box.querySelectorAll("[data-k]").forEach(el => el.oninput = el.onchange = () => {
-        const k = el.dataset.k;
-        if (k === "show") p.show = el.checked;
-        else if (k === "features") p.features = el.value.split("\n").map(s => s.trim()).filter(Boolean);
-        else if (k === "links") p.links = el.value.split("\n").map(s => s.split("|")).filter(a => a.length > 1).map(a => ({ label: a[0].trim(), url: a.slice(1).join("|").trim() }));
-        else if (k.startsWith("hero.")) { p.hero = p.hero || {}; p.hero[k.slice(5)] = el.value; }
-        else p[k] = k === "slug" ? el.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-") : el.value;
-        save();
-      });
-      box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
-        const a = b.dataset.a, L = data.projects;
-        if (a === "open") { save(); return window.open(`/project.html?p=${encodeURIComponent(p.slug)}&preview=1`, "_blank"); }
-        if (a === "del" && !confirm(`Delete "${p.name}"? (Nothing goes live until you Publish.)`)) return;
-        if (a === "del") L.splice(i, 1);
-        if (a === "up" && i > 0) [L[i - 1], L[i]] = [L[i], L[i - 1]];
-        if (a === "down" && i < L.length - 1) [L[i + 1], L[i]] = [L[i], L[i + 1]];
-        save(); render();
-      });
-    });
-    document.getElementById("addP").onclick = () => {
-      data.projects = data.projects || [];
-      data.projects.push({ slug: "new-" + Date.now().toString(36), show: false, name: "NEW PROJECT", tagline: "", status: "SOON", hero: { type: "image", src: "" }, about: "", features: [], links: [] });
-      save(); render(); toast("Added at the bottom. It stays hidden until you tick Show on site.");
+  /* one input, bound to obj[key]. kind: text | area | lines | check | select */
+  function field(obj, key, label, kind = "text", help = "", options) {
+    const el = document.createElement("label"); el.className = "f";
+    const v = obj[key];
+    el.innerHTML = `<span>${E(label)}</span>` + (
+      kind === "area" ? `<textarea>${E(v)}</textarea>`
+      : kind === "lines" ? `<textarea>${E((v || []).join("\n"))}</textarea>`
+      : kind === "check" ? `<input type="checkbox" ${v !== false ? "checked" : ""}>`
+      : kind === "select" ? `<select>${options.map(o => `<option value="${E(o.id)}" ${o.id === v ? "selected" : ""}>${E(o.name)}</option>`).join("")}</select>`
+      : `<input type="text" value="${E(v)}">`) + (help ? `<span class="help">${E(help)}</span>` : "");
+    const inp = el.querySelector("input,textarea,select");
+    inp.dataset.k = key;
+    inp.oninput = () => {
+      obj[key] = kind === "check" ? inp.checked : kind === "lines" ? inp.value.split("\n").map(s => s.trim()).filter(Boolean) : inp.value;
+      save();
     };
-    reloadPrev();
+    return el;
   }
-  function reloadPrev() { save(); const f = document.getElementById("prev"); if (f) f.src = "/?preview=1&t=" + Date.now(); }
+  function group(title) { const f = document.createElement("fieldset"); f.innerHTML = `<legend>${E(title)}</legend>`; $("#form").append(f); return f; }
+
+  function render(open) {
+    $("#form").innerHTML = "";
+    for (const [title, fs] of WORDS) {
+      const g = group(title);
+      for (const [path, ...rest] of fs) { const ks = path.split("."), key = ks.pop(); g.append(field(ks.reduce((o, k) => o[k], data), key, ...rest)); }
+    }
+    const g = group("Workshop tiles"), ids = B7.tiles(data).map(t => t.id);
+    ids.forEach((id, i) => {
+      const t = data.tiles[id], box = document.createElement("details");
+      box.className = "item"; box.dataset.id = id; box.open = id === open;
+      const head = () => { box.classList.toggle("off", t.show === false); box.querySelector("summary").textContent = t.name + (t.show === false ? " (hidden)" : ""); };
+      box.innerHTML = `<summary></summary><div class="tools"><button class="small" data-a="up" ${i ? "" : "disabled"}>▲ Up</button><button class="small" data-a="down" ${i < ids.length - 1 ? "" : "disabled"}>▼ Down</button>${D.tiles[id] ? "" : `<button class="small del" data-a="del">Delete</button>`}</div>`;
+      for (const f of TILE) box.append(field(t, ...f));
+      box.addEventListener("input", head); head();
+      box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
+        if (b.dataset.a === "del") { if (!confirm(`Delete "${t.name}"? (Nothing goes live until you Publish.)`)) return; delete data.tiles[id]; ids.splice(i, 1); }
+        else { const j = i + (b.dataset.a === "up" ? -1 : 1); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+        data.tileOrder = ids; save(); render(id);
+        $(`[data-id="${id}"]`)?.scrollIntoView({ block: "center" });
+      });
+      g.append(box);
+    });
+    const add = document.createElement("button"); add.id = "addT"; add.textContent = "＋ Add a tile";
+    add.onclick = () => {
+      const id = "t-" + Date.now().toString(36);
+      data.tiles[id] = { show: false, name: "NEW TILE", tagline: "", status: "building", access: "private", link: "", genre: "APPS", colour: "blue", about: "", features: [], needs: "", runs: "", made: "", img: "" };
+      data.tileOrder = [...ids, id]; save(); render(id); toast("Added at the bottom. It stays hidden until you tick Show on site.");
+    };
+    g.append(add);
+  }
 
   /* ---------- Publish to GitHub ---------- */
-  const token = () => localStorage.getItem("ghToken") || "";
+  /* The key lives in this variable only. Every page on this site shares one browser storage, so a saved key could be read by any game. */
+  let key = "";
+  localStorage.removeItem("ghToken");
   const b64 = t => btoa(unescape(encodeURIComponent(t)));
-  const text = () => JSON.stringify(data, null, 2) + "\n";
-  function showMode() {
-    document.getElementById("pubMode").innerHTML = token() ? "✓ One-tap Publish is on (GitHub connected on this device)."
-      : "Publish opens GitHub for a paste. Tap <b>⚙ GitHub</b> once to make Publish one-tap.";
-  }
-  document.getElementById("publish").onclick = async () => {
-    if (!token()) {
-      try { await navigator.clipboard.writeText(text()); toast("Copied ✓ On GitHub: Select all → Paste → Commit changes", 7000); }
-      catch { toast("Couldn't copy. Use Download, then upload site.json on GitHub.", 7000); }
-      return window.open(`https://github.com/${REPO}/edit/main/site.json`, "_blank");
-    }
+  const showMode = () => $("#pubMode").innerHTML = key ? "✓ Key loaded. Publish is one tap until you close or reload this page."
+    : "Publish asks for your GitHub key once per visit. No key? It can copy your changes for a paste on GitHub.";
+  async function publish() {
+    if (!key) return askKey(publish);
     toast("Publishing…", 20000);
     try {
-      const h = { Authorization: `Bearer ${token()}`, Accept: "application/vnd.github+json" };
+      const h = { Authorization: `Bearer ${key}`, Accept: "application/vnd.github+json" };
       const cur = await fetch(API + "?ref=main", { headers: h, cache: "no-store" });
-      if (cur.status === 401 || cur.status === 403) throw new Error("GitHub said no. Tap ⚙ GitHub and check the token includes this site's repo.");
+      if (cur.status === 401 || cur.status === 403) { key = ""; showMode(); throw new Error("GitHub said no. Check the key has not expired and includes this site's repo."); }
       const sha = cur.ok ? (await cur.json()).sha : undefined;
       const res = await fetch(API, { method: "PUT", headers: h, body: JSON.stringify({ message: "Update site (admin page)", content: b64(text()), sha, branch: "main" }) });
       if (!res.ok) throw new Error(`Publish failed (${res.status}). Nothing changed. Try again or use Download.`);
-      localStorage.removeItem("siteDraft"); editing = false; document.getElementById("draftNote").style.display = "none";
+      live = diff(D, data); localStorage.removeItem("siteDraft"); editing = false; note();
       toast("Published ✓ Live in about 1 minute.", 6000);
     } catch (e) { toast(e.message, 8000); }
-  };
-  document.getElementById("download").onclick = () => {
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text()], { type: "application/json" })); a.download = "site.json"; a.click();
-  };
-  document.getElementById("preview").onclick = () => { save(); window.open("/?preview=1", "_blank"); };
-  document.getElementById("dropDraft").onclick = () => {
-    if (!confirm("Throw away the unpublished changes on this device?")) return;
-    localStorage.removeItem("siteDraft"); data = liveFull; editing = false; document.getElementById("draftNote").style.display = "none"; render();
-  };
-  document.getElementById("connect").onclick = () => {
-    const m = document.createElement("div"); m.className = "steps";
+  }
+  function askKey(then) {
+    $("#keyBox")?.remove();
+    const m = document.createElement("div"); m.className = "steps"; m.id = "keyBox";
     Object.assign(m.style, { position: "fixed", inset: "60px 10px auto", zIndex: 20, maxWidth: "640px", margin: "0 auto", maxHeight: "80vh", overflow: "auto" });
-    m.innerHTML = `<b>Make Publish one-tap (one time per device, about 3 min)</b>
-      <ol>
+    m.innerHTML = `<b>Paste your GitHub key</b>
+      <p class="help">It is forgotten when you close or reload this page. Keep it in your password manager. Never paste it into a chat.</p>
+      <input type="password" id="tok" aria-label="GitHub key" placeholder="github_pat_…" autocomplete="off" style="margin:6px 0">
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="main small" id="tokUse">${then ? "Publish" : "Use this key"}</button><button class="small" id="tokPaste">No key: copy and paste on GitHub</button><button class="small" id="tokClose">Close</button></div>
+      <details><summary>Make a key (one time, about 3 min)</summary><ol>
         <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → new fine-grained token</a>.</li>
         <li>Token name: <b>b.seven admin</b>. Expiration: <b>1 year</b>.</li>
         <li>Repository access: <b>Only select repositories</b> → tick <b>card</b> and <b>blokenamedblake.github.io</b>.</li>
         <li>Permissions → Repository → <b>Contents</b>: <b>Read and write</b>. Nothing else.</li>
-        <li>Tap <b>Generate token</b>. Copy it. Paste it below. Tap Save.</li>
-      </ol>
-      <p class="help">NOTE: The card admin and this page share the token on this device. One token covers both.</p>
-      <p class="help">WARNING: The token is saved only on this device. Never send it to anyone or paste it into a chat.</p>
-      <input type="text" id="tok" placeholder="github_pat_…" autocomplete="off" style="margin:6px 0">
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="main small" id="tokSave">Save</button><button class="small" id="tokTest">Test</button><button class="small del" id="tokDel">Forget token</button><button class="small" id="tokClose">Close</button></div>`;
-    document.body.append(m);
-    const close = () => { m.remove(); showMode(); };
-    m.querySelector("#tokSave").onclick = () => { const v = m.querySelector("#tok").value.trim(); if (!v) return toast("Paste the token first"); localStorage.setItem("ghToken", v); toast("Saved ✓ Publish is now one-tap."); close(); };
-    m.querySelector("#tokDel").onclick = () => { localStorage.removeItem("ghToken"); toast("Token forgotten on this device"); close(); };
-    m.querySelector("#tokClose").onclick = close;
-    m.querySelector("#tokTest").onclick = async () => {
-      const v = m.querySelector("#tok").value.trim() || token();
-      const r = await fetch(`https://api.github.com/repos/${REPO}`, { headers: { Authorization: `Bearer ${v}` } });
-      const j = r.ok ? await r.json() : null;
-      toast(j && j.permissions && j.permissions.push ? "✓ Token works and can publish this site" : `✗ Token can't publish this site (${r.status})`, 5000);
+        <li>Tap <b>Generate token</b>. Copy it into your password manager, then paste it above.</li>
+      </ol></details>`;
+    document.body.append(m); m.querySelector("#tok").focus();
+    m.querySelector("#tokClose").onclick = () => m.remove();
+    m.querySelector("#tokUse").onclick = () => { const v = m.querySelector("#tok").value.trim(); if (!v) return toast("Paste the key first"); key = v; m.remove(); showMode(); then?.(); };
+    m.querySelector("#tokPaste").onclick = async () => {
+      try { await navigator.clipboard.writeText(text()); toast("Copied ✓ On GitHub: Select all → Paste → Commit changes", 7000); }
+      catch { return toast("Couldn't copy. Use Download, then upload site.json on GitHub.", 7000); }
+      m.remove(); window.open(`https://github.com/${REPO}/edit/main/site.json`, "_blank", "noopener");
     };
+  }
+  $("#publish").onclick = publish;
+  $("#connect").onclick = () => askKey();
+  $("#download").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text()], { type: "application/json" })); a.download = "site.json"; a.click(); };
+  $("#preview").onclick = () => { save(); window.open("/?preview=1", "_blank", "noopener"); };
+  $("#dropDraft").onclick = () => {
+    if (!confirm("Throw away the unpublished changes on this device?")) return;
+    localStorage.removeItem("siteDraft"); data = full(live); editing = false; note(); render();
   };
   addEventListener("beforeunload", e => { if (editing) { e.preventDefault(); e.returnValue = ""; } });
-  showMode(); render();
-  editing = false;
+  showMode(); render(); note();
 })();
 </script>
 </body>

@@ -18,23 +18,28 @@ Rules:
 2. New features add defaults in the code file, plus a field in the admin page.
 3. The admin page saves a draft on the device, shows a preview, then publishes one file with the GitHub API.
 
-## 2. Publish (one-tap)
+## 2. Publish
 
-1. Open the admin page. Tap **⚙ GitHub**.
-2. Make one fine-grained token. Repositories: `card` and `blokenamedblake.github.io`. Permission: Contents read and write. Nothing else.
-3. Paste it. Tap **Save**. Both admin pages on this device now publish in one tap.
+1. Tap **Publish**. Paste your GitHub key when asked (once per visit).
+2. The key is one fine-grained token. Repositories: `card` and `blokenamedblake.github.io`. Permission: Contents read and write. Nothing else.
 
-WARNING: The token stays only in that browser (localStorage). Never put it in a file, a chat or a screenshot. To revoke: GitHub → Settings → Developer settings → Personal access tokens.
+WARNING: The key is held in memory only, never in browser storage: every page on this site, games included, shares that storage. Keep it in a password manager. Never put it in a file, a chat or a screenshot. To revoke: GitHub → Settings → Developer settings → Personal access tokens.
 
-NOTE: Without a token, Publish copies the file and opens GitHub's editor. Paste, then Commit.
+NOTE: No key? Publish can copy the file and open GitHub's editor. Paste, then Commit.
 
 ## 3. Theme (one dropdown)
 
 `site.json` → `"theme": "arcade" | "sunrise" | "paper"`. Every page that runs `js/site.js` sets `data-b7-theme` on `<html>`, and the tokens restyle everything. New themes go in `b7-tokens.css` (THEMES section) and in `THEMES` in `js/site.js`.
 
-## 4. Projects (product pages)
+## 4. Workshop tiles
 
-Each item in `projects` gets `/project.html?p=<slug>`: CRT hero (image, video, or an embedded page such as a three.js demo), name, pitch, status, About, Power-ups (features), Play (buttons). It also shows in the homepage SELECT GAME menu. Untick **Show on site** to hide it.
+Tiles live in `tiles` in `js/site.js`, keyed by id. `site.json` holds only what Blake changed, plus `tileOrder` once he moves one.
+
+1. New tile in code: add it to `tiles` in `js/site.js` and bump its `?v=` stamp in every HTML file. It shows up even if Blake has published his own changes. Its drawing goes in `ART` in `index.html`, under the same id.
+2. New tile in the admin page: **Add a tile**. Give it a picture link, or it shows the b7 logo.
+3. Untick **Show on site** to hide a tile. CAUTION: hidden tiles are still in the public code.
+
+`projects`, `hud`, `coin`, `games`, `footer` and `music` are used only by the old `flight.html` and `project.html`. They have no admin fields.
 
 ## 5. Use it in another project
 
