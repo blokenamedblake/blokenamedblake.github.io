@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <!-- All colours come from the brand tokens. Change them there, not here. -->
 <link rel="stylesheet" href="/card/brand/b7-tokens.css?v=2612151900">
-<script src="/js/site.js?v=2612251200"></script>
+<script src="/js/site.js?v=2612261430"></script>
 <style>
   * { box-sizing: border-box; }
   html { background: var(--b7-ink, #0B0B0F); scroll-behavior: smooth; }
@@ -285,7 +285,7 @@ const accessOf = p => p.access === "store" ? (p.link ? "GOOGLE PLAY" : "GOOGLE P
 const buttonOf = p => p.access === "request" ? "Ask for it ▶" : p.access === "store" ? "Get it on Google Play ▶" : p.genre === "GAMES" ? `Play ${p.name} ▶` : `Open ${p.name} ▶`;
 
 /* tile art: real pictures for the games and some apps, one small SVG scene for the rest (colours are token classes) */
-const photo = (id, logo) => `<img class="photo p-${id}" src="/img/cards/${id}.webp" alt="" loading="lazy">` + (logo ? `<img class="logo l-${id}" src="/img/cards/logo_${id}.webp" alt="" loading="lazy">` : "");
+const photo = (id, logo) => `<img class="photo p-${id}" src="/img/cards/${id}.webp?v=2612261430" alt="" loading="lazy">` + (logo ? `<img class="logo l-${id}" src="/img/cards/logo_${id}.webp?v=2612261430" alt="" loading="lazy">` : "");
 const ART = {
   dirthell: photo("dirthell", true), dust: photo("dust", true), ragdolls: photo("ragdolls", true), lazyriver: photo("lazyriver", true), grass: photo("grass", true),
   halogen: photo("halogen"), skydrift: photo("skydrift"), handforest: photo("handforest"), sprocket: photo("sprocket"), pinball: photo("pinball"), allans: photo("allans"), walklatham: photo("walklatham"), mothlight: photo("mothlight"), tinlocusts: photo("tinlocusts"), fitcoach: photo("fitcoach"), memodrop: photo("memodrop"),
